@@ -5,22 +5,25 @@ vụ giao diện React, API FastAPI, Qdrant, LiteLLM, dữ liệu nhân sự MKA
 MES/WMS snapshot, Gmail send action và lớp dịch giao diện Việt/Nhật.
 
 Runtime Dev của thay đổi WMS nằm tại `/home/jkl/Code/VLLM-PD-dev`, branch `dev`,
-với `docker-compose.dev.yml` và cổng `8002/4001/6334`. Không dùng hướng dẫn này
-để thao tác Production nếu chưa preflight checkout và Compose thực tế.
+với `docker-compose.dev.yml` và cổng `8002/4001/6334`. Production chạy tại
+`/home/jkl/Code/VLLM-PD`, branch `main`, với `docker-compose.web.yml`; trước mọi
+thao tác phải xác minh đúng checkout, Compose và cổng theo hướng dẫn vận hành.
 
 **Không commit/push hoặc chạy import/reindex trong khi chỉ kiểm tra code.**
 
-Trạng thái tài liệu này được cập nhật theo kiến trúc đang chạy tại
-`/home/jkl/Code/VLLM-PD`.
+Topology model dưới đây đã được áp dụng cho cả Dev và Production ngày 2026-11-16:
+mọi alias local dùng một model duy nhất `ollama_chat/qwen3.5:9b-q8_0` trên host
+Ollama. Hai stack dùng chung upstream model, nhưng dữ liệu và thao tác vận hành
+vẫn tách biệt.
 
 ## Trạng thái hiện tại
 
 - Frontend: React + Vite, build vào `frontend/dist` và được FastAPI phục vụ tại `/`.
-- Backend: FastAPI chạy cổng `8001`.
-- LiteLLM: chạy nội bộ cổng `4000`, chỉ backend gọi.
-- Qdrant: chạy nội bộ cổng `6333`, lưu vector tài liệu.
-- Ollama local trên Máy 2: chạy bằng `systemd`, dùng cho model phụ
-  `qwen2.5:3b-instruct`.
+- Backend: FastAPI trên host Production `8001` và Dev `8002`.
+- LiteLLM: app gọi qua mạng Docker nội bộ cổng `4000`; host Production hiện dùng `4002`, Dev dùng `4001`.
+- Qdrant: Production `6333`; Dev `6334`, lưu vector tài liệu riêng cho mỗi stack.
+- Chat/helper/dịch (`auto-model` / `local-qwen-chat`), SQL agent MES/WMS/CCTVAI (`local-qwen-coder`), Coding Agent (`coding-model`) và `local-hardware-summary` trên cả hai stack dùng một model duy nhất `ollama_chat/qwen3.5:9b-q8_0` (Qwen3.5 9B, Q8_0, ~10 GB) qua host Ollama `OLLAMA_API_BASE=http://host.docker.internal:11435`; `think=false`, reasoning tắt, context 8192, `max_parallel_requests: 1`. Đây là model general-purpose, không phải tag Coder chuyên dụng. Alias `local-qwen-small` đã bị xóa và không còn là route hiện hành.
+- Dev và Production chia sẻ một request slot Ollama trên host: chat, dịch và coder của hai stack xếp hàng trên cùng instance và dùng chung GPU host (RTX 5070 Ti 16 GB) với embedding bge-m3/Docling OCR của cả hai stack. Nếu Ollama ngừng, chat/coder fallback Azure, còn hardware summary fail-closed.
 - Giao diện đang hiển thị 4 chế độ:
   - `Hỏi đáp hành chính nhân sự MKAC` (`mode=mkac`).
   - `Quản lý MES` (`mode=mes`).
@@ -87,12 +90,12 @@ Không chạy lệnh import WMS hoặc `--reindex` nếu chưa xác nhận rõ m
 ```text
 Người dùng / Client
         |
-        | HTTP/HTTPS tới cổng 8001
+        | HTTP/HTTPS tới host Production :8001 / Dev :8002
         v
 FastAPI + React SPA
         |
         |-- Auth nhân sự: employee_id, có guest 000000
-        |-- UI i18n: VI/JP, dịch qua local-qwen-small khi cần
+        |-- UI i18n: VI/JP, dịch qua local-qwen-chat (host Ollama) khi cần
         |-- Cache câu hỏi phổ biến + delay tối thiểu để UX tự nhiên
         |
         |-- mode=mkac
@@ -125,16 +128,13 @@ FastAPI + React SPA
 FastAPI
         |
         v
-LiteLLM :4000
+LiteLLM Dev :4001 / Production :4002 (host; container nội bộ :4000)
         |
-        |-- auto-model        -> Qwen3 14B qua IP tĩnh, fallback ngrok/Azure/OpenAI
-        |-- local-qwen-chat   -> Qwen3 14B qua LiteLLM ollama_chat
-        |-- local-qwen-small  -> Qwen2.5 3B Instruct trên Ollama system service
-        |-- local-qwen-coder  -> Qwen2.5 Coder 14B qua OpenAI-compatible LAN API
-        |-- coding-model      -> Qwen2.5 Coder, fallback cùng role
-        |-- azure-*-fallback  -> cloud Azure theo role Chat / Small / Coder
-        |-- openai-*-fallback -> cloud OpenAI theo role Chat / Small / Coder
-        |-- grok-model        -> route vision/dự phòng cũ
+        |-- auto-model / local-qwen-chat -> ollama_chat/qwen3.5:9b-q8_0, Azure fallback
+        |-- local-qwen-coder / coding-model -> ollama_chat/qwen3.5:9b-q8_0, Azure coder fallback
+        |-- image requests -> azure-chat-fallback
+        |-- local-hardware-summary -> local qwen3.5:9b-q8_0, không fallback
+        |-- openai-*-fallback -> aliases giữ lại, không automatic fallback
 ```
 
 Tài liệu kiến trúc chi tiết cũ hơn nằm trong [Markdowns/ARCHITECTURE.md](Markdowns/ARCHITECTURE.md).
@@ -145,23 +145,18 @@ Hướng dẫn deploy cũ nằm trong [Markdowns/DEPLOY.md](Markdowns/DEPLOY.md)
 
 | Thành phần | Cổng | Chạy bằng | Vai trò |
 |---|---:|---|---|
-| FastAPI + React | `8001` | Docker service `app` | API gateway, SSE, SPA |
-| LiteLLM | `4000` | Docker service `litellm` | Router model OpenAI-compatible |
-| Qdrant | `6333` | Docker service `qdrant` | Vector database |
-| Ollama local | `11434` | `ollama.service` systemd | Host model phụ Qwen2.5 3B |
-| Ollama proxy | `11435` | Docker service `ollama-proxy` | Bridge Docker -> host Ollama |
-| Qwen3 chat | external URL | Ollama/ngrok | Model chat chính |
-| Qwen Coder | external `/v1` | llama.cpp/ngrok | SQL Agent/Coding model |
+| FastAPI + React | Dev `8002`, Production `8001` | Docker service `app` | API gateway, SSE, SPA |
+| LiteLLM | Dev `4001`, Production `4002` (host) | Docker service `litellm` | Router model OpenAI-compatible; cổng nội bộ `4000` |
+| Qdrant | Dev `6334`, Production `6333` | Docker service `qdrant` | Vector database |
+| Ollama local | `11435` | Host service qua Docker gateway | Qwen3.5 9B Q8_0 (`qwen3.5:9b-q8_0`) cho chat, dịch, coding và hardware summary local-only; một slot dùng chung Dev/Production |
 
-`ollama-proxy` dùng `alpine/socat`, bind vào Docker gateway và chuyển tiếp tới
-`127.0.0.1:11434` của host. Vì vậy LiteLLM trong container gọi model phụ qua:
+LiteLLM containers call the host Ollama endpoint at
+`http://host.docker.internal:11435` (socat container `meibook-ollama-proxy` ->
+Ollama `127.0.0.1:11434`). Every local alias uses this endpoint; there is no
+separate LAN chat endpoint or chat API key.
 
-```text
-http://host.docker.internal:11435
-```
-
-Ollama, Docker và các container đều chạy nền, nên model phụ vẫn hoạt động sau
-khi đóng SSH hoặc VSCode Remote.
+`LOCAL_CHAT_NUM_CTX` and `LOCAL_AUX_NUM_CTX` are unused and should not be set as
+current configuration.
 
 ## Thư mục chính
 
@@ -399,16 +394,15 @@ Lõi backend hiểu tốt nhất tiếng Việt. Khi `ui_language="ja"`:
 Model mặc định cho lớp dịch:
 
 ```text
-TRANSLATION_MODEL=local-qwen-small
+TRANSLATION_MODEL=local-qwen-chat
 ```
 
-`local-qwen-small` là `qwen2.5:3b-instruct` Q4_K_M chạy trên Ollama local của
-Máy 2. Model này nhẹ hơn Qwen3 14B và phù hợp cho:
-
-- dịch ngắn
-- phân loại intent
-- rewrite câu hỏi
-- format câu trả lời ngắn
+Chat và helper/dịch mặc định dùng host Ollama `qwen3.5:9b-q8_0` qua
+`local-qwen-chat`, cùng fallback `azure-chat-fallback`. Helper đảm nhận dịch ngắn,
+phân loại intent, rewrite câu hỏi và format câu trả lời ngắn. Đã xóa alias
+`local-qwen-small`, không giữ alias tương thích hoặc fallback small riêng.
+`LOCAL_CHAT_NUM_CTX` và `LOCAL_AUX_NUM_CTX` không còn được sử dụng; context 8192
+do Ollama host cấu hình.
 
 Một số câu cố định/error phổ biến dùng static translation, không gọi model.
 
@@ -468,67 +462,61 @@ LiteLLM aliases trong `litellm_config.yaml`:
 
 | Alias | Backend | Vai trò |
 |---|---|---|
-| `auto-model` | `ollama_chat/qwen3:14b` | Route mặc định cho hỏi đáp text |
-| `local-qwen-chat` | `ollama_chat/qwen3:14b` | Chat model local chính |
-| `local-qwen-small` | `ollama_chat/qwen2.5:3b-instruct` | Model phụ cho dịch/intent/rewrite/format |
-| `local-qwen-coder` | Ollama OpenAI-compatible Qwen2.5 Coder 14B Q4 trên LAN | SQL Agent/Coding chính |
-| `local-qwen-coder-ngrok` | llama.cpp Qwen2.5 Coder 14B Q5 qua ngrok | Coder fallback |
-| `coding-model` | Qwen2.5 Coder 14B Q4 trên LAN | LangGraph Coding Agent |
-| `azure-chat-fallback` / `openai-chat-fallback` | Cloud theo vai trò Chat | Dự phòng HR/MES/Research text |
-| `azure-small-fallback` / `openai-small-fallback` | Cloud theo vai trò Small | Dự phòng dịch/intent/rewrite |
-| `azure-coder-fallback` / `openai-coder-fallback` | Cloud theo vai trò Coder | Dự phòng MES SQL Agent/Coding |
-| `grok-model` | Azure/OpenAI-compatible Grok route | Vision/dự phòng cũ |
+| `auto-model` / `local-qwen-chat` | `ollama_chat/qwen3.5:9b-q8_0` tại host Ollama | Chat và helper/dịch; reasoning tắt (`think=false`, `reasoning_effort: none`), context 8192 |
+| `local-qwen-coder` / `coding-model` | Cùng `ollama_chat/qwen3.5:9b-q8_0` | SQL agent MES/WMS/CCTVAI và Coding Agent bằng model general-purpose; `think=false`, context 8192 |
+| `local-hardware-summary` | Cùng `ollama_chat/qwen3.5:9b-q8_0` | Chỉ local; không có remote/cloud fallback |
+| `azure-chat-fallback` | Azure `gpt-5.4-mini` | Chat fallback và image requests |
+| `azure-coder-fallback` | Azure `gpt-5.4-mini` | Coder fallback |
+| `openai-*-fallback` | Các alias vẫn được định nghĩa | Không thuộc automatic fallback chain |
 
-Fallback hiện tại (giữ model local là primary; Azure đứng trước OpenAI):
+Fallback tự động duy nhất:
 
 ```yaml
 auto-model:
-  - local-qwen-chat-ngrok
   - azure-chat-fallback
-  - openai-chat-fallback
 local-qwen-chat:
-  - local-qwen-chat-ngrok
   - azure-chat-fallback
-  - openai-chat-fallback
-local-qwen-small:
-  - local-qwen-chat
-  - azure-small-fallback
-  - openai-small-fallback
 local-qwen-coder:
-  - local-qwen-coder-ngrok
   - azure-coder-fallback
-  - openai-coder-fallback
 coding-model:
-  - local-qwen-coder-ngrok
   - azure-coder-fallback
-  - openai-coder-fallback
 ```
 
-Các fallback cloud tự động có thể nhận prompt cùng context HR, MES và Research
-khi toàn bộ route local trước đó không dùng được. Chỉ bật khi chính sách dữ liệu
-của tổ chức cho phép gửi ngữ cảnh đó tới cả Azure và OpenAI.
+Image requests đi trực tiếp tới `azure-chat-fallback`. Các alias
+`local-qwen-small`, `azure-small-fallback`, `grok-model` và
+`local-qwen-coder-ngrok` đã bị xóa, không có alias tương thích.
 
-Lưu ý với Qwen3: phải gọi qua LiteLLM provider `ollama_chat` tới root Ollama
-URL, không dùng trực tiếp endpoint `/v1`, vì một số Qwen3/Ollama OpenAI-compatible
-responses có thể trả reasoning nhưng rỗng `message.content`.
+Các fallback Azure có thể nhận prompt cùng context HR, MES và Research khi
+route local không dùng được. Chỉ bật khi chính sách dữ liệu của tổ chức cho phép
+gửi ngữ cảnh đó tới Azure.
 
-Kiểm tra route phải thực hiện trên đúng môi trường mục tiêu. Với Dev hiện tại,
-LiteLLM chỉ xác nhận alias bằng `/v1/models`; chỉ chạy một smoke request tuần tự
-mỗi route sau khi xác minh upstream tương ứng đang truy cập được.
+Với `ollama_chat`, LiteLLM 1.83 map `reasoning_effort: none` thành `think=false`;
+mỗi LiteLLM chat alias vẫn cần `allowed_openai_params: [reasoning_effort]`. Nếu
+thiếu, `reasoning_effort` trong `extra_body` của app có thể làm LiteLLM ném
+`UnsupportedParamsError` rồi âm thầm fallback Azure.
+Mọi alias local dùng LiteLLM provider `ollama_chat` tới Ollama host root endpoint,
+`think=false`, context 8192; không dùng endpoint `/v1` cho Ollama.
+
+Kiểm tra route phải thực hiện trên đúng môi trường mục tiêu. LiteLLM chỉ xác
+nhận alias bằng `/v1/models`; khi xác minh upstream chính, gọi smoke request ngắn
+và tuần tự với `"fallbacks": []`. Không dùng HR/MES thật và không suy luận route
+chỉ từ việc proxy healthy.
 
 | Route | Mục đích kiểm tra |
 |---|---|
-| `auto-model`, `local-qwen-chat`, `local-qwen-chat-ngrok` | Chat/RAG local và fallback tunnel |
-| `local-qwen-small` | Dịch/intent/rewrite local |
-| `local-qwen-coder`, `local-qwen-coder-ngrok`, `coding-model` | MES SQL/Coding local |
-| `azure-*-fallback`, `openai-*-fallback` | Cloud fallback đúng role |
-| `grok-model` | Vision/dự phòng cũ |
+| `auto-model`, `local-qwen-chat` | Host Ollama Qwen3.5 9B Q8_0 chat/dịch; Azure chat fallback |
+| `local-qwen-coder`, `coding-model` | Host Ollama Qwen3.5 9B Q8_0; Azure coder fallback |
+| `local-hardware-summary` | Host-only Qwen3.5 9B Q8_0; không fallback |
+| `azure-chat-fallback`, `azure-coder-fallback` | Fallback đúng role; chat alias cũng phục vụ ảnh |
+| `openai-*-fallback` | Alias vẫn định nghĩa, không thuộc chain tự động |
 
-Không suy luận rằng alias đã phục vụ request chỉ vì proxy healthy: cần kiểm tra
-lần lượt endpoint upstream, rồi gọi một request ngắn có xác thực qua LiteLLM.
-
-Nghĩa là app vẫn gọi model được, nhưng Qwen chat IP tĩnh hiện đang chết; route
-chat chính đang sống nhờ fallback qua ngrok, sau đó mới tới OpenAI fallback.
+Dev và Production dùng chung một request slot Ollama và GPU host (RTX 5070 Ti
+16 GB) cho chat/dịch, coder và embedding bge-m3/Docling OCR; request của hai stack
+xếp hàng trên cùng instance Qwen3.5 9B Q8_0. Hardware summary không có fallback
+khỏi host. Host LiteLLM Production
+hiện là `4002`, Dev là `4001`; container nội bộ luôn dùng `litellm:4000`.
+Production Compose cần `--env-file .env.docker` để resolve đúng biến port vì
+Compose interpolation không đọc `env_file:` của service.
 
 ## API chính
 
@@ -595,24 +583,17 @@ các resolver có cấu trúc, không coi đây là bộ nhớ bền vững:
 Các biến chính nằm trong `.env.example` hoặc `.env.docker`:
 
 ```env
-LITELLM_URL=http://localhost:4000/v1
+LITELLM_URL=http://localhost:4002/v1  # Production host; Dev host uses 4001
 LITELLM_MASTER_KEY=sk-local
 
-QWEN_CHAT_API_BASE=http://192.168.10.124:11434
-QWEN_CHAT_NGROK_API_BASE=https://carless-overarch-establish.ngrok-free.dev
-QWEN_CHAT_MODEL=qwen3:14b
-QWEN_SMALL_API_BASE=http://host.docker.internal:11435
-QWEN_SMALL_MODEL=qwen2.5:3b-instruct
-QWEN_CODER_LAN_API_BASE=http://192.168.10.14:11434/v1
-QWEN_CODER_LAN_API_KEY=sk-local
-QWEN_CODER_NGROK_API_BASE=https://.../v1
-QWEN_CODER_NGROK_API_KEY=sk-local
+# Every local alias (chat, translation, coder, hardware summary) uses host Ollama:
+# ollama_chat/qwen3.5:9b-q8_0, think=false, context 8192.
+OLLAMA_API_BASE=http://host.docker.internal:11435
 
 TRANSLATION_ENABLED=true
-TRANSLATION_MODEL=local-qwen-small
+TRANSLATION_MODEL=local-qwen-chat
 TRANSLATION_TEMPERATURE=0.1
-LOCAL_CHAT_NUM_CTX=16384
-LOCAL_AUX_NUM_CTX=4096
+# LOCAL_CHAT_NUM_CTX and LOCAL_AUX_NUM_CTX are unused; don't configure them.
 
 EMPLOYEE_DIRECTORY_DB_PATH=data/employee_directory.sqlite
 MES_DATABASE_ENABLED=true
@@ -656,32 +637,34 @@ Kiểm tra:
 ```bash
 docker compose -f docker-compose.web.yml ps
 curl -fsS http://localhost:8001/health | jq .
-curl -fsS http://localhost:4000/health/liveliness
+curl -fsS http://localhost:4002/health/liveliness
 ```
 
-Kiểm tra model phụ trên host:
+Kiểm tra Ollama trên host (model `qwen3.5:9b-q8_0` cho mọi alias local):
 
 ```bash
 systemctl status ollama --no-pager
 ollama list
+ollama ps
 curl -fsS http://localhost:11434/api/tags | jq .
 ```
 
-Kiểm tra LiteLLM gọi được `local-qwen-small`:
+Smoke-test `local-qwen-chat` trên host Ollama bằng prompt tổng hợp và fallback tắt
+để không nhầm kết quả Azure với upstream chính. Ví dụ dùng Production host port
+`4002`; Dev dùng `4001`. Chỉ chạy sau khi xác minh đúng môi trường và nạp
+`LITELLM_MASTER_KEY` vào shell theo cách an toàn, không in key hoặc bật `set -x`.
 
 ```bash
-curl -fsS http://localhost:4000/v1/chat/completions \
-  -H 'Authorization: Bearer sk-local' \
+curl -fsS http://localhost:4002/v1/chat/completions \
+  -H "Authorization: Bearer ${LITELLM_MASTER_KEY:?Nạp key riêng trước khi chạy}" \
   -H 'Content-Type: application/json' \
   -d '{
-    "model":"local-qwen-small",
-    "messages":[
-      {"role":"system","content":"Chỉ trả đúng một nhãn: MES_DATA, HR_DATA, HR_RAG, EMAIL, OTHER."},
-      {"role":"user","content":"Liệt kê 5 Lot có số lượng lỗi cao nhất"}
-    ],
+    "model":"local-qwen-chat",
+    "messages":[{"role":"user","content":"Reply with exactly MODEL_OK."}],
     "temperature":0,
     "max_tokens":32,
-    "extra_body":{"think":false,"num_ctx":4096}
+    "reasoning_effort":"none",
+    "fallbacks":[]
   }' | jq .
 ```
 

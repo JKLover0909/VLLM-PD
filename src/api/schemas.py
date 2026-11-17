@@ -18,7 +18,7 @@ class QueryRequest(BaseModel):
     session_id: str
     question: str
     stream: bool = True
-    model: Literal["auto", "local", "openai", "grok"] = "auto"
+    model: Literal["auto", "local", "openai"] = "auto"
     mode: Literal["mkac", "mes", "wms", "cctvai", "research"] = "mkac"
     ui_language: Literal["vi", "ja"] = "vi"
     employee_id: Optional[str] = None

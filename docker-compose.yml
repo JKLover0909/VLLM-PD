@@ -21,10 +21,11 @@ services:
     env_file:
       - .env
     environment:
-      QWEN_CHAT_API_BASE: ${QWEN_CHAT_API_BASE:-http://192.168.10.124:11434}
-      QWEN_CHAT_NGROK_API_BASE: ${QWEN_CHAT_NGROK_API_BASE:-https://carless-overarch-establish.ngrok-free.dev}
+      OLLAMA_API_BASE: ${OLLAMA_API_BASE:-http://host.docker.internal:11435}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-local}
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command: ["--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]
     restart: unless-stopped
     depends_on:

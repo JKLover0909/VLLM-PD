@@ -518,7 +518,6 @@ const MODEL_ACCENTS = {
   auto: "accent-auto",
   local: "accent-local",
   openai: "accent-openai",
-  grok: "accent-grok",
 };
 
 const LEGACY_MODE_SESSION_STORAGE_KEYS = {
@@ -854,10 +853,6 @@ const UI_TEXT = {
         name: "Model dự phòng",
         description: "Chỉ dùng làm tuyến dự phòng kỹ thuật.",
       },
-      grok: {
-        name: "Model nghiên cứu",
-        description: "Chỉ dùng khi bật lại chế độ nghiên cứu tài liệu.",
-      },
     },
   },
   ja: {
@@ -1164,10 +1159,6 @@ const UI_TEXT = {
       openai: {
         name: "予備モデル",
         description: "技術的な予備ルートとしてのみ使用します。",
-      },
-      grok: {
-        name: "資料調査モデル",
-        description: "資料調査モードを再度有効にした場合のみ使用します。",
       },
     },
   },
@@ -1840,7 +1831,7 @@ function App() {
   });
   const requestModel = model;
   const mkacModels = useMemo(
-    () => localizedModels.filter((item) => !item.hidden_in_mkac && item.id !== "grok"),
+    () => localizedModels.filter((item) => !item.hidden_in_mkac),
     [localizedModels],
   );
 
@@ -2039,7 +2030,7 @@ function App() {
         setCctvaiHardwareStatus(healthData.cctvai_hardware || {});
         setModel((current) => {
           const nextDefault = modelData.default || "auto";
-          return current === "auto" || current === "grok" ? nextDefault : current;
+          return current === "auto" ? nextDefault : current;
         });
         setHealth("online");
 

@@ -10,7 +10,7 @@ Tài liệu này là hướng dẫn chính thức (Onboarding Guide) dành cho b
 
 | Môi trường | Đường dẫn / nhánh | Compose | Web | LiteLLM | Qdrant | Container chính |
 | --- | --- | --- | --- | --- | --- | --- |
-| Production local | `/home/jkl/Code/VLLM-PD` / `main` | `docker-compose.web.yml` | mặc định `8001`, có thể override bằng `MACHINE2_API_PORT` | mặc định `127.0.0.1:4000`, có thể override bằng `LITELLM_PROXY_PORT` | mặc định `127.0.0.1:6333`, có thể override bằng `QDRANT_PORT` | `meibook-web`, `meibook-litellm`, `meibook-qdrant` |
+| Production local | `/home/jkl/Code/VLLM-PD` / `main` | `docker-compose.web.yml` | hiện tại `8001` (có thể override bằng `MACHINE2_API_PORT`) | hiện tại `127.0.0.1:4002` (`LITELLM_PROXY_PORT`; container `4000`, Compose host fallback `4000` nếu biến không đặt) | hiện tại `127.0.0.1:6333` (có thể override bằng `QDRANT_PORT`) | `meibook-web`, `meibook-litellm`, `meibook-qdrant` |
 | Dev local | `/home/jkl/Code/VLLM-PD-dev` / `dev` | `docker-compose.dev.yml` (file local chưa được Git track tại thời điểm 2026-07-14) | `0.0.0.0:8002` | `127.0.0.1:4001` | `127.0.0.1:6334` | `meibook-web-dev`, `meibook-litellm-dev`, `meibook-qdrant-dev` |
 
 ### 0.1 Mục đích
@@ -46,7 +46,7 @@ docker compose -f docker-compose.dev.yml ps
 
 `config -q` chỉ kiểm tra cú pháp và `config --services` chỉ xác nhận service names. Trước thao tác stateful, phải dùng output chọn lọc từ resolved config/`docker inspect` để xác minh Compose project, `container_name`, published port và bind source. Không in toàn bộ `docker compose config` vào chat/log vì output có thể chứa biến môi trường hoặc secret đã resolve.
 
-* Không chạy `docker-compose.web.yml`, `scripts/docker-deploy.sh`, restart/stop/down container không có hậu tố `-dev`, hoặc truy cập các cổng Production đã resolve (mặc định `8001/4000/6333`) nếu người dùng chưa yêu cầu rõ thao tác Production.
+* Không chạy `docker-compose.web.yml`, `scripts/docker-deploy.sh`, restart/stop/down container không có hậu tố `-dev`, hoặc truy cập các cổng Production đã resolve (hiện tại `8001/4002/6333`; LiteLLM trong container nghe `4000`) nếu người dùng chưa yêu cầu rõ thao tác Production.
 * Không dùng lệnh Docker mơ hồ thiếu `-f docker-compose.dev.yml` khi preflight xác nhận đang ở worktree Dev local. Nếu file này không tồn tại hoặc không hợp lệ, dừng lại và báo người dùng; không tự chuyển sang Compose Production.
 * Không chạy `down -v`, drop/clear collection, xóa storage, reindex/import toàn bộ, gửi Gmail, tạo Calendar event, commit, merge, push hoặc deploy nếu chưa được người dùng yêu cầu/xác nhận rõ.
 * Không copy nóng `qdrant_storage`; nếu cần làm mới Dev từ Production, dùng Qdrant snapshot/restore nhất quán theo runbook được duyệt.
@@ -54,7 +54,7 @@ docker compose -f docker-compose.dev.yml ps
 
 ### 0.4 Snapshot khởi tạo Dev ngày 2026-07-14
 
-Người vận hành đã báo cáo stack Dev được khởi tạo từ snapshot nhất quán và smoke test thành công: `docjp_knowledge` 938 points, `docmind_documents` 104 points, `mkac_knowledge` 192 points; Employee SQLite có 154 nhân sự; MES SQLite có 1.325 lot; `/health`, LiteLLM liveliness và một lời gọi thật qua `local-qwen-small` hoạt động. Đây chỉ là **snapshot theo thời điểm**, không phải invariant; agent phải đo lại trước khi dùng các con số này để kết luận.
+Người vận hành đã báo cáo stack Dev được khởi tạo từ snapshot nhất quán và smoke test thành công: `docjp_knowledge` 938 points, `docmind_documents` 104 points, `mkac_knowledge` 192 points; Employee SQLite có 154 nhân sự; MES SQLite có 1.325 lot; `/health`, LiteLLM liveliness và một lời gọi thật hoạt động theo routing tại thời điểm đó. Tên alias/model trong snapshot không được xem là cấu hình hiện hành. Đây chỉ là **snapshot theo thời điểm**, không phải invariant; agent phải đo lại trước khi dùng các con số này để kết luận.
 
 ## 1. Project Overview
 
@@ -71,7 +71,7 @@ Kiến trúc Client-Server, triển khai bằng Docker Compose: `docker-compose.
 * **Frontend:** ReactJS + Vite + CSS thuần. SPA render tin nhắn qua Server-Sent Events (SSE).
 * **Backend:** FastAPI (Python). Xử lý định tuyến, auth, session, rate limit, gọi module RAG/MES.
 * **Vector Database:** Qdrant. Lưu trữ embedding (`mkac_knowledge`, `docjp_knowledge`).
-* **LLM Gateway:** LiteLLM Proxy. Điều phối các truy vấn tới mô hình Local (Qwen) qua Ollama hoặc Cloud (OpenAI, Azure) dựa trên fallback chain.
+* **LLM Gateway:** LiteLLM Proxy. Chat/helper/dịch, coder và hardware summary dùng chung một model Ollama Qwen3.5 9B (`qwen3.5:9b-q8_0`) trên host. Chat/coder chỉ fallback tự động sang Azure `gpt-5.4-mini`; hardware summary không có remote fallback.
 * **Database (Structured):** SQLite. Dùng để lưu trữ dữ liệu nhân sự và snapshot dữ liệu sản xuất.
 * **Ingestion Pipeline:** Sử dụng `Docling` và `PyMuPDF` để OCR/parse, cắt chunk có overlap, sinh ảnh preview, dùng `BAAI/bge-m3` để tạo embedding (1024-dim).
 

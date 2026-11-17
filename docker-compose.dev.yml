@@ -87,9 +87,7 @@ services:
       # Alias local-only, cố tình không có trong litellm fallbacks.
       CCTVAI_HARDWARE_MODEL: local-hardware-summary
       CCTVAI_HARDWARE_ANSWER_MAX_TOKENS: "384"
-      LOCAL_CHAT_NUM_CTX: "16384"
-      LOCAL_AUX_NUM_CTX: "4096"
-      TRANSLATION_MODEL: local-qwen-small
+      TRANSLATION_MODEL: local-qwen-chat
       TRANSLATION_TEMPERATURE: "0.1"
       MKAC_GENERAL_MAX_TOKENS: "256"
       MKAC_SIMPLE_MAX_TOKENS: "512"
@@ -147,13 +145,8 @@ services:
       - ${MEIBOOK_ENV_FILE:-.env.docker}
     environment:
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
-      QWEN_CHAT_API_BASE: http://192.84.106.76:11434
-      QWEN_CHAT_NGROK_API_BASE: https://carless-overarch-establish.ngrok-free.dev
-      QWEN_SMALL_API_BASE: http://host.docker.internal:11435
-      QWEN_CODER_LAN_API_BASE: http://192.168.10.11:11434/v1
-      QWEN_CODER_LAN_API_KEY: sk-local
-      QWEN_CODER_NGROK_API_BASE: https://36b4-2405-4803-f160-2090-b282-e2ff-fe05-dfe9.ngrok-free.app/v1
-      QWEN_CODER_NGROK_API_KEY: sk-local
+      CHAT_LAN_API_BASE: http://192.168.10.188:8998/v1
+      OLLAMA_API_BASE: http://host.docker.internal:11435
     extra_hosts:
       - "host.docker.internal:host-gateway"
     command: ["--local", "--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]

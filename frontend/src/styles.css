@@ -723,10 +723,6 @@ summary:focus-visible {
   border-left-color: #626ee3;
 }
 
-.model-select.accent-grok {
-  border-left-color: #b8652d;
-}
-
 .model-select-trigger {
   display: flex;
   align-items: center;
@@ -815,10 +811,6 @@ summary:focus-visible {
 
 .model-dot.accent-openai {
   background: #626ee3;
-}
-
-.model-dot.accent-grok {
-  background: #b8652d;
 }
 
 .model-option-copy {
@@ -1939,10 +1931,6 @@ html[data-theme="dark"] .wms-health-banner.disabled {
 
 .model-dot.accent-openai {
   background: #626ee3;
-}
-
-.model-dot.accent-grok {
-  background: #b8652d;
 }
 
 .composer-actions {

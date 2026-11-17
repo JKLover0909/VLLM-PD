@@ -29,16 +29,13 @@ Meibook là ứng dụng hỏi đáp nội bộ cho MKAC, gồm:
 
 ```text
 Browser
-  -> FastAPI :8001
+  -> FastAPI :8001 Production / :8002 Dev
        -> React SPA
-       -> Qdrant :6333
+       -> Qdrant :6333 Production / :6334 Dev
        -> SQLite data/*.sqlite
-       -> LiteLLM :4000
-            -> Qwen3 chat static IP
-            -> Qwen3 chat ngrok fallback
-            -> Qwen2.5 3B local helper
-            -> Qwen2.5 Coder
-            -> OpenAI fallback
+       -> LiteLLM :4002 Production / :4001 Dev (host; container :4000)
+            -> ollama_chat/qwen3.5:9b-q8_0 at host.docker.internal:11435 (all local aliases)
+            -> Azure chat/coder fallback; OpenAI aliases inactive
 ```
 
 Trong Docker web:
@@ -295,7 +292,7 @@ src/i18n/translation.py
 Model mặc định:
 
 ```text
-local-qwen-small
+local-qwen-chat -> ollama_chat/qwen3.5:9b-q8_0
 ```
 
 Nguyên tắc:
@@ -309,45 +306,48 @@ Nguyên tắc:
 
 Trong `litellm_config.yaml`:
 
-| Model | Tác vụ |
+| Model | Backend/tác vụ |
 |---|---|
-| `auto-model` | route mặc định UI |
-| `local-qwen-chat` | Qwen3 14B qua IP tĩnh |
-| `local-qwen-chat-ngrok` | cùng Qwen3 qua ngrok fallback |
-| `local-qwen-small` | dịch/intent/rewrite/format ngắn |
-| `local-qwen-coder` | SQL Agent/Coding |
-| `coding-model` | tên logic ổn định cho Coding Agent |
-| `azure-*-fallback` | cloud fallback Azure theo role Chat / Small / Coder |
-| `openai-*-fallback` | cloud fallback OpenAI theo role Chat / Small / Coder |
-| `grok-model` | route cũ vision/dự phòng |
+| `auto-model` / `local-qwen-chat` | `ollama_chat/qwen3.5:9b-q8_0` trên host Ollama; chat, helper và dịch, `think=false`, context 8192 |
+| `local-qwen-coder` / `coding-model` | Cùng `ollama_chat/qwen3.5:9b-q8_0`; MES/WMS/CCTVAI SQL agents và coding, `think=false`, context 8192 |
+| `local-hardware-summary` | Cùng Qwen3.5 9B Q8_0, local-only, không fallback |
+| `azure-chat-fallback` | Azure `gpt-5.4-mini`; chat fallback và image requests |
+| `azure-coder-fallback` | Azure `gpt-5.4-mini`; coder fallback |
+| `openai-*-fallback` | Aliases được giữ lại nhưng không thuộc chain tự động |
 
-Fallback quan trọng: local là primary; ngrok cùng role, Azure, rồi OpenAI.
+Runtime model (2026-11-16): mọi alias local dùng một model duy nhất Qwen3.5 9B
+Q8_0 (~10 GB) trên host Ollama. Dev và Production dùng chung instance Ollama này;
+chat, dịch và coder chia sẻ một request slot và GPU host (RTX 5070 Ti 16 GB) với
+embedding bge-m3/OCR Docling của cả hai stack, nên request của hai stack xếp hàng.
+Nếu Ollama down, chat/coder fallback sang Azure; hardware summary fail closed.
+
+Fallback tự động duy nhất:
 
 ```yaml
 auto-model:
-  - local-qwen-chat-ngrok
   - azure-chat-fallback
-  - openai-chat-fallback
 local-qwen-chat:
-  - local-qwen-chat-ngrok
   - azure-chat-fallback
-  - openai-chat-fallback
-local-qwen-small:
-  - local-qwen-chat
-  - azure-small-fallback
-  - openai-small-fallback
 local-qwen-coder:
-  - local-qwen-coder-ngrok
   - azure-coder-fallback
-  - openai-coder-fallback
 coding-model:
-  - local-qwen-coder-ngrok
   - azure-coder-fallback
-  - openai-coder-fallback
 ```
 
-Lưu ý: `auto-model` và `local-qwen-chat` bản chất là cùng Qwen3 14B, khác nhau ở
-tên logic và fallback.
+Image requests đi trực tiếp tới `azure-chat-fallback`. Các alias
+`local-qwen-small`, `azure-small-fallback`, `grok-model` và
+`local-qwen-coder-ngrok` đã bị xóa, không giữ alias tương thích.
+
+Mọi alias local gọi Ollama root endpoint `http://host.docker.internal:11435`
+(`meibook-ollama-proxy` -> Ollama `127.0.0.1:11434`), không dùng `/v1`. Với
+`ollama_chat`, LiteLLM 1.83 map `reasoning_effort: none` thành `think=false`; chat
+aliases vẫn cần `allowed_openai_params: [reasoning_effort]` để `extra_body` của app
+không bị từ chối rồi âm thầm route sang Azure.
+
+Host LiteLLM Production là `4002`, Dev `4001`; container nội bộ dùng `4000`.
+Production Compose cần `--env-file .env.docker` để resolve host port chính xác.
+Khi kiểm tra upstream chính, dùng smoke request tuần tự với `"fallbacks": []`;
+không kết luận upstream theo `/v1/models` hay proxy health đơn thuần.
 
 ## 11. Gmail
 

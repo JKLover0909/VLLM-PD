@@ -4,47 +4,28 @@ import yaml
 
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "litellm_config.yaml"
-LAN_MODEL = "openai/qwen2.5-coder:14b"
-NGROK_MODEL = (
-    "openai//home/jkl0909/models/qwen2.5-coder-14b/"
-    "Qwen2.5-Coder-14B-Instruct-Q5_K_M.gguf"
+LOCAL_MODEL = "ollama_chat/qwen3.5:9b-q8_0"
+LOCAL_ALIASES = (
+    "auto-model",
+    "local-qwen-chat",
+    "local-qwen-coder",
+    "coding-model",
+    "local-hardware-summary",
 )
-# Azure role fallbacks were switched 2026-09-04 to the gpt-5.4-mini deployment
-# (same Azure AI Foundry resource, OPENAI_API_KEY account has no credits left).
-# The openai-*-fallback model_list entries stay defined for a future re-add
-# but were removed from router_settings.fallbacks the same day, so they no
-# longer appear in ROLE_FALLBACKS below.
 AZURE_MODEL = "openai/gpt-5.4-mini"
 OPENAI_MODEL = "openai/gpt-5.4-mini"
 CLOUD_MODELS = {
     "azure-chat-fallback",
-    "azure-small-fallback",
     "azure-coder-fallback",
     "openai-chat-fallback",
     "openai-small-fallback",
     "openai-coder-fallback",
 }
 ROLE_FALLBACKS = {
-    "auto-model": [
-        "local-qwen-chat-ngrok",
-        "azure-chat-fallback",
-    ],
-    "local-qwen-chat": [
-        "local-qwen-chat-ngrok",
-        "azure-chat-fallback",
-    ],
-    "local-qwen-small": [
-        "local-qwen-chat",
-        "azure-small-fallback",
-    ],
-    "local-qwen-coder": [
-        "local-qwen-coder-ngrok",
-        "azure-coder-fallback",
-    ],
-    "coding-model": [
-        "local-qwen-coder-ngrok",
-        "azure-coder-fallback",
-    ],
+    "auto-model": ["azure-chat-fallback"],
+    "local-qwen-chat": ["azure-chat-fallback"],
+    "local-qwen-coder": ["azure-coder-fallback"],
+    "coding-model": ["azure-coder-fallback"],
 }
 
 
@@ -65,21 +46,43 @@ def _fallbacks_by_name(config):
     }
 
 
-def test_coder_aliases_use_lan_primary_and_q5_ngrok_fallback():
+def test_every_local_alias_uses_the_single_host_ollama_model_without_thinking():
     models = _models_by_name(_load_config())
 
-    for model_name in ("local-qwen-coder", "coding-model"):
+    for model_name in LOCAL_ALIASES:
         params = models[model_name]["litellm_params"]
-        assert params["model"] == LAN_MODEL
-        assert params["api_base"] == "os.environ/QWEN_CODER_LAN_API_BASE"
-        assert params["api_key"] == "os.environ/QWEN_CODER_LAN_API_KEY"
-        assert "headers" not in params
+        assert params["model"] == LOCAL_MODEL
+        assert params["api_base"] == "os.environ/OLLAMA_API_BASE"
+        assert params["think"] is False
+        assert "api_key" not in params
+        assert params["max_parallel_requests"] == 1
+        assert models[model_name]["model_info"]["max_input_tokens"] == 8192
 
-    ngrok_params = models["local-qwen-coder-ngrok"]["litellm_params"]
-    assert ngrok_params["model"] == NGROK_MODEL
-    assert ngrok_params["api_base"] == "os.environ/QWEN_CODER_NGROK_API_BASE"
-    assert ngrok_params["api_key"] == "os.environ/QWEN_CODER_NGROK_API_KEY"
-    assert ngrok_params["headers"] == {"ngrok-skip-browser-warning": "true"}
+
+def test_no_alias_depends_on_the_removed_remote_swift_endpoint():
+    config_text = CONFIG_PATH.read_text(encoding="utf-8")
+    models = _models_by_name(_load_config())
+
+    assert "CHAT_LAN_" not in config_text
+    assert "swift" not in config_text.lower()
+    local_backends = {
+        model["litellm_params"]["model"]
+        for model in models.values()
+        if not model["litellm_params"]["model"].startswith("openai/")
+    }
+    assert local_backends == {LOCAL_MODEL}
+
+
+def test_chat_and_helper_aliases_keep_reasoning_disabled():
+    models = _models_by_name(_load_config())
+
+    assert "local-qwen-small" not in models
+    assert "azure-small-fallback" not in models
+    assert "grok-model" not in models
+    for model_name in ("auto-model", "local-qwen-chat"):
+        params = models[model_name]["litellm_params"]
+        assert params["reasoning_effort"] == "none"
+        assert params["allowed_openai_params"] == ["reasoning_effort"]
 
 
 def test_role_specific_cloud_aliases_do_not_reuse_openai_model_alias():
@@ -90,7 +93,6 @@ def test_role_specific_cloud_aliases_do_not_reuse_openai_model_alias():
 
     for model_name in (
         "azure-chat-fallback",
-        "azure-small-fallback",
         "azure-coder-fallback",
     ):
         params = models[model_name]["litellm_params"]
@@ -132,8 +134,9 @@ def test_hardware_summary_alias_is_local_only_with_no_cloud_path():
     fallbacks = _fallbacks_by_name(config)
 
     params = models["local-hardware-summary"]["litellm_params"]
-    assert params["model"].startswith("ollama_chat/")
-    assert params["api_base"] == "os.environ/QWEN_CHAT_API_BASE"
+    assert params["model"] == LOCAL_MODEL
+    assert params["api_base"] == "os.environ/OLLAMA_API_BASE"
+    assert params["think"] is False
     assert "api_key" not in params
 
     # Not a fallback source: an outage errors out instead of going cloud.

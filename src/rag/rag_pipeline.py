@@ -64,7 +64,6 @@ MODEL_ROUTES = {
     "local": "local-qwen-chat",
     # Explicit UI cloud choice uses the role-specific chat fallback alias.
     "openai": "openai-chat-fallback",
-    "grok": "grok-model",
 }
 
 LOCAL_CHAT_MODEL_ALIASES = {"auto-model", "local-qwen-chat"}
@@ -1634,10 +1633,8 @@ class RAGPipeline:
         mode: str = "mkac",
     ) -> str:
         """Ánh xạ lựa chọn từ UI sang model logic của LiteLLM."""
-        if has_images and model in {"auto", "grok"}:
-            return "grok-model"
         if has_images:
-            return "openai-chat-fallback"
+            return "azure-chat-fallback"
         try:
             return MODEL_ROUTES[model]
         except KeyError as exc:
@@ -1797,10 +1794,7 @@ class RAGPipeline:
     def _provider_options(routed_model: str) -> Dict[str, Any]:
         """Provider-specific safeguards for LiteLLM upstream models."""
         if routed_model in LOCAL_CHAT_MODEL_ALIASES:
-            # Some Ollama chat models may spend the generation budget in
-            # message.thinking, leaving message.content empty or truncated.
-            num_ctx = int(os.getenv("LOCAL_CHAT_NUM_CTX", "16384"))
-            return {"extra_body": {"think": False, "num_ctx": num_ctx}}
+            return {"extra_body": {"reasoning_effort": "none"}}
         return {}
 
     @staticmethod

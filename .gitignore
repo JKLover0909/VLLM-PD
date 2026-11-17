@@ -44,6 +44,7 @@ pnpm-debug.log*
 
 # Jupyter
 .ipynb_checkpoints/
+/Notebooks/Test_Code_Editor/results/*.json
 
 # Runtime data and local storage
 uploads/
@@ -56,6 +57,7 @@ database/raw_mkac/
 *.log
 documents/
 mkac_processed/
+/docjp_processed/pages/**/*.png
 
 # DocMind is treated as a separate demo/runtime area
 docmind/backend/uploads/
