@@ -1,7 +1,7 @@
 # Dev stack — chạy song song với bản deploy (docker-compose.web.yml).
 # Port: web 8002 | litellm 4001 | qdrant 6334
 # Container: meibook-*-dev  |  Project: meibook-dev
-# Không chạy ollama-proxy riêng — dùng chung proxy của bản deploy (host:11435).
+# Mọi alias LLM chạy trên Ollama host (qwen3.5:9b) qua bridge :11435.
 name: meibook-dev
 
 services:
@@ -71,22 +71,8 @@ services:
       CCTVAI_SQL_AGENT_MODEL: local-qwen-coder
       CCTVAI_SQL_PLANNER_MAX_TOKENS: "1200"
       CCTVAI_SQL_ANSWER_MAX_TOKENS: "384"
-      # CCTVAI host hardware metrics — read-only HTTPS service on the CCTVAI
-      # server, independent of the PostgreSQL replica above. Endpoint đến từ
-      # env_file (.env.docker, untracked); token/CA đọc từ file trong ./data
-      # (đã mount sẵn ở /app/data) nên không lộ qua `docker inspect`.
-      # Bật lên "true" chỉ sau khi service đã deploy và token/CA đã có mặt.
-      CCTVAI_HARDWARE_ENABLED: "true"
-      CCTVAI_HARDWARE_TOKEN_PATH: /app/data/cctvai_hardware_token
-      CCTVAI_HARDWARE_CA_PATH: /app/data/cctvai_hardware_ca.pem
-      CCTVAI_HARDWARE_TIMEOUT_SECONDS: "5"
-      CCTVAI_HARDWARE_CACHE_SECONDS: "5"
-      CCTVAI_HARDWARE_MAX_AGE_SECONDS: "30"
-      CCTVAI_HARDWARE_MAX_FUTURE_SKEW_SECONDS: "30"
-      CCTVAI_HARDWARE_MAX_BYTES: "262144"
-      # Alias local-only, cố tình không có trong litellm fallbacks.
-      CCTVAI_HARDWARE_MODEL: local-hardware-summary
-      CCTVAI_HARDWARE_ANSWER_MAX_TOKENS: "384"
+      # CCTVAI host hardware metrics configuration is inherited from env_file;
+      # hardware summaries use a deterministic local renderer and no LLM.
       TRANSLATION_MODEL: local-qwen-chat
       TRANSLATION_TEMPERATURE: "0.1"
       MKAC_GENERAL_MAX_TOKENS: "256"
@@ -145,7 +131,7 @@ services:
       - ${MEIBOOK_ENV_FILE:-.env.docker}
     environment:
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
-      CHAT_LAN_API_BASE: http://192.168.10.188:8998/v1
+      # All aliases use the shared host Ollama through the existing bridge.
       OLLAMA_API_BASE: http://host.docker.internal:11435
     extra_hosts:
       - "host.docker.internal:host-gateway"

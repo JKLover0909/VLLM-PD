@@ -3,9 +3,9 @@
 > **Ranh giới môi trường:** Phần 8 là runbook Dev cho
 > `/home/jkl/Code/VLLM-PD-dev` và `docker-compose.dev.yml`. Các phần dùng
 > `/home/jkl/Code/VLLM-PD`, port `8001` hoặc `docker-compose.web.yml` là
-> Production. Từ 2026-11-16, cả hai stack dùng chung một host Ollama
-> `qwen3.5:9b-q8_0` cho chat/helper/dịch và coder; dữ liệu runtime vẫn tách biệt.
-> Luôn xác minh checkout, branch, Compose và cổng trước khi thao tác.
+> Production. Từ 2026-11-17 Dev dùng một model Ollama host (`qwen3.5:9b`) cho mọi alias, Azure chỉ
+> fallback; hardware telemetry deterministic. Production chưa đổi; tài liệu này không cấp quyền
+> chạy lệnh Production.
 
 Tài liệu này mô tả cách triển khai Meibook theo cấu hình Docker web hiện tại
 trong repository `VLLM-PD`. Chế độ này phục vụ web hỏi đáp MKAC/MES, Qdrant,
@@ -27,7 +27,7 @@ Các service trong `docker-compose.web.yml`:
 | `app` | FastAPI + React build + RAG/MES/Auth/Gmail |
 | `qdrant` | Vector database |
 | `litellm` | Model router |
-| `ollama-proxy` | Bridge container -> Ollama host local |
+| `ollama-proxy` | Bridge container -> host Ollama (`:11435`), cần cho mọi alias |
 
 Các cổng:
 
@@ -35,8 +35,8 @@ Các cổng:
 |---|---:|---|
 | `app` | `8001` | Publish ra LAN |
 | `qdrant` | `127.0.0.1:6333` | Chỉ nội bộ host |
-| `litellm` | `127.0.0.1:4002` Production; `127.0.0.1:4001` Dev | Host proxy; app gọi `litellm:4000` trong Docker |
-| `ollama-proxy` | `172.17.0.1:11435` | Docker gateway -> host Ollama |
+| `litellm` | `127.0.0.1:4002` | Production uses `LITELLM_PROXY_PORT`; container listens on `4000` |
+| Ollama host | `172.17.0.1:11435` qua `ollama-proxy` | Model `qwen3.5:9b` dùng chung cho mọi alias |
 
 ## 2. Thành phần cần chuẩn bị
 
@@ -95,89 +95,82 @@ test -e .env.docker || cp .env.docker.example .env.docker
 nano .env.docker
 ```
 
-Các nhóm biến quan trọng:
+Dev dùng một model Ollama host cho mọi alias; Azure chỉ fallback tuần tự. Credentials Azure đặt
+trong `.env.docker` ignored, không đưa secret vào Markdown hoặc commit. Chỉ tạo env từ ví dụ khi
+file thật chưa tồn tại.
 
 ```env
-MACHINE2_API_PORT=8001
-LITELLM_PROXY_PORT=4002  # Production host; Dev uses 4001
-LITELLM_MASTER_KEY=sk-local
-
-# Host Ollama serves every local alias (chat, helper/translation, coder,
-# hardware summary) with the single model qwen3.5:9b-q8_0.
 OLLAMA_API_BASE=http://host.docker.internal:11435
-
-# Azure chat/coder fallbacks; OpenAI aliases are not selected automatically.
-AZURE_OPENAI_API_KEY=...
-AZURE_OPENAI_ENDPOINT=https://your-resource-name.openai.azure.com/openai/v1
-
 TRANSLATION_MODEL=local-qwen-chat
 MES_SQL_AGENT_MODEL=local-qwen-coder
 
+# Azure gpt-5.4-mini is used only after primary chat/coder failure.
+# Hardware telemetry is summarized deterministically; no LLM alias is configured.
+
 EMPLOYEE_DIRECTORY_DB_PATH=data/employee_directory.sqlite
 MES_DATABASE_PATH=data/mes.sqlite
-
 GMAIL_SEND_ENABLED=true
 GMAIL_CREDENTIALS_PATH=data/gmail_credentials.json
 GMAIL_TOKEN_PATH=data/gmail_token.json
 ```
 
-Trong Compose, endpoint Ollama được truyền cho service `litellm` để proxy
-truy cập đúng upstream. Compose interpolation cần file `--env-file` tường minh;
-`env_file:` chỉ đặt biến bên trong container. Với Production:
+Production local hiện dùng host port `4002` qua `LITELLM_PROXY_PORT`; Dev dùng
+host port `4001`. Nếu không đặt biến, Compose mapping fallback là host `4000` —
+đây không phải host port hiện tại của hai stack. LiteLLM trong container luôn nghe
+cổng `4000`. `env_file:` của service không tự cấp biến cho Compose interpolation,
+nên các lệnh Production phải truyền cả `--env-file`:
 
 ```bash
-docker compose --env-file .env.docker -f docker-compose.web.yml config -q
+MEIBOOK_ENV_FILE=.env.docker docker compose --env-file .env.docker \
+  -f docker-compose.web.yml config -q
 ```
+
+Trước thay đổi trạng thái, kiểm tra thêm project/container, port và bind source
+đã resolve; không in toàn bộ config vì có thể lộ secret. Không cấu hình
+`LOCAL_CHAT_NUM_CTX`, `LOCAL_AUX_NUM_CTX`, `CHAT_LAN_API_BASE` hoặc
+`CHAT_LAN_API_KEY`; các biến này không còn được sử dụng.
 
 ## 4. Model endpoints
 
-Từ 2026-11-16, mọi alias local — `auto-model`, `local-qwen-chat` (chat/helper/dịch),
-`local-qwen-coder` (SQL agent MES/WMS/CCTVAI), `coding-model` (Coding Agent) và
-`local-hardware-summary` — dùng một model `ollama_chat/qwen3.5:9b-q8_0` (Qwen3.5 9B,
-Q8_0, ~10 GB) tại `OLLAMA_API_BASE=http://host.docker.internal:11435`, `think=false`,
-context runtime 8192 đặt tại Ollama host. Đây là model general-purpose, không phải
-tag Coder. `local-hardware-summary` dùng cùng model nhưng không có fallback
-remote/cloud. Chat aliases giữ `reasoning_effort: none` (LiteLLM 1.83 map thành
-`think=false` cho `ollama_chat`) và `allowed_openai_params: [reasoning_effort]` để
-tham số `extra_body` của app không bị từ chối rồi âm thầm chuyển sang Azure.
+Target routing giữ bốn alias nghiệp vụ: `auto-model`, `local-qwen-chat` (chat và
+helper/dịch), `local-qwen-coder` (MES/WMS/CCTVAI SQL, Dev: Ollama local `qwen3.5:9b`) và `coding-model` (Coding
+Agent). Cả bốn gọi cùng một model `qwen3.5:9b` qua `ollama_chat`; Azure `gpt-5.4-mini` chỉ fallback
+tuần tự khi model local lỗi. Production chưa đổi. API không cung cấp lựa chọn cloud trực tiếp;
+`model="openai"` từ client cũ chuẩn hóa về model local.
 
-Chat, dịch và coder chia sẻ một request slot Ollama và GPU host (RTX 5070 Ti 16 GB)
-với embedding bge-m3/Docling OCR của cả hai stack. Dev và Production dùng chung
-instance Ollama này nên request của hai stack xếp hàng trên cùng slot. Nếu Ollama
-lỗi, chat/coder fallback sang Azure; hardware summary fail closed. Đã gỡ route
-Swift remote (`openai/swift-27b`, `192.168.10.188:8998`), biến `CHAT_LAN_*` và
-tag coder cũ `qwen3.5:9b` (Q4_K_M).
+Mọi alias dùng một model Ollama host (`qwen3.5:9b`) qua `OLLAMA_API_BASE`. Endpoint remote `192.84.106.81` đã bị bỏ.
 
-Image requests đi trực tiếp tới `azure-chat-fallback`. Automatic fallback chains
-chỉ gồm chat → `azure-chat-fallback` và coder → `azure-coder-fallback` (đều dùng
-Azure `gpt-5.4-mini`). `openai-*-fallback` aliases vẫn được định nghĩa nhưng không
-được tự động chọn. Đã xóa `local-qwen-small`, `azure-small-fallback`, `grok-model`
-và `local-qwen-coder-ngrok`.
+Thinking tắt bằng `think: false`. `max_parallel_requests: 1`, context 8192 và `max_tokens` giữ
+bảo thủ để vừa VRAM dùng chung với BGE-M3/Docling.
 
-Host LiteLLM port Production là `4002` (`LITELLM_PROXY_PORT`), Dev là `4001`; cả
-hai container lắng nghe nội bộ ở `4000`. Production Compose phải resolve với
-`--env-file .env.docker` để dùng đúng host port; không dùng deploy script toàn stack
-cho thao tác rollout chỉ cần áp dụng lên `litellm` hoặc `app`.
+Hardware metrics **không có model alias**: `CctvaiHardwareService` render số liệu
+trực tiếp trên Meibook. Không gửi snapshot, câu hỏi hardware, câu trả lời hay lượt
+history hardware tới Qwen/Azure/translation. BGE-M3 và Docling/OCR vẫn chạy local.
+
+Ollama host và proxy `:11435` là phụ thuộc bắt buộc của mọi alias; không dừng hay xóa model
+nếu chưa được phê duyệt. Dev và Production dùng chung GPU, nên tránh chạy OCR/index nặng cùng lúc.
+QA Agent/QMS là microservice độc lập ngoài routing này.
 
 ## 5. Build và chạy
 
-Trước khi thay đổi trạng thái, xác minh checkout Production, branch, Compose, port,
-container và bind mount theo runbook dự án. Không dùng deploy script toàn stack
-cho rollout mục tiêu; dùng `--env-file` và chỉ chọn service đã được phê duyệt.
-
-Validation không thay đổi trạng thái:
+Runbook này không dùng script deploy chung vì script đó build/up toàn bộ services.
+Sau preflight và approval riêng cho Production, dùng Compose với env file rõ ràng;
+chỉ build/recreate đúng service bị ảnh hưởng:
 
 ```bash
-docker compose --env-file .env.docker -f docker-compose.web.yml config -q
-docker compose --env-file .env.docker -f docker-compose.web.yml ps
+MEIBOOK_ENV_FILE=.env.docker docker compose --env-file .env.docker \
+  -f docker-compose.web.yml config -q
 ```
 
-Sau preflight và phê duyệt rollout phù hợp, build/recreate đúng service bị ảnh
-hưởng. Kiểm tra health Production sau khi hoàn tất:
+Chỉ chạy `up -d <service>` hoặc `build <service>` sau khi xác định rõ checkout,
+branch, Compose project, host port và bind mounts. Dev dùng riêng
+`docker-compose.dev.yml`; không trộn hai stack.
+
+Kiểm tra:
 
 ```bash
+MEIBOOK_ENV_FILE=.env.docker docker compose -f docker-compose.web.yml ps
 curl -fsS http://localhost:8001/health | jq .
-curl -fsS http://localhost:4002/health/liveliness
 ```
 
 ## 6. Import danh bạ nhân sự
@@ -464,44 +457,16 @@ gửi mail thật hàng loạt.
 
 ## 11. Kiểm tra model
 
-Các lệnh dưới đây dùng biến `LITELLM_HOST_PORT` để tránh nhầm cổng host với
-cổng nội bộ container (`4000`). Đặt thành `4002` cho Production hoặc `4001` cho
-Dev sau khi preflight đúng checkout/stack. Nạp key vào shell theo cách an toàn,
-không đọc/in `.env.docker`, không bật `set -x`.
+Gọi một câu tổng hợp qua LiteLLM Dev (`:4001`) với `fallbacks: []` lần lượt cho từng alias để
+không bị Azure che lỗi. Không ghi API key trong shell history, process listing hoặc log.
 
-Kiểm tra LiteLLM models:
+LiteLLM host ports là Dev `4001` và Production `4002`
+(container `4000`). `/v1/models` chỉ xác nhận alias đã nạp, không chứng minh upstream
+request hoạt động. Cần xác minh response header `x-litellm-model-api-base` trỏ
+`host.docker.internal:11435` và `x-litellm-attempted-fallbacks` bằng 0.
 
-```bash
-LITELLM_HOST_PORT=4002  # Production host; đặt 4001 trong Dev runbook
-curl -fsS "http://localhost:${LITELLM_HOST_PORT}/v1/models" \
-  -H "Authorization: Bearer ${LITELLM_MASTER_KEY:?Nạp key riêng trước khi chạy}" | jq .
-```
-
-Test chat qua LiteLLM tới host Ollama (`local-qwen-chat`):
-
-```bash
-curl -fsS "http://localhost:${LITELLM_HOST_PORT}/v1/chat/completions" \
-  -H "Authorization: Bearer ${LITELLM_MASTER_KEY:?Nạp key riêng trước khi chạy}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "local-qwen-chat",
-    "messages": [{"role": "user", "content": "Reply with exactly MODEL_OK."}],
-    "reasoning_effort": "none",
-    "fallbacks": [],
-    "max_tokens": 16
-  }' | jq .
-```
-
-Endpoint gốc cần biết:
-
-| Endpoint | Vai trò |
-|---|---|
-| `http://host.docker.internal:11435` | Ollama `qwen3.5:9b-q8_0` chat/helper/dịch, coder và local-only hardware summary; một request slot dùng chung |
-| `azure-chat-fallback` | Azure `gpt-5.4-mini`; chat fallback và image requests |
-| `azure-coder-fallback` | Azure `gpt-5.4-mini`; coder fallback |
-
-Khi xác minh Ollama là upstream chính, gửi request qua alias với
-`"fallbacks": []` để tránh nhầm câu trả lời fallback với kết quả upstream.
+Azure `gpt-5.4-mini` chỉ là fallback chat/coder. Không có alias hardware LLM hoặc
+provider cloud trực tiếp. Hardware summary deterministic trên Meibook.
 
 ## 12. Kiểm tra API chính
 
@@ -689,17 +654,9 @@ MEIBOOK_ENV_FILE=.env.docker docker compose -f docker-compose.web.yml ps
 
 Mở firewall cho cổng `8001` nếu cần.
 
-### LiteLLM không gọi được Ollama chat/coder
+### LiteLLM không gọi được model local
 
-Chat/helper/dịch và coder đều dùng Ollama `qwen3.5:9b-q8_0` tại
-`http://host.docker.internal:11435` qua provider `ollama_chat`, `think=false`.
-Kiểm tra đúng upstream/model theo tài liệu mục 4 (`ollama ps` trên host);
-không dùng ví dụ model Qwen cũ làm cấu hình hiện hành. Nếu local route lỗi, coder
-fallback tự động tới `azure-coder-fallback`; chat dùng `azure-chat-fallback`.
-`local-hardware-summary` không có remote fallback và fail closed.
-
-> Các lệnh kiểm tra service/endpoint cần chạy trong đúng môi trường đã preflight.
-> Không truy cập hoặc restart Production khi chỉ đang bảo trì Dev.
+Kiểm tra `ollama ps` và bridge `meibook-ollama-proxy` (`:11435`). Khi model local lỗi, chat/coder fallback tuần tự sang Azure `gpt-5.4-mini`. Hardware telemetry không đi qua model.
 
 ### Đăng nhập nhân viên lỗi
 

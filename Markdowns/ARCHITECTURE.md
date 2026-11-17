@@ -1,8 +1,8 @@
 # Kiến trúc hệ thống Meibook
 
-> Tài liệu tóm tắt kiến trúc Meibook. Hai môi trường dùng chung cấu trúc model;
-> trạng thái runtime, cổng host và dữ liệu phải xác định theo checkout thực tế,
-> không suy từ tài liệu này.
+> Từ 2026-11-17 (Dev) mọi alias LLM dùng chung một model Ollama host `qwen3.5:9b`, Azure chỉ
+> fallback khi lỗi; hardware telemetry deterministic. BGE/OCR vẫn local. Trạng thái runtime phải
+> được xác minh theo checkout, Compose và container.
 
 ---
 
@@ -13,7 +13,7 @@
 | Hỏi đáp hành chính nhân sự | `mkac` | SQLite nhân sự + Qdrant `mkac_knowledge` | Hỗ trợ VI/JP, ddgs web fallback |
 | Quản lý sản xuất MES | `mes` | SQLite `data/mes.sqlite` (read-only) | Deterministic trước, SQL Agent fallback |
 | Quản lý kho WMS | `wms` | SQLite `data/mes_wms.sqlite` (read-only) | Fail-closed, không fallback sang MES |
-| Camera AI CCTVAI | `cctvai` | PostgreSQL replica `cctvai` schema (read-only) | Replica không realtime; Dev bật mặc định |
+| Camera AI CCTVAI | `cctvai` | PostgreSQL replica `cctvai` schema (read-only) cho SQL agent; phần cứng qua HTTPS host-metrics client | Replica không realtime; Dev bật mặc định |
 | Nghiên cứu tài liệu | `research` | Qdrant `docjp_knowledge` (theo topic) | Upload session dùng `docmind_documents` |
 
 ---
@@ -24,20 +24,25 @@
 graph TB
     Browser["🌐 Browser / React SPA"]
     GW["FastAPI Gateway\n8001 Production · 8002 Dev"]
-    LLM["LiteLLM Proxy\n4002 Production · 4001 Dev (host; container :4000)"]
+    LLM["LiteLLM Proxy\n4002 Production · 4001 Dev (host)"]
     Qdrant["Qdrant\n6333 Production · 6334 Dev"]
     SQLite["SQLite\ndata/*.sqlite"]
-    PG["PostgreSQL Replica\ncctvai schema · read-only"]
-    Ollama["ollama_chat/qwen3.5:9b-q8_0\nhost :11435 · think=false · shared single slot"]
-    Cloud["Azure gpt-5.4-mini\nchat / coder fallback"]
+    PG["PostgreSQL Replica\ncctvai schema · read-only (SQL agent)"]
+    HM["CCTVAI host metrics service\nHTTPS + bearer token"]
+    Qwen["Ollama qwen3.5:9b Q4_K_M\nhost :11435 · think=false · 8192"]
+    Cloud["Azure gpt-5.4-mini\nsequential failure fallback"]
+    Hardware["Deterministic hardware renderer"]
 
     Browser <-->|"HTTP/SSE"| GW
     GW --> LLM
     GW --> Qdrant
     GW --> SQLite
     GW --> PG
-    LLM --> Ollama
-    LLM --> Cloud
+    LLM --> Qwen
+    Qwen -->|failure only| Cloud
+    GW -->|"HTTPS metrics client"| HM
+    HM -->|"snapshot JSON"| GW
+    GW --> Hardware
 ```
 
 ---
@@ -86,7 +91,7 @@ flowchart LR
     Q["Query"] --> Auth["Auth"]
     Auth --> DET{"Deterministic\ncurrent-balance?"}
     DET -->|Khớp| SNAP["mes_wms.sqlite\ncontract v4"]
-    DET -->|Không khớp| FB["LLM fallback\n(độ tin cậy thấp)"]
+    DET -->|Không khớp| FB["Local Qwen SQL fallback\n(low confidence)"]
     SNAP --> VAL["Validate\nsnapshot + scope"]
     VAL -->|Lỗi| SUP["SUPPRESSED\nfail-closed"]
     VAL -->|OK| SSE["SSE\nwms_verification"]
@@ -137,30 +142,28 @@ flowchart LR
 
 ```mermaid
 graph LR
-    APP["App"] -->|"auto-model / local-qwen-chat"| OLL["ollama_chat/qwen3.5:9b-q8_0\nhost :11435 · think=false · context 8192"]
-    OLL -->|"fail (chat aliases)"| AZ["azure-chat-fallback\ngpt-5.4-mini"]
+    APP["App"] -->|"auto-model / local-qwen-chat"| QWEN["Ollama qwen3.5:9b Q4_K_M\nhost :11435 · think=false · 8192"]
+    QWEN -->|"primary failure only"| AZ["azure-chat-fallback\ngpt-5.4-mini"]
 
-    APP -->|"translation default: local-qwen-chat"| OLL
-    APP -->|"image requests"| AZ
+    APP -->|"translation default: local-qwen-chat"| QWEN
+    APP -->|"image request"| QWEN
 
-    APP -->|"local-qwen-coder / coding-model"| OLL
-    OLL -->|"fail (coder aliases)"| AZC["azure-coder-fallback\ngpt-5.4-mini"]
+    APP -->|"local-qwen-coder / coding-model"| QWEN
+    QWEN -->|"primary failure only"| AZC["azure-coder-fallback\ngpt-5.4-mini"]
 
-    HW["local-hardware-summary"] -->|"local only; no fallback"| OLL
-    HOST["Host Ollama slot + GPU shared by chat/coder/embedding on both stacks"] --- OLL
+    APP -->|"CCTVAI hardware"| HW["Deterministic renderer\nno LLM / no export"]
+    LOCAL["BGE-M3 + Docling remain local"] --- APP
 ```
 
-> Từ 2026-11-16, mọi alias local (chat, helper/dịch, coder, Coding Agent, hardware
-> summary) dùng một model Ollama `ollama_chat/qwen3.5:9b-q8_0` (Qwen3.5 9B, Q8_0,
-> ~10 GB) qua `host.docker.internal:11435` (`meibook-ollama-proxy` → `127.0.0.1:11434`),
-> `think=false`, context 8192 (cấu hình tại Ollama host). Chat alias vẫn gửi
-> `reasoning_effort: none` (LiteLLM 1.83 map sang `think=false` cho `ollama_chat`);
-> mỗi LiteLLM chat alias cần `allowed_openai_params: [reasoning_effort]`. Nếu thiếu,
-> LiteLLM 1.83 có thể báo `UnsupportedParamsError` rồi âm thầm fallback Azure.
-> Chat, dịch và coder chia sẻ một slot request Ollama và GPU host (RTX 5070 Ti 16 GB)
-> với embedding bge-m3/OCR Docling của cả hai stack; Dev và Production dùng chung
-> instance Ollama này nên request xếp hàng trên đó. Nếu Ollama ngừng, chat/coder
-> fallback Azure, còn hardware summary fail-closed (không fallback).
+> **Dev (2026-11-17):** every LLM alias runs on one host Ollama model, `qwen3.5:9b`
+> Q4_K_M (`think=false`, context 8192, one request at a time) via the Ollama bridge.
+> Azure `gpt-5.4-mini` is only a sequential failure fallback. Production is not changed.
+>
+> Hardware metrics use the deterministic Meibook renderer and never enter an LLM
+> request, translation prompt or later conversation history. The Qwen endpoint is not
+> used for this data; it is fetched by the HTTPS metrics client, not PostgreSQL.
+> BGE-M3 and Docling/OCR remain local. Ollama is the current upstream and must not be
+> stopped or removed without a separate explicit approval.
 
 ---
 
@@ -174,7 +177,7 @@ graph LR
 | Compose file | `docker-compose.web.yml` | `docker-compose.dev.yml` |
 | Checkout | `/home/jkl/Code/VLLM-PD` · `main` | `/home/jkl/Code/VLLM-PD-dev` · `dev` |
 | WMS bật | ❌ | ✅ |
-| CCTVAI bật | Tùy production config | ✅ |
+| CCTVAI bật | main (schema đã merge) | ✅ |
 
 **Ranh giới dữ liệu:** SQLite, Qdrant storage, uploads, logs, credentials Dev và
 Production là tách biệt hoàn toàn. Không copy/merge dữ liệu runtime giữa hai môi

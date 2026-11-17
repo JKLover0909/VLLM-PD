@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildTaskGroups, prepareTaskRun } from "../src/task-launcher.js";
+
+const mkac = [
+  "Meiko Automation gồm những phòng ban nào?",
+  "Quy định làm thêm giờ ở MKAC như thế nào?",
+  "Các sản phẩm chính của MKAC là gì?",
+];
+
+test("maps MKAC VI and JA labels to the original questions", () => {
+  const vi = buildTaskGroups("mkac", mkac, "vi");
+  const ja = buildTaskGroups("mkac", mkac, "ja");
+  assert.deepEqual(vi.primary.map((item) => item.label), ["Phòng ban", "Làm thêm giờ", "Sản phẩm"]);
+  assert.deepEqual(ja.primary.map((item) => item.label), ["部署", "残業規定", "主な製品"]);
+  assert.deepEqual(vi.primary.map((item) => item.question), mkac);
+});
+
+test("does not infer labels for unknown dynamic suggestions", () => {
+  const groups = buildTaskGroups("wms", [{ question: "Current item inventory detail with an unrecognized qualifier" }]);
+  assert.equal(groups.primary.length, 0);
+  assert.equal(groups.other[0].label, "Current item inventory detail with an unrecognized qualifier");
+  assert.equal(groups.other[0].mapped, false);
+});
+
+test("keeps explicit server labels and quick-answer IDs intact", () => {
+  const entry = { id: "wms-snapshot-count", label: "Tổng số mã", question: "Có bao nhiêu mã vật tư?", execution: "prepared" };
+  const groups = buildTaskGroups("wms", [entry], "vi");
+  assert.equal(groups.primary[0].label, entry.label);
+  assert.equal(groups.primary[0].id, entry.id);
+  assert.equal(groups.primary[0].question, entry.question);
+  assert.equal(groups.primary[0].execution, entry.execution);
+});
+
+test("deduplicates identical questions without relying on array position", () => {
+  const groups = buildTaskGroups("mes", [
+    "Mã Lot nào có số lượng lỗi nhiều nhất?",
+    "Mã Lot nào có số lượng lỗi nhiều nhất?",
+    "Trong Lot lỗi nhiều nhất, loại lỗi nào phổ biến nhất?",
+  ], "vi");
+  assert.equal(groups.primary.length, 2);
+  assert.equal(groups.other.length, 0);
+});
+
+test("preserves Japanese question labels as entries when no explicit short label exists", () => {
+  const question = "設備コードで検査結果を検索する";
+  const groups = buildTaskGroups("qa", [{ question, question_ja: question, label: question, live: true }], "ja");
+  assert.equal(groups.primary.length, 0);
+  assert.equal(groups.other[0].question, question);
+  assert.equal(groups.other[0].requestQuestion, question);
+});
+
+test("keeps WMS prepared answer tied to its localized canonical question and ID", () => {
+  const entry = {
+    id: "wms-snapshot-explainer", execution: "server_prepared",
+    question: "Dữ liệu tồn kho WMS có phải thời gian thực không?",
+    question_ja: "WMS在庫データはリアルタイムですか？",
+  };
+  const task = buildTaskGroups("wms", [entry], "ja").primary[0];
+  assert.equal(task.question, "WMS在庫データはリアルタイムですか？");
+  assert.equal(task.canonicalQuestion, "WMS在庫データはリアルタイムですか？");
+  assert.equal(prepareTaskRun(task, task.question).question, "WMS在庫データはリアルタイムですか？");
+  assert.equal(prepareTaskRun(task, task.question).usePreparedAnswer, true);
+  assert.equal(prepareTaskRun(task, task.question).quickAnswerId, "wms-snapshot-explainer");
+  const edited = prepareTaskRun(task, "WMSの在庫数は？");
+  assert.equal(edited.question, "WMSの在庫数は？");
+  assert.equal(edited.usePreparedAnswer, false);
+  assert.equal(edited.quickAnswerId, null);
+});
+
+test("QA Japanese display keeps its Vietnamese request question", () => {
+  const task = buildTaskGroups("qa", [{
+    question: "Tra cứu phiếu kiểm tra máy TEST-A",
+    question_ja: "設備TEST-Aの検査票を調べる",
+  }], "ja").other[0];
+  assert.equal(task.question, "設備TEST-Aの検査票を調べる");
+  assert.equal(prepareTaskRun(task, task.question).question, "Tra cứu phiếu kiểm tra máy TEST-A");
+});
+
+test("Vietnamese WMS prepared tasks retain their canonical question", () => {
+  const entry = {
+    id: "wms-snapshot-explainer", execution: "server_prepared",
+    question: "Dữ liệu tồn kho WMS có phải thời gian thực không?",
+    question_ja: "WMS在庫データはリアルタイムですか？",
+  };
+  const task = buildTaskGroups("wms", [entry], "vi").primary[0];
+  const run = prepareTaskRun(task, task.question);
+  assert.equal(run.question, entry.question);
+  assert.equal(run.quickAnswerId, entry.id);
+});
+
+test("requires a non-empty explicit question before task execution", () => {
+  assert.equal(prepareTaskRun({ question: "question" }, "  ").valid, false);
+  assert.equal(prepareTaskRun({ question: "question" }, "changed").valid, true);
+  assert.equal(prepareTaskRun({ question: "question" }, "multi\nline").valid, false);
+});
+
+test("maps WMS and CCTVAI short labels only from stable registry IDs", () => {
+  const wms = buildTaskGroups("wms", [{ id: "wms-item-count", question: "WMS item count?" }], "vi");
+  const cctvai = buildTaskGroups("cctvai", [{ id: "cctvai-severity", question: "CCTV event severity?" }], "ja");
+  assert.equal(wms.primary[0].label, "Số mã vật tư");
+  assert.equal(cctvai.primary[0].label, "7日間の違反");
+  assert.equal(wms.primary[0].question, "WMS item count?");
+});

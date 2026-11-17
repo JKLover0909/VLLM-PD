@@ -29,13 +29,14 @@ Meibook là ứng dụng hỏi đáp nội bộ cho MKAC, gồm:
 
 ```text
 Browser
-  -> FastAPI :8001 Production / :8002 Dev
+  -> FastAPI :8002 Dev / :8001 Production
        -> React SPA
-       -> Qdrant :6333 Production / :6334 Dev
+       -> Qdrant :6334 Dev / :6333 Production
        -> SQLite data/*.sqlite
-       -> LiteLLM :4002 Production / :4001 Dev (host; container :4000)
-            -> ollama_chat/qwen3.5:9b-q8_0 at host.docker.internal:11435 (all local aliases)
-            -> Azure chat/coder fallback; OpenAI aliases inactive
+       -> LiteLLM :4001 Dev / :4002 Production (host; container :4000)
+            -> Ollama host qwen3.5:9b Q4_K_M (mọi alias)
+            -> Azure gpt-5.4-mini sequential fallback on primary failure
+       -> Hardware CCTVAI summary deterministic in Meibook; no model egress
 ```
 
 Trong Docker web:
@@ -65,7 +66,7 @@ Trong Docker web:
 | `src/integrations/mes_intent.py` | Intent/time SQL helper |
 | `src/integrations/mes_answer_format.py` | Format/fallback MES |
 | `src/integrations/gmail_sender.py` | Gmail send-only integration |
-| `src/i18n/translation.py` | Dịch VI/JP bằng local model |
+| `src/i18n/translation.py` | Dịch VI/JP qua LiteLLM alias (Dev hiện resolve sang Ollama) |
 | `frontend/src/main.jsx` | React UI |
 | `frontend/src/styles.css` | CSS desktop/mobile |
 | `litellm_config.yaml` | Model routing/fallback |
@@ -120,7 +121,7 @@ Query MKAC
   -> EmployeeDirectory nếu là câu nhân sự có cấu trúc
   -> RAG Qdrant mkac_knowledge
   -> ddgs web fallback nếu không có nguồn nội bộ
-  -> LiteLLM local chat model
+  -> LiteLLM (Ollama qwen3.5:9b local; Azure fallback)
 ```
 
 ### 6.2. EmployeeDirectory
@@ -292,7 +293,7 @@ src/i18n/translation.py
 Model mặc định:
 
 ```text
-local-qwen-chat -> ollama_chat/qwen3.5:9b-q8_0
+local-qwen-chat
 ```
 
 Nguyên tắc:
@@ -304,24 +305,24 @@ Nguyên tắc:
 
 ## 10. Model routing
 
-Trong `litellm_config.yaml`:
+Trong `litellm_config.yaml` có bốn logical aliases cho một primary Ollama host:
 
-| Model | Backend/tác vụ |
+| Alias | Tác vụ |
 |---|---|
-| `auto-model` / `local-qwen-chat` | `ollama_chat/qwen3.5:9b-q8_0` trên host Ollama; chat, helper và dịch, `think=false`, context 8192 |
-| `local-qwen-coder` / `coding-model` | Cùng `ollama_chat/qwen3.5:9b-q8_0`; MES/WMS/CCTVAI SQL agents và coding, `think=false`, context 8192 |
-| `local-hardware-summary` | Cùng Qwen3.5 9B Q8_0, local-only, không fallback |
-| `azure-chat-fallback` | Azure `gpt-5.4-mini`; chat fallback và image requests |
-| `azure-coder-fallback` | Azure `gpt-5.4-mini`; coder fallback |
-| `openai-*-fallback` | Aliases được giữ lại nhưng không thuộc chain tự động |
+| `auto-model` / `local-qwen-chat` | Chat, RAG, helper và dịch |
+| `local-qwen-coder` | SQL agents MES/WMS/CCTVAI |
+| `coding-model` | Coding Agent (web deployment vẫn tắt theo `ENABLE_AGENT=false`) |
+| `azure-chat-fallback` / `azure-coder-fallback` | Azure `gpt-5.4-mini`, chỉ sau lỗi primary tương ứng |
 
-Runtime model (2026-11-16): mọi alias local dùng một model duy nhất Qwen3.5 9B
-Q8_0 (~10 GB) trên host Ollama. Dev và Production dùng chung instance Ollama này;
-chat, dịch và coder chia sẻ một request slot và GPU host (RTX 5070 Ti 16 GB) với
-embedding bge-m3/OCR Docling của cả hai stack, nên request của hai stack xếp hàng.
-Nếu Ollama down, chat/coder fallback sang Azure; hardware summary fail closed.
+Mọi alias chạy trên một model Ollama host (`ollama_chat/qwen3.5:9b` Q4_K_M, `OLLAMA_API_BASE`); Azure chỉ là fallback theo vai trò.
 
-Fallback tự động duy nhất:
+LiteLLM đặt Ollama `think: false` cho primary, không dùng `chat_template_kwargs`. Không
+đưa Ollama options sang Azure. Giữ `max_parallel_requests: 1`,
+context metadata và token budgets bảo thủ. Alias client `openai` legacy chuẩn hóa
+thành `auto-model`; không có route chọn cloud trực tiếp,
+hedging hoặc request chạy song song.
+
+Fallback tuần tự duy nhất:
 
 ```yaml
 auto-model:
@@ -334,20 +335,11 @@ coding-model:
   - azure-coder-fallback
 ```
 
-Image requests đi trực tiếp tới `azure-chat-fallback`. Các alias
-`local-qwen-small`, `azure-small-fallback`, `grok-model` và
-`local-qwen-coder-ngrok` đã bị xóa, không giữ alias tương thích.
+Ảnh thử primary trước; chỉ lỗi/capability unsupported mới sang Azure. CCTVAI
+hardware summary dùng renderer deterministic tại API, không có model alias và không
+gửi telemetry/history tới bất kỳ LLM nào. BGE-M3 và OCR/Docling giữ local.
 
-Mọi alias local gọi Ollama root endpoint `http://host.docker.internal:11435`
-(`meibook-ollama-proxy` -> Ollama `127.0.0.1:11434`), không dùng `/v1`. Với
-`ollama_chat`, LiteLLM 1.83 map `reasoning_effort: none` thành `think=false`; chat
-aliases vẫn cần `allowed_openai_params: [reasoning_effort]` để `extra_body` của app
-không bị từ chối rồi âm thầm route sang Azure.
-
-Host LiteLLM Production là `4002`, Dev `4001`; container nội bộ dùng `4000`.
-Production Compose cần `--env-file .env.docker` để resolve host port chính xác.
-Khi kiểm tra upstream chính, dùng smoke request tuần tự với `"fallbacks": []`;
-không kết luận upstream theo `/v1/models` hay proxy health đơn thuần.
+Production chưa đổi; dừng/đổi Ollama host cần phê duyệt riêng.
 
 ## 11. Gmail
 
@@ -391,7 +383,7 @@ frontend/src/styles.css
 - Research hiển thị topic selector, ưu tiên DocJP; demo/upload cũ vẫn còn.
 - UI có toggle `VN / JP`.
 - Lịch sử tách theo mode/ngôn ngữ để tránh đổi ngôn ngữ làm lẫn context.
-- Model label trên UI là `Local Model`, không lộ tên Qwen/OpenAI/Grok.
+- Model label trên UI thể hiện Qwen primary; cloud fallback không phải lựa chọn người dùng.
 - Source preview mở ảnh trang từ backend.
 
 ## 13. Test quan trọng

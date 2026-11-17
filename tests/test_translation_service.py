@@ -69,7 +69,7 @@ def test_japanese_query_is_translated_for_vietnamese_backend():
     assert "一番不良が多いロットは？" in call["messages"][1]["content"]
 
 
-def test_local_chat_translation_disables_reasoning():
+def test_translation_client_leaves_upstream_options_to_litellm():
     client = FakeClient(["Lot nào có số lượng lỗi nhiều nhất?"])
     service = TranslationService(client=client, model="local-qwen-chat")
 
@@ -84,7 +84,7 @@ def test_local_chat_translation_disables_reasoning():
     assert result.backend_question == "Lot nào có số lượng lỗi nhiều nhất?"
     call = client.chat.completions.calls[0]
     assert call["model"] == "local-qwen-chat"
-    assert call["extra_body"]["reasoning_effort"] == "none"
+    assert "extra_body" not in call
 
 
 def test_japanese_ui_vietnamese_query_bypasses_translation_model():

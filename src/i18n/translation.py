@@ -257,8 +257,7 @@ class TranslationService:
         return self._clean_completion(content)
 
     def _provider_options(self) -> dict[str, Any]:
-        if self.model in {"auto-model", "local-qwen-chat"}:
-            return {"extra_body": {"reasoning_effort": "none"}}
+        """Keep upstream-specific request bodies in LiteLLM configuration."""
         return {}
 
     @classmethod
