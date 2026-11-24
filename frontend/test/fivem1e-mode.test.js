@@ -150,3 +150,22 @@ test("main tracks 5M1E answering through the shared resolver and resets it", () 
   );
   assert.match(clear, /setFivem1eAnswering\(false\)/);
 });
+
+test("done stores normalised table views", () => {
+  const view = { kind: "table", title: "T", columns: ["a"], rows: [["1"]], total: 1,
+    truncated: false, note: null, export_rows: [["1"]], export_note: null };
+  const next = reduceFivem1eEvent(initialFivem1eState(), { type: "done", result: { answer: "x", views: [view, { kind: "stats" }] } });
+  assert.deepEqual(next.views, [view]);
+  assert.deepEqual(initialFivem1eState().views, []);
+});
+
+test("done without views gives empty list and keeps pills", () => {
+  const next = reduceFivem1eEvent(initialFivem1eState(), { type: "done", result: { pills: ["p"] } });
+  assert.deepEqual(next.views, []);
+  assert.deepEqual(next.pills, ["p"]);
+});
+
+test("stopped and error do not invent views", () => {
+  assert.deepEqual(reduceFivem1eEvent(initialFivem1eState(), { type: "stopped" }).views, []);
+  assert.deepEqual(reduceFivem1eEvent(initialFivem1eState(), { type: "error", code: "X" }).views, []);
+});
