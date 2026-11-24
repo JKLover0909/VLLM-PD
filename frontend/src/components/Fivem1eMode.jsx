@@ -11,7 +11,7 @@ import {
   reduceFivem1eEvent, canSubmitFivem1eQuestion, shouldApplyFivem1eEvent, stopFivem1eQuery,
   streamFivem1eQuery,
 } from "../fivem1e-mode.js";
-import { downloadCsv } from "../fivem1e-views.js";
+import { downloadCsv, isCondensedAnswer } from "../fivem1e-views.js";
 import "../msm-mode.css";
 
 const FIVEM1E_MARKDOWN_OPTIONS = getMessageMarkdownOptions({ qa: true });
@@ -110,7 +110,7 @@ function Fivem1eTableView({ view, language }) {
 // Trả lời rút gọn hứa "bảng bên dưới" nhưng view không về tới (backend cũ,
 // kết quả rỗng): báo thật thay vì để người dùng tìm một bảng không tồn tại.
 function Fivem1eViewFallback({ answer, language }) {
-  if (typeof answer !== "string" || !answer.includes("trong bảng bên dưới")) return null;
+  if (!isCondensedAnswer(answer)) return null;
   return (
     <p className="msm-view-note">
       {language === "ja"

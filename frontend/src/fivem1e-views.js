@@ -14,10 +14,18 @@ function isTableView(view) {
     && Array.isArray(view.rows);
 }
 
+const asString = (value) => (typeof value === "string" ? value : "");
+const asStringOrNull = (value) => (typeof value === "string" ? value : null);
+
 export function normalizeViews(raw) {
   if (!Array.isArray(raw)) return [];
   return raw.filter(isTableView).map((view) => ({
     ...view,
+    // Only strings may reach React as text or the filename; anything else
+    // would crash rendering or sneak an object into the DOM.
+    title: asString(view.title),
+    note: asStringOrNull(view.note),
+    export_note: asStringOrNull(view.export_note),
     rows: view.rows.slice(0, VIEW_MAX_ROWS),
     export_rows: Array.isArray(view.export_rows)
       ? view.export_rows.slice(0, EXPORT_MAX_ROWS)
@@ -27,13 +35,21 @@ export function normalizeViews(raw) {
 
 export function safeCsvCell(value) {
   if (value === null || value === undefined) return "";
-  // Strip leading whitespace/control chars (tab, LF, VT, FF, CR, space) so a
-  // formula cannot hide behind them, then neutralise the formula starters.
-  const text = String(value).replace(/^[\t\n\v\f\r ]+/, "");
+  // Strip all leading Unicode whitespace (tab, LF, VT, FF, CR, space, NBSP,
+  // BOM, U+3000, ...) so a formula cannot hide behind any of them.
+  const text = String(value).replace(/^\s+/u, "");
   const guarded = "=+-@".includes(text.charAt(0)) ? "'" + text : text;
   return /[",\r\n]/.test(guarded)
     ? '"' + guarded.replace(/"/g, '""') + '"'
     : guarded;
+}
+
+// True only for the exact condensed head the agent emits
+// (domain/fivem1e/views.py CONDENSE_HEAD + CONDENSE_SHOWN), optionally after
+// a preamble; a plain sentence mentioning "trong bảng bên dưới" must not match.
+export function isCondensedAnswer(answer) {
+  return typeof answer === "string"
+    && /Tìm thấy \d+ báo cáo(?:, hiển thị \d+ dòng đầu)? trong bảng bên dưới\./.test(answer);
 }
 
 export function viewToCsv(view) {

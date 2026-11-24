@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { VIEW_MAX_ROWS, EXPORT_MAX_ROWS, normalizeViews, safeCsvCell, viewToCsv, csvFileName } from "../src/fivem1e-views.js";
+import { VIEW_MAX_ROWS, EXPORT_MAX_ROWS, normalizeViews, safeCsvCell, viewToCsv, csvFileName, isCondensedAnswer } from "../src/fivem1e-views.js";
 
 const VIEW = { kind: "table", title: "Danh sách báo cáo", columns: ["Mã", "Nội dung"],
   rows: [["R1", "a"]], total: 2, truncated: false, note: null,
@@ -64,4 +64,43 @@ test("csvFileName is ascii slug", () => {
   assert.equal(csvFileName(VIEW), "5m1e-danh-sach-bao-cao.csv");
   assert.equal(csvFileName({ ...VIEW, title: "Đã duyệt" }), "5m1e-da-duyet.csv");
   assert.equal(csvFileName({ ...VIEW, title: "" }), "5m1e-bang.csv");
+});
+
+test("neutralises formulas hidden behind unicode whitespace", () => {
+  for (const v of [" =1+1", "﻿=1+1", "　@SUM(A1)"]) {
+    assert.ok(safeCsvCell(v).replace(/^"/, "").startsWith("'"), JSON.stringify(v));
+  }
+});
+
+test("normalizes hostile string fields to safe values", () => {
+  const out = normalizeViews([{
+    kind: "table", title: { evil: true }, note: ["n"], export_note: { x: 1 },
+    columns: ["a"], rows: [["1"]], total: 1, truncated: false,
+    export_rows: [["1"]],
+  }]);
+  assert.deepEqual(out, [{
+    kind: "table", title: "", note: null, export_note: null,
+    columns: ["a"], rows: [["1"]], total: 1, truncated: false,
+    export_rows: [["1"]],
+  }]);
+});
+
+test("normalizes benign string fields unchanged", () => {
+  const view = { kind: "table", title: "T", note: "n", export_note: "e",
+    columns: ["a"], rows: [], total: 0, truncated: false, export_rows: null };
+  assert.deepEqual(normalizeViews([view])[0], view);
+});
+
+test("isCondensedAnswer matches the full agent condense head", () => {
+  assert.equal(isCondensedAnswer("Tìm thấy 42 báo cáo, hiển thị 15 dòng đầu trong bảng bên dưới."), true);
+  assert.equal(isCondensedAnswer("Tìm thấy 3 báo cáo trong bảng bên dưới."), true);
+  assert.equal(isCondensedAnswer("Đã xong. Tìm thấy 42 báo cáo, hiển thị 15 dòng đầu trong bảng bên dưới."), true);
+});
+
+test("isCondensedAnswer rejects lookalike sentences", () => {
+  assert.equal(isCondensedAnswer("Chi tiết được liệt kê trong bảng bên dưới."), false);
+  assert.equal(isCondensedAnswer("Tìm thấy nhiều báo cáo trong bảng bên dưới."), false);
+  assert.equal(isCondensedAnswer("Xin chào"), false);
+  assert.equal(isCondensedAnswer(null), false);
+  assert.equal(isCondensedAnswer(undefined), false);
 });
