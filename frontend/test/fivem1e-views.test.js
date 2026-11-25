@@ -139,3 +139,20 @@ test("hostile stats fields are coerced and capped", () => {
   assert.equal(normalizeViews([{ ...STATS, kpis: [{ key: {}, label: {}, value: "3" }] }])[0].kpis[0].label, "");
   assert.equal(normalizeViews([{ ...STATS, charts: [{ ...STATS.charts[0], title: {} }] }]).length, 0);
 });
+
+test("stats note coerces like the table note", () => {
+  assert.equal(normalizeViews([{ ...STATS, note: { evil: 1 } }])[0].note, null);
+  assert.equal(normalizeViews([{ ...STATS, note: "Ghi chú" }])[0].note, "Ghi chú");
+});
+
+test("non-finite and fractional counts clamp to safe integers", () => {
+  const rows = [
+    { value: "a", count: "Infinity" },
+    { value: "b", count: 1e400 },
+    { value: "c", count: Number.NaN },
+    { value: "d", count: -1 },
+    { value: "e", count: 3.9 },
+  ];
+  const out = normalizeViews([{ ...STATS, charts: [{ ...STATS.charts[0], rows }] }]);
+  assert.deepEqual(out[0].charts[0].rows.map((row) => row.count), [0, 0, 0, 0, 3]);
+});

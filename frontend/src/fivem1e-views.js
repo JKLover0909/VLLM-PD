@@ -36,8 +36,12 @@ function isStatsView(view) {
     && Array.isArray(view.limitations);
 }
 
-// Counts reach React as bar widths and text: non-negative integers, never NaN.
-const asCount = (value) => Math.max(0, Math.floor(Number(value) || 0));
+// Counts reach React as bar widths and text: non-negative integers, never
+// NaN, never Infinity (a non-finite count would render "NaN%" widths).
+const asCount = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+};
 
 // Returns null for a structurally malformed stats view; the caller drops it
 // whole rather than rendering half a card.
@@ -65,6 +69,7 @@ function normalizeStatsView(view) {
   }
   return {
     ...view,
+    note: asStringOrNull(view.note),
     kpis: view.kpis.slice(0, STATS_KPI_LIMIT).map((kpi) => ({
       key: asString(kpi?.key),
       label: asString(kpi?.label),
