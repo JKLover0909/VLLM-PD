@@ -301,3 +301,10 @@ html[data-theme="dark"] .intro-splash[data-health="offline"] .intro-line { color
   white-space: nowrap;
 }
 html[data-theme="dark"] .waiting-elapsed { background: rgba(56, 189, 248, .14); }
+.waiting-hint {
+  margin: 6px 0 0 25px;
+  font-size: .8rem;
+  line-height: 1.4;
+  color: #92400e;
+}
+html[data-theme="dark"] .waiting-hint { color: #fcd34d; }

@@ -41,6 +41,23 @@ _Cập nhật: 2026-11-17 (tất cả alias dùng Ollama local `qwen3.5:9b`; Pro
 
 ## Session log
 
+### 2026-11-25 — Đối chiếu nguồn gốc công nghệ giao diện AI & hoàn thiện trạng thái chờ trung thực (frontend, Dev)
+
+- **Research nguồn gốc:** ghi tại `Markdowns/AI_INTERFACE_MOTION.md` (không chạm Production, không gửi thông tin dự án ra ngoài).
+  - Ấn tượng thị giác hình thành trong ~50 ms (Lindgaard 2006); NN/g ghi nhận 10 s đầu quyết định và ngưỡng phản hồi 0,1 / 1 / 10 s; con số "8 giây / cá vàng" là myth không nguồn.
+  - Giữ **CSS 3D/SVG + View Transitions API** (0 KB dependency mới, chạy offline trong LAN; Three.js/R3F ~131–269 KB thứ cấp, Rive tối thiểu ~222 KB nén, Spline self-hosted đòi Enterprise). Học cấu trúc pattern của shadcn AI Elements (Reasoning, Tool, Sources, Confirmation) cho sự kiện thật thay vì cài Tailwind/shadcn.
+  - Chuẩn tiếp cận: WCAG 2.2.2 (chuyển động > 5 s cần tạm dừng) và 2.3.3, cùng `prefers-reduced-motion`.
+- **Thay đổi trong Dev (không động Production, giữ nguyên sửa dở ở `main.jsx` và `fivem1e-mode.test.js`):**
+  - `frontend/src/intro.js`: thêm `waitingCopy({ status, elapsedMs, language })` và `LONG_WAIT_MS = 10_000`. Khi chưa có sự kiện SSE `status` từ backend, hiển thị câu trung lập ("Đang xử lý yêu cầu..." / 「リクエストを処理しています...」) thay vì xoay vòng câu giả ("đang đối chiếu nguồn...", "sắp có kết quả..."); từ giây thứ 10 hiện gợi ý trỏ nút Dừng/停止.
+  - `frontend/src/components/MessageList.jsx`: thay cặp xoay vòng `text.waiting[waitingMessageIndex]` bằng `<WaitingHead>` dùng `useElapsed()`, `waitingCopy`, đồng hồ thời gian thực `aria-hidden` và `.waiting-hint`.
+  - `frontend/src/intro.css`: thêm style `.waiting-hint` (sáng/tối).
+  - `frontend/test/intro.test.js`: thêm 2 test cho `waitingCopy` (đỏ trước khi sửa, xanh sau).
+- **Xác minh (Dev, không commit):**
+  - `npm --prefix frontend test`: **135/135** pass (baseline 133 + 2 test mới).
+  - `npm --prefix frontend run build`: build thành công (`index-CHUXit_c.js` 482.65 kB / 148.35 kB gzip, `index-DatyOEAi.css`); cổng Dev `8002` đang phục vụ đúng asset mới và `/health` trả `healthy`.
+  - Playwright mock trên dist Dev (không gọi model/backend thật): `live-check.mjs` **540/540** qua 3 vòng liên tiếp (6 cỡ màn hình × sáng/tối × VI/JA, auto-dismiss, replay khi reload, `?intro=0`, `reduced-motion`, bỏ qua bằng Enter/Escape/click/wheel, đồng hồ thật, gợi ý sau 10 s, status SSE thật, phone 360×740 không tràn ngang); bộ cũ với `?intro=0`: `roam-check` 27/27, `motion-check` 18/18, `interact` 30/30, `focus-check` 10/10. Ảnh chụp tại `/tmp/meibook-ui-audit/live/`.
+- **Còn lại:** 2 file sửa dở từ trước trong Dev (`frontend/src/main.jsx`, `frontend/test/fivem1e-mode.test.js`) vẫn giữ nguyên; `MsmMode.jsx` / `Fivem1eMode.jsx` dùng khung chat riêng nên chưa có `WaitingHead`/đồng hồ chờ của `MessageList.jsx`; `waitingMessageIndex` props ở `main.jsx`/`MessageList.jsx` vẫn giữ để không đụng `main.jsx`.
+
 ### 2026-11-18 — Intro robot chạy mỗi lần tải trang (frontend, Dev)
 
 - **Yêu cầu:** hiệu ứng khởi đầu chỉ thấy 1 lần/ngày (lưu `meibook-intro-seen` = ngày trong localStorage); người dùng muốn lần nào vào/reload cũng thấy.

@@ -76,3 +76,22 @@ test("handoff scale is clamped so a tiny or huge target never distorts", () => {
   assert.equal(handoffTransform(from, { left: 0, top: 0, width: 1, height: 1 }).scale, 0.2);
   assert.equal(handoffTransform(from, { left: 0, top: 0, width: 900, height: 900 }).scale, 2);
 });
+
+test("waiting copy prefers the real backend status and never invents progress", async () => {
+  const { waitingCopy } = await import("../src/intro.js");
+  assert.deepEqual(waitingCopy({ status: "Đang truy vấn MES", elapsedMs: 3000 }), { label: "Đang truy vấn MES", hint: "" });
+  const vi = waitingCopy({ status: "", elapsedMs: 3000 });
+  assert.equal(vi.hint, "");
+  assert.doesNotMatch(vi.label, /đối chiếu|tổng hợp|sắp có|nguồn/i);
+  const ja = waitingCopy({ status: "", elapsedMs: 3000, language: "ja" });
+  assert.match(ja.label, /[぀-ヿ一-龯]/);
+});
+
+test("after 10 s the waiting copy says it can take longer and can be stopped", async () => {
+  const { waitingCopy } = await import("../src/intro.js");
+  assert.equal(waitingCopy({ elapsedMs: 9_999 }).hint, "");
+  assert.match(waitingCopy({ elapsedMs: 10_000 }).hint, /Dừng/);
+  assert.match(waitingCopy({ elapsedMs: 12_000, language: "ja" }).hint, /停止/);
+  // Real status still wins for the label; the hint is time-based only.
+  assert.equal(waitingCopy({ status: "Đang dịch", elapsedMs: 15_000 }).label, "Đang dịch");
+});

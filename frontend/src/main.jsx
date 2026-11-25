@@ -3650,14 +3650,14 @@ function App() {
               aria-label={currentMode.title}
             >
               <AgentStatus presence={activeAgentPresence} language={language} />
-              {mkacAuthorized && <RoamingRobot
+              <RoamingRobot
                 state={activeAgentPresence.state}
                 motion={agentMotion}
                 hasConversation={fivem1eTurnCount > 0}
                 hasError={Boolean(fivem1eError)}
                 previewOpen={fivem1ePreviewOpen}
-              />}
-              {!mkacAuthorized ? <div className="conversation-scroll"><EmployeeLogin mode={mode} modeText={modeText} t={t} verifyEmployeeCode={verifyEmployeeCode} employeeCodeInput={employeeCodeInput} updateEmployeeCodeInput={updateEmployeeCodeInput} employeeCodeError={employeeCodeError} employeeVerifying={employeeVerifying} /></div> : <Fivem1eMode
+              />
+              <Fivem1eMode
                 key={fivem1eResetEpoch}
                 employeeId={employee?.id}
                 language={language}
@@ -3667,7 +3667,7 @@ function App() {
                 onStreamingChange={setFivem1eStreaming}
                 onAnsweringChange={setFivem1eAnswering}
                 onErrorChange={setFivem1eError}
-              />}
+              />
             </section>
           ) : (
           <>

@@ -150,3 +150,13 @@ test("main tracks 5M1E answering through the shared resolver and resets it", () 
   );
   assert.match(clear, /setFivem1eAnswering\(false\)/);
 });
+
+test("5M1E workspace renders without the employee-login gate, like MSM", () => {
+  const source = readFileSync(mainPath, "utf8");
+  const start = source.indexOf('mode === "fivem1e" ? (');
+  assert.ok(start > -1, "5M1E mode branch must exist");
+  const block = source.slice(start, source.indexOf("</section>", start));
+  assert.match(block, /<Fivem1eMode/);
+  assert.doesNotMatch(block, /EmployeeLogin/);
+  assert.doesNotMatch(block, /mkacAuthorized/);
+});
