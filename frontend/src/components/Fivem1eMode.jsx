@@ -11,6 +11,7 @@ import {
   reduceFivem1eEvent, canSubmitFivem1eQuestion, shouldApplyFivem1eEvent, stopFivem1eQuery,
   streamFivem1eQuery,
 } from "../fivem1e-mode.js";
+import { downloadCsv, isCondensedAnswer } from "../fivem1e-views.js";
 import "../msm-mode.css";
 
 const FIVEM1E_MARKDOWN_OPTIONS = getMessageMarkdownOptions({ qa: true });
@@ -58,6 +59,127 @@ const COPY = {
     nextCandidate: "次の候補:",
   },
 };
+
+function escapeCell(value) {
+  return String(value ?? "")
+    .replace(/\|/g, "\\|")
+    .replace(/\r?\n/g, " ")
+    .replace(/\r/g, " ");
+}
+
+// `views` là bảng do code của agent dựng ({columns, rows}); đổi sang bảng
+// Markdown để dùng lại đúng đường hiển thị bảng của chế độ MSM.
+function viewToMarkdown(columns, rows) {
+  const head = `| ${columns.map(escapeCell).join(" | ")} |`;
+  const divider = `| ${columns.map(() => "---").join(" | ")} |`;
+  const body = rows.map(
+    (row) => `| ${columns.map((_, index) => escapeCell(row?.[index])).join(" | ")} |`,
+  );
+  return [head, divider, ...body].join("\n");
+}
+
+function Fivem1eTableView({ view, language }) {
+  if (!view || view.kind !== "table") return null;
+  const columns = Array.isArray(view.columns) ? view.columns : [];
+  const rows = Array.isArray(view.rows) ? view.rows : [];
+  if (!columns.length) return null;
+  const total = Number(view.total);
+  return (
+    <figure className="msm-view">
+      {view.title ? <figcaption>{view.title}</figcaption> : null}
+      <ReactMarkdown {...FIVEM1E_MARKDOWN_OPTIONS}>{viewToMarkdown(columns, rows)}</ReactMarkdown>
+      {total > rows.length ? (
+        <p className="msm-view-note">
+          Hiển thị {rows.length}/{view.total} dòng.
+        </p>
+      ) : null}
+      {view.note ? <p className="msm-view-note">{view.note}</p> : null}
+      {!Array.isArray(view.export_rows) ? (
+        <p className="msm-view-note">
+          {view.export_note
+            || (language === "ja" ? "表示中の15行のみをダウンロードします。" : "Chỉ tải 15 dòng đang hiển thị.")}
+        </p>
+      ) : null}
+      <button type="button" className="msm-view-download" onClick={() => downloadCsv(view)}>
+        {language === "ja" ? "CSVをダウンロード" : "Tải CSV"}
+      </button>
+    </figure>
+  );
+}
+
+// Trả lời rút gọn hứa "bảng bên dưới" nhưng view không về tới (backend cũ,
+// kết quả rỗng): báo thật thay vì để người dùng tìm một bảng không tồn tại.
+function Fivem1eViewFallback({ answer, language }) {
+  if (!isCondensedAnswer(answer)) return null;
+  return (
+    <p className="msm-view-note">
+      {language === "ja"
+        ? "詳細表を取得できませんでした。もう一度お問い合わせください。"
+        : "Bảng chi tiết không có sẵn. Vui lòng hỏi lại để lấy dữ liệu mới."}
+    </p>
+  );
+}
+
+// Thẻ tổng quan cho view kind:"stats" do code của agent dựng (không số LLM):
+// KPI + thanh ngang CSS thuần, tái dùng class report-* sẵn có của card báo cáo.
+// Không có nút CSV hay thư vì view này không đi kèm export.
+function Fivem1eOverviewCard({ view, language }) {
+  if (!view || view.kind !== "stats") return null;
+  const kpis = Array.isArray(view.kpis) ? view.kpis : [];
+  const charts = Array.isArray(view.charts) ? view.charts : [];
+  const limitations = Array.isArray(view.limitations) ? view.limitations.filter(Boolean) : [];
+  const max = Math.max(
+    ...charts.flatMap((chart) => (Array.isArray(chart.rows) ? chart.rows : [])
+      .map((row) => Number(row?.count) || 0)),
+    0,
+  );
+  return (
+    <section className="report-artifact">
+      {view.title ? <h3>{view.title}</h3> : null}
+      {kpis.length > 0 ? (
+        <div className="report-kpis">
+          {kpis.map((kpi) => (
+            <div className="report-kpi" key={kpi.key}>
+              <strong>{kpi.value}</strong>
+              <span>{kpi.label}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {charts.length > 0 ? (
+        <div className="report-charts">
+          {charts.map((chart) => (
+            <figure className="report-chart" key={chart.id}>
+              <figcaption>{chart.title}</figcaption>
+              <div className="report-bars">
+                {chart.rows.map((row, index) => {
+                  const label = String(row?.value ?? "");
+                  const count = Number(row?.count) || 0;
+                  const width = count === 0
+                    ? "0%"
+                    : `${Math.max(2, Math.round(count * 100 / max))}%`;
+                  return (
+                    <div className="report-bar-row" key={`${label}-${index}`}>
+                      <span className="report-bar-label" title={label}>{label}</span>
+                      <span className="report-bar-track" role="img" aria-label={`${label}: ${count}`}>
+                        <span className="report-bar-fill" style={{ width }} />
+                      </span>
+                      <strong>{count}</strong>
+                    </div>
+                  );
+                })}
+              </div>
+            </figure>
+          ))}
+        </div>
+      ) : null}
+      {view.note ? <p className="msm-view-note">{view.note}</p> : null}
+      {limitations.map((text) => (
+        <p className="msm-view-note" key={text}>{text}</p>
+      ))}
+    </section>
+  );
+}
 
 export function Fivem1eMode({
   employeeId,
@@ -157,6 +279,7 @@ export function Fivem1eMode({
         answer: "",
         meta: "",
         pills: [],
+        views: [],
         error: null,
         done: false,
         stopped: false,
@@ -191,6 +314,7 @@ export function Fivem1eMode({
             answer: next.answer,
             meta: next.meta,
             pills: next.pills,
+            views: next.views,
             error: next.error,
             done: next.done,
             stopped: next.stopped,
@@ -312,6 +436,14 @@ export function Fivem1eMode({
               <div className="message-content">
                 {turn.answer ? (
                   <ReactMarkdown {...FIVEM1E_MARKDOWN_OPTIONS}>{turn.answer}</ReactMarkdown>
+                ) : null}
+                {turn.done && Array.isArray(turn.views) ? turn.views.map((view, i) =>
+                  view.kind === "stats"
+                    ? <Fivem1eOverviewCard key={`${turn.id}-view-${i}`} view={view} language={language} />
+                    : <Fivem1eTableView key={`${turn.id}-view-${i}`} view={view} language={language} />
+                ) : null}
+                {turn.done && Array.isArray(turn.views) && turn.views.length === 0 ? (
+                  <Fivem1eViewFallback answer={turn.answer} language={language} />
                 ) : null}
                 {!turn.done && !turn.error ? (
                   <div className="msm-progress" role="status">

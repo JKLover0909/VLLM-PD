@@ -1,5 +1,6 @@
 import { resolveStreamingModePresence } from "./agent-presence.js";
 import { shouldApplyStreamEvent, streamQuery } from "./query-stream.js";
+import { normalizeViews } from "./fivem1e-views.js";
 
 export function buildFivem1ePayload({ sessionId, question, employeeId }) {
   const payload = { session_id: sessionId, question: String(question || "").trim() };
@@ -32,7 +33,7 @@ export async function stopFivem1eQuery({ sessionId, employeeId }, fetchImpl = fe
 }
 
 export function initialFivem1eState() {
-  return { answer: "", meta: "", pills: [], error: null, done: false, stopped: false };
+  return { answer: "", meta: "", pills: [], views: [], error: null, done: false, stopped: false };
 }
 
 export function reduceFivem1eEvent(state, event) {
@@ -42,7 +43,7 @@ export function reduceFivem1eEvent(state, event) {
     case "stopped": return { ...state, done: true, stopped: true };
     case "done": {
       const result = event.result || {};
-      return { ...state, answer: state.answer || result.answer || "", pills: Array.isArray(result.pills) ? result.pills : [], done: true };
+      return { ...state, answer: state.answer || result.answer || "", pills: Array.isArray(result.pills) ? result.pills : [], views: normalizeViews(result.views), done: true };
     }
     case "error": return { ...state, error: { code: event.code || "", message: event.message || "" }, done: true };
     default: return state;
