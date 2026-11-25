@@ -12,6 +12,8 @@ import TaskLauncher from "./components/TaskLauncher.jsx";
 import MsmMode from "./components/MsmMode.jsx";
 import { Fivem1eMode } from "./components/Fivem1eMode.jsx";
 import { resolveFivem1ePresence } from "./fivem1e-mode.js";
+import { AbnormalMode } from "./components/AbnormalMode.jsx";
+import { resolveAbnormalPresence } from "./abnormal-mode.js";
 import { buildTaskGroups, prepareTaskRun } from "./task-launcher.js";
 import { resolveAgentPresence, resolveStreamingModePresence } from "./agent-presence.js";
 
@@ -495,6 +497,13 @@ const QUICK_PROMPTS = {
       "Có những báo cáo nào đang dừng ở bước 16?",
       "Có bao nhiêu báo cáo theo từng hạng?",
     ],
+    // Agent Abnormal trả lời bằng tiếng Việt nên gợi ý tiếng Nhật dùng lại cùng bốn câu.
+    abnormal: [
+      "Danh sách báo cáo bất thường mới nhất",
+      "Báo cáo bất thường đang tồn đọng",
+      "Hướng dẫn quy trình 7 bước xử lý bất thường",
+      "Tra cứu danh mục công đoạn phát sinh",
+    ],
     research: [
       "Lập báo cáo nghiên cứu tổng hợp từ các tài liệu",
       "So sánh các quan điểm và chỉ ra điểm mâu thuẫn",
@@ -536,6 +545,13 @@ const QUICK_PROMPTS = {
       "ステップ16で待機中のレポート一覧",
       "ランク別のレポート件数一覧",
     ],
+    // Agentはベトナム語で回答するため、日本語UIも同じ4つの質問を使う。
+    abnormal: [
+      "Danh sách báo cáo bất thường mới nhất",
+      "Báo cáo bất thường đang tồn đọng",
+      "Hướng dẫn quy trình 7 bước xử lý bất thường",
+      "Tra cứu danh mục công đoạn phát sinh",
+    ],
     research: [
       "資料から総合的な調査レポートを作成してください",
       "各見解を比較し、矛盾点を示してください",
@@ -567,6 +583,9 @@ const MODE_OPTIONS = {
   },
   fivem1e: {
     icon: ListChecks,
+  },
+  abnormal: {
+    icon: AlertCircle,
   },
   research: {
     icon: FlaskConical,
@@ -697,6 +716,20 @@ const UI_TEXT = {
         unavailable: "Dữ liệu 5M1E hiện chưa khả dụng. Vui lòng thử lại sau.",
         misconfigured: "Chế độ 5M1E chưa được cấu hình. Vui lòng liên hệ quản trị viên.",
         icon: ListChecks,
+      },
+      abnormal: {
+        label: "Báo cáo bất thường",
+        shortLabel: "Bất thường",
+        title: "Tra cứu báo cáo bất thường",
+        empty: "Tra cứu báo cáo bất thường mới nhất, phiếu đang tồn đọng và quy trình xử lý.",
+        metric: "Dữ liệu bất thường",
+        authHint: "Nhập mã nhân viên để truy cập dữ liệu bất thường.",
+        inputLabel: "Câu hỏi về báo cáo bất thường",
+        placeholder: "Hỏi về phiếu bất thường, tồn đọng hoặc công đoạn phát sinh, ví dụ: phiếu nào đang tồn đọng?",
+        guidance: "Agent trả lời bằng tiếng Việt, tra cứu trực tiếp theo dữ liệu báo cáo bất thường.",
+        unavailable: "Dữ liệu bất thường hiện chưa khả dụng. Vui lòng thử lại sau.",
+        misconfigured: "Chế độ bất thường chưa được cấu hình. Vui lòng liên hệ quản trị viên.",
+        icon: AlertCircle,
       },
       research: {
         label: "Nghiên cứu tài liệu",
@@ -1049,6 +1082,20 @@ const UI_TEXT = {
         unavailable: "5M1Eデータは現在利用できません。後でもう一度お試しください。",
         misconfigured: "5M1Eモードが設定されていません。管理者にお問い合わせください。",
         icon: ListChecks,
+      },
+      abnormal: {
+        label: "異常レポート",
+        shortLabel: "異常",
+        title: "異常レポート検索",
+        empty: "最新の異常レポート、滞留レポート、処理フローを検索します。",
+        metric: "異常データ",
+        authHint: "異常データにアクセスするには社員番号を入力してください。",
+        inputLabel: "異常レポートに関する質問",
+        placeholder: "異常レポートや滞留、発生工程について質問（例: 滞留中のレポートは？）",
+        guidance: "Agentはベトナム語で回答し、異常レポートデータを直接照会します。",
+        unavailable: "異常データは現在利用できません。後でもう一度お試しください。",
+        misconfigured: "異常モードが設定されていません。管理者にお問い合わせください。",
+        icon: AlertCircle,
       },
       research: {
         label: "資料調査",
@@ -1745,6 +1792,12 @@ function App() {
   const [fivem1eStreaming, setFivem1eStreaming] = useState(false);
   const [fivem1eAnswering, setFivem1eAnswering] = useState(false);
   const [fivem1eError, setFivem1eError] = useState("");
+  const [abnormalTurnCount, setAbnormalTurnCount] = useState(0);
+  const [abnormalResetEpoch, setAbnormalResetEpoch] = useState(0);
+  const [abnormalPreviewOpen, setAbnormalPreviewOpen] = useState(false);
+  const [abnormalStreaming, setAbnormalStreaming] = useState(false);
+  const [abnormalAnswering, setAbnormalAnswering] = useState(false);
+  const [abnormalError, setAbnormalError] = useState("");
   const [messagesByMode, setMessagesByMode] = useState(() =>
     createLanguageScopedState(() => []),
   );
@@ -2002,7 +2055,13 @@ function App() {
         answering: msmAnswering,
         error: Boolean(msmError),
       })
-      : agentPresence;
+      : mode === "abnormal"
+        ? resolveAbnormalPresence(agentPresence, {
+          streaming: abnormalStreaming,
+          answering: abnormalAnswering,
+          error: Boolean(abnormalError),
+        })
+        : agentPresence;
   const latestSources = sources.length
     ? sources
     : latestAssistantMessage?.sources || [];
@@ -2660,7 +2719,7 @@ function App() {
 
   function switchMode(nextMode) {
     if (!visibleModes.includes(nextMode)) return;
-    if (nextMode === mode || busy || uploading || msmStreaming || fivem1eStreaming) return;
+    if (nextMode === mode || busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming) return;
     setMode(nextMode);
     setSelectedTask(null);
     setTaskInfoOpen(false);
@@ -2696,6 +2755,14 @@ function App() {
       setFivem1eStreaming(false);
       setFivem1eAnswering(false);
       setFivem1eError("");
+    }
+    if (mode === "abnormal") {
+      setAbnormalResetEpoch((e) => e + 1);
+      setAbnormalTurnCount(0);
+      setAbnormalPreviewOpen(false);
+      setAbnormalStreaming(false);
+      setAbnormalAnswering(false);
+      setAbnormalError("");
     }
   }
 
@@ -3305,6 +3372,7 @@ function App() {
     ];
     if (mode === "msm") return [modeText("msm").metric];
     if (mode === "fivem1e") return [modeText("fivem1e").metric];
+    if (mode === "abnormal") return [modeText("abnormal").metric];
     if (researchScope === "upload") return [`${files.length} ${modeText("research").metric}`];
     return researchTopicId
       ? [`${selectedResearchTopic()?.num_files ?? 0} ${modeText("research").metric}`]
@@ -3466,7 +3534,9 @@ function App() {
                             ? modeText("msm").metric
                             : mode === "fivem1e"
                               ? modeText("fivem1e").metric
-                              : researchScope === "upload"
+                              : mode === "abnormal"
+                                ? modeText("abnormal").metric
+                                : researchScope === "upload"
                         ? `${files.length} ${t("common.sessionDocuments")}`
                         : researchTopicId
                         ? formatText(modeText("research").scopeLabel, {
@@ -3484,7 +3554,7 @@ function App() {
                 className="mode-selector"
                 value={mode}
                 onChange={(event) => switchMode(event.target.value)}
-                disabled={busy || uploading || msmStreaming || fivem1eStreaming}
+                disabled={busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming}
                 aria-label={t("common.qaModes")}
                 title={currentMode.label}
               >
@@ -3562,7 +3632,7 @@ function App() {
               title={t("common.clearConversation")}
               aria-label={t("common.clearConversation")}
               onClick={() => setConfirmClearOpen(true)}
-              disabled={busy || fivem1eStreaming || msmStreaming || (mode === "msm" ? msmTurnCount === 0 : mode === "fivem1e" ? fivem1eTurnCount === 0 : messages.length === 0)}
+              disabled={busy || fivem1eStreaming || msmStreaming || abnormalStreaming || (mode === "msm" ? msmTurnCount === 0 : mode === "fivem1e" ? fivem1eTurnCount === 0 : mode === "abnormal" ? abnormalTurnCount === 0 : messages.length === 0)}
             >
               <Trash2 size={18} />
             </button>
@@ -3667,6 +3737,35 @@ function App() {
                 onStreamingChange={setFivem1eStreaming}
                 onAnsweringChange={setFivem1eAnswering}
                 onErrorChange={setFivem1eError}
+              />
+            </section>
+          ) : mode === "abnormal" ? (
+            <section
+              id="abnormal-conversation"
+              className={`conversation agent-workspace ${abnormalTurnCount > 0 ? "has-conversation" : "is-welcome"}`}
+              data-motion={agentMotion}
+              data-agent-state={activeAgentPresence.state}
+              role="tabpanel"
+              aria-label={currentMode.title}
+            >
+              <AgentStatus presence={activeAgentPresence} language={language} />
+              <RoamingRobot
+                state={activeAgentPresence.state}
+                motion={agentMotion}
+                hasConversation={abnormalTurnCount > 0}
+                hasError={Boolean(abnormalError)}
+                previewOpen={abnormalPreviewOpen}
+              />
+              <AbnormalMode
+                key={abnormalResetEpoch}
+                employeeId={employee?.id}
+                language={language}
+                presence={activeAgentPresence}
+                onTurnCountChange={setAbnormalTurnCount}
+                onPreviewOpenChange={setAbnormalPreviewOpen}
+                onStreamingChange={setAbnormalStreaming}
+                onAnsweringChange={setAbnormalAnswering}
+                onErrorChange={setAbnormalError}
               />
             </section>
           ) : (

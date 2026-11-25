@@ -12,6 +12,7 @@ import {
   streamMsmQuery,
   submitMsmForm,
   lookupMsmCategory,
+  stopMsmQuery,
   shouldSubmitOnEnter,
 } from "../msm-mode";
 import { shouldApplyStreamEvent } from "../query-stream";
@@ -523,6 +524,8 @@ export default function MsmMode({
   const sessionIdRef = useRef("");
   const abortRef = useRef(null);
   const activeTurnRef = useRef(null);
+  const employeeRef = useRef(employeeId);
+  employeeRef.current = employeeId;
   const scrollRef = useRef(null);
 
   const starterPrompts = useMemo(() => {
@@ -586,6 +589,7 @@ export default function MsmMode({
     activeTurnRef.current = null;
     abortRef.current = null;
     controller.abort();
+    void stopMsmQuery({ sessionId: sessionIdRef.current, employeeId: employeeRef.current });
     onStreamingChange?.(false);
     onAnsweringChange?.(false);
   }, []);
@@ -695,6 +699,7 @@ export default function MsmMode({
     activeTurnRef.current = null;
     abortRef.current = null;
     controller.abort();
+    void stopMsmQuery({ sessionId: sessionIdRef.current, employeeId });
     setStreaming(false);
     onStreamingChange?.(false);
     onAnsweringChange?.(false);

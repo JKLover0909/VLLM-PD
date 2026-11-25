@@ -66,6 +66,12 @@ def test_answer_becomes_a_token_event():
     }
 
 
+def test_token_events_pass_through():
+    assert to_meibook_event({"type": "token", "content": "máy"}) == {
+        "type": "token", "content": "máy",
+    }
+
+
 def test_done_carries_pending_and_views_untouched():
     result = {"answer": "ok", "pending": [{"action_id": "a1"}], "views": [{"kind": "table"}]}
     assert to_meibook_event({"type": "done", "result": result})["result"] == result
@@ -75,6 +81,15 @@ def test_progress_events_become_meta():
     assert to_meibook_event({"type": "tool_start", "tool": "search_machines", "label": "Đang tra máy"}) == {
         "type": "meta", "label": "Đang tra máy",
     }
+
+
+def test_plan_and_tool_events_without_labels_use_default_meta_labels():
+    assert to_meibook_event({"type": "plan"}) == {"type": "meta", "label": "Lập kế hoạch tra cứu"}
+    assert to_meibook_event({"type": "tool_start", "tool": "search_machines"}) == {
+        "type": "meta", "label": "Đang tra cứu: search_machines",
+    }
+    assert to_meibook_event({"type": "tool_start"}) == {"type": "meta", "label": "Đang xử lý dữ liệu"}
+    assert to_meibook_event({"type": "tool_end"}) == {"type": "meta", "label": "Đã hoàn thành tra cứu"}
 
 
 def test_unknown_events_are_dropped():
@@ -150,6 +165,35 @@ def test_second_question_reuses_the_thread(monkeypatch):
         }) as r:
             b"".join(r.iter_bytes())
     assert len(created) == 1
+
+
+def test_stop_forwards_to_upstream_thread_stop(monkeypatch):
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        if request.url.path == "/agent/v1/threads":
+            return httpx.Response(200, json={"thread_id": "u:conv-1"})
+        if request.url.path.endswith("/messages/stream"):
+            return httpx.Response(200, content=b'data: {"type":"done","result":{}}\n\n')
+        if request.url.path.endswith("/stop"):
+            return httpx.Response(200, json={"ok": True})
+        return httpx.Response(200, json={"token": "jwt-1"})
+
+    client = _client(handler, monkeypatch)
+    with client.stream("POST", "/msm/query/stream", json={
+        "session_id": "s-stop", "question": "hỏi", "employee_id": "E1",
+    }) as r:
+        b"".join(r.iter_bytes())
+    r = client.post("/msm/query/stop", json={"session_id": "s-stop", "employee_id": "E1"})
+    assert r.status_code == 204
+    assert "/agent/v1/threads/u:conv-1/stop" in seen
+
+
+def test_stop_without_a_session_returns_204(monkeypatch):
+    client = _client(lambda request: httpx.Response(200, json={"token": "x"}), monkeypatch)
+    r = client.post("/msm/query/stop", json={"session_id": "nope", "employee_id": "E1"})
+    assert r.status_code == 204
 
 
 def test_confirm_without_a_thread_returns_404(monkeypatch):

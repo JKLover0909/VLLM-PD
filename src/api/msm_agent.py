@@ -136,6 +136,8 @@ def to_meibook_event(event: dict) -> dict | None:
     kind = event.get("type")
     if kind == "answer":
         return {"type": "token", "content": event.get("text", "")}
+    if kind == "token":
+        return {"type": "token", "content": event.get("content", "")}
     if kind == "done":
         return {"type": "done", "result": event.get("result", {})}
     if kind == "error":
@@ -144,6 +146,16 @@ def to_meibook_event(event: dict) -> dict | None:
             "code": event.get("code", "INTERNAL"),
             "message": event.get("message", ""),
         }
+    if kind == "plan":
+        return {"type": "meta", "label": event.get("label") or "Lập kế hoạch tra cứu"}
+    if kind == "tool_start":
+        tool_name = event.get("tool") or ""
+        label = event.get("label") or (
+            f"Đang tra cứu: {tool_name}" if tool_name else "Đang xử lý dữ liệu"
+        )
+        return {"type": "meta", "label": label}
+    if kind == "tool_end":
+        return {"type": "meta", "label": event.get("label") or "Đã hoàn thành tra cứu"}
     if event.get("label"):
         return {"type": "meta", "label": event["label"]}
     return None
@@ -356,6 +368,23 @@ async def query_stream(body: MsmQueryIn) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.post("/query/stop")
+async def stop_query(body: MsmActionIn) -> Response:
+    _require_employee(body.employee_id)
+    try:
+        cfg, client, cache = _state()
+    except MsmAgentUnavailable:
+        raise HTTPException(503, "MSM_AGENT_NOT_CONFIGURED")
+    thread_id = SESSIONS.thread(body.session_id)
+    if not thread_id:
+        return Response(status_code=204)
+    try:
+        await _post(cfg, client, cache, f"/agent/v1/threads/{thread_id}/stop", {})
+    except Exception:
+        pass
+    return Response(status_code=204)
 
 
 async def _forward_action(action_id: str, verb: str, body: MsmActionIn) -> Response:

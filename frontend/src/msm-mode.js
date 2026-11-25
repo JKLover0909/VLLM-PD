@@ -94,6 +94,20 @@ export async function lookupMsmCategory({ kind, q = "", employeeId = "" }, fetch
   return response.json().catch(() => []);
 }
 
+export async function stopMsmQuery({ sessionId, employeeId }, fetchImpl = fetch) {
+  if (!sessionId || !employeeId) return false;
+  try {
+    const response = await fetchImpl("/msm/query/stop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, employee_id: employeeId }),
+    });
+    return Boolean(response?.ok);
+  } catch {
+    return false;
+  }
+}
+
 export async function streamMsmQuery(payload, onEvent, signal, fetchImpl = fetch) {
   return streamQuery(payload, onEvent, signal, fetchImpl, "/msm/query/stream");
 }

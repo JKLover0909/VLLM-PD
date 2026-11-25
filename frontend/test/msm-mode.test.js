@@ -11,6 +11,7 @@ import {
   reduceMsmEvent,
   submitMsmForm,
   lookupMsmCategory,
+  stopMsmQuery,
   shouldSubmitOnEnter,
 } from "../src/msm-mode.js";
 
@@ -88,6 +89,30 @@ test("lookupMsmCategory queries lookup endpoint", async () => {
   assert.deepEqual(res, [{ value: "u1", label: "User 1" }]);
 });
 
+test("stopMsmQuery posts session and employee to the stop endpoint", async () => {
+  const seen = [];
+  const result = await stopMsmQuery(
+    { sessionId: "s1", employeeId: "E1" },
+    async (url, options) => {
+      seen.push({ url, body: JSON.parse(options.body), method: options.method });
+      return { ok: true };
+    },
+  );
+  assert.equal(result, true);
+  assert.deepEqual(seen, [{
+    url: "/msm/query/stop",
+    body: { session_id: "s1", employee_id: "E1" },
+    method: "POST",
+  }]);
+});
+
+test("stopMsmQuery without a session or employee does not call the endpoint", async () => {
+  let called = false;
+  assert.equal(await stopMsmQuery({ sessionId: "", employeeId: "E1" }, async () => { called = true; }), false);
+  assert.equal(await stopMsmQuery({ sessionId: "s1", employeeId: "" }, async () => { called = true; }), false);
+  assert.equal(called, false);
+});
+
 
 test("reduceMsmEvent collects artifact from done event", () => {
   let state = initialMsmState();
@@ -131,6 +156,22 @@ test("MsmMode reports answering only for the first non-empty token event", () =>
     source,
     /item\?\.type === "token" && item\.content && !previousAnswer\) onAnsweringChange\?\.\(true\);/,
   );
+});
+
+test("MsmMode stopStreaming and unmount cleanup also stop the server-side stream", () => {
+  const source = readFileSync(componentPath, "utf8");
+  const stopFn = source.indexOf("function stopStreaming");
+  const abort = source.indexOf("controller.abort();", stopFn);
+  const stopCall = source.indexOf("void stopMsmQuery({ sessionId: sessionIdRef.current, employeeId });", stopFn);
+  assert.ok(abort > -1, "stopStreaming must abort the stream");
+  assert.ok(stopCall > -1, "stopStreaming must call /msm/query/stop");
+  assert.ok(stopCall > abort, "stop must be called after the abort");
+
+  const cleanup = source.slice(
+    source.indexOf("React.useEffect(() => () => {"),
+    source.indexOf("}, []);", source.indexOf("React.useEffect(() => () => {")),
+  );
+  assert.match(cleanup, /void stopMsmQuery\(\{ sessionId: sessionIdRef\.current, employeeId: employeeRef\.current \}\);/);
 });
 
 test("main blocks mode switch and clear while MSM or 5M1E streams", () => {
