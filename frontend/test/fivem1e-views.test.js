@@ -104,3 +104,38 @@ test("isCondensedAnswer rejects lookalike sentences", () => {
   assert.equal(isCondensedAnswer(null), false);
   assert.equal(isCondensedAnswer(undefined), false);
 });
+
+const STATS = { kind: "stats", title: "Tổng quan 5M1E", total: 12, truncated: false, note: null,
+  kpis: [{key:"total",label:"Tổng báo cáo",value:12},{key:"waiting",label:"Đang chờ",value:3},
+         {key:"rank_a",label:"Hạng A",value:4},{key:"drbfm_yes",label:"DRBFM Có",value:2}],
+  charts: [{id:"waiting-by-department",title:"Đang chờ theo bộ phận",label_key:"value",value_key:"count",
+            rows: [{value:"Ép",count:3}]}],
+  limitations: ["Dữ liệu chỉ có trạng thái bước (đang chờ), không có thời điểm bắt đầu chờ; không xác định được báo cáo nào bị kẹt hay đã chờ bao lâu."] };
+
+test("stats views normalize and cap", () => {
+  const manyRows = Array.from({ length: 30 }, (_, i) => ({ value: `B${i}`, count: i }));
+  const out = normalizeViews([{ ...STATS, charts: [{ ...STATS.charts[0], rows: manyRows }],
+    kpis: Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, label: "x", value: i })),
+    limitations: Array(8).fill("x") }]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].kind, "stats");
+  assert.equal(out[0].charts[0].rows.length, 10);
+  assert.equal(out[0].kpis.length, 4);
+  assert.equal(out[0].limitations.length, 1);
+  assert.equal(out[0].title, "Tổng quan 5M1E");
+});
+
+test("hostile stats fields are coerced and capped", () => {
+  const out = normalizeViews([{ kind: "stats", title: { evil: true }, total: "12",
+    kpis: [{ key: "x", label: {}, value: "3" }],
+    charts: [{ id: "c", title: 1, rows: [{ value: { evil: 1 }, count: "3" }] }],
+    limitations: [] }]);
+  assert.deepEqual(out, []);
+  const partial = normalizeViews([{ ...STATS, charts: [{ ...STATS.charts[0],
+    rows: [{ value: null, count: 3 }, { value: "x", count: -1 }] }] }]);
+  assert.equal(partial.length, 1);
+  assert.equal(partial[0].charts[0].rows[0].value, "");
+  assert.equal(partial[0].charts[0].rows[1].count, 0);
+  assert.equal(normalizeViews([{ ...STATS, kpis: [{ key: {}, label: {}, value: "3" }] }])[0].kpis[0].label, "");
+  assert.equal(normalizeViews([{ ...STATS, charts: [{ ...STATS.charts[0], title: {} }] }]).length, 0);
+});

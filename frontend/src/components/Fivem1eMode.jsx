@@ -120,6 +120,67 @@ function Fivem1eViewFallback({ answer, language }) {
   );
 }
 
+// Thẻ tổng quan cho view kind:"stats" do code của agent dựng (không số LLM):
+// KPI + thanh ngang CSS thuần, tái dùng class report-* sẵn có của card báo cáo.
+// Không có nút CSV hay thư vì view này không đi kèm export.
+function Fivem1eOverviewCard({ view, language }) {
+  if (!view || view.kind !== "stats") return null;
+  const kpis = Array.isArray(view.kpis) ? view.kpis : [];
+  const charts = Array.isArray(view.charts) ? view.charts : [];
+  const limitations = Array.isArray(view.limitations) ? view.limitations.filter(Boolean) : [];
+  const max = Math.max(
+    ...charts.flatMap((chart) => (Array.isArray(chart.rows) ? chart.rows : [])
+      .map((row) => Number(row?.count) || 0)),
+    0,
+  );
+  return (
+    <section className="report-artifact">
+      {view.title ? <h3>{view.title}</h3> : null}
+      {kpis.length > 0 ? (
+        <div className="report-kpis">
+          {kpis.map((kpi) => (
+            <div className="report-kpi" key={kpi.key}>
+              <strong>{kpi.value}</strong>
+              <span>{kpi.label}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {charts.length > 0 ? (
+        <div className="report-charts">
+          {charts.map((chart) => (
+            <figure className="report-chart" key={chart.id}>
+              <figcaption>{chart.title}</figcaption>
+              <div className="report-bars">
+                {chart.rows.map((row, index) => {
+                  const label = String(row?.value ?? "");
+                  const count = Number(row?.count) || 0;
+                  const width = count === 0
+                    ? "0%"
+                    : `${Math.max(2, Math.round(count * 100 / max))}%`;
+                  return (
+                    <div className="report-bar-row" key={`${label}-${index}`}>
+                      <span className="report-bar-label" title={label}>{label}</span>
+                      <span className="report-bar-track" role="img" aria-label={`${label}: ${count}`}>
+                        <span className="report-bar-fill" style={{ width }} />
+                      </span>
+                      <strong>{count}</strong>
+                    </div>
+                  );
+                })}
+              </div>
+            </figure>
+          ))}
+        </div>
+      ) : null}
+      {view.note ? <p className="msm-view-note">{view.note}</p> : null}
+      {limitations.map((text) => (
+        <p className="msm-view-note" key={text}>{text}</p>
+      ))}
+    </section>
+  );
+}
+
 export function Fivem1eMode({
   employeeId,
   language = "vi",
@@ -376,9 +437,11 @@ export function Fivem1eMode({
                 {turn.answer ? (
                   <ReactMarkdown {...FIVEM1E_MARKDOWN_OPTIONS}>{turn.answer}</ReactMarkdown>
                 ) : null}
-                {turn.done && Array.isArray(turn.views) ? turn.views.map((view, i) => (
-                  <Fivem1eTableView key={`${turn.id}-view-${i}`} view={view} language={language} />
-                )) : null}
+                {turn.done && Array.isArray(turn.views) ? turn.views.map((view, i) =>
+                  view.kind === "stats"
+                    ? <Fivem1eOverviewCard key={`${turn.id}-view-${i}`} view={view} language={language} />
+                    : <Fivem1eTableView key={`${turn.id}-view-${i}`} view={view} language={language} />
+                ) : null}
                 {turn.done && Array.isArray(turn.views) && turn.views.length === 0 ? (
                   <Fivem1eViewFallback answer={turn.answer} language={language} />
                 ) : null}

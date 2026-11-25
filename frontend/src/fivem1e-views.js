@@ -17,20 +17,87 @@ function isTableView(view) {
 const asString = (value) => (typeof value === "string" ? value : "");
 const asStringOrNull = (value) => (typeof value === "string" ? value : null);
 
+// Stats-view caps mirror the fixed agent shape (domain/fivem1e/views.py
+// STATS_GROUP_LIMIT = 10); anything larger is hostile input, not data.
+const STATS_CHART_LIMIT = 2;
+const STATS_ROW_LIMIT = 10;
+const STATS_KPI_LIMIT = 4;
+const STATS_LIMITATION_LIMIT = 1;
+
+function isStatsView(view) {
+  return Boolean(view)
+    && view.kind === "stats"
+    && typeof view.title === "string"
+    && typeof view.total === "number"
+    && Number.isFinite(view.total)
+    && view.total >= 0
+    && Array.isArray(view.kpis)
+    && Array.isArray(view.charts)
+    && Array.isArray(view.limitations);
+}
+
+// Counts reach React as bar widths and text: non-negative integers, never NaN.
+const asCount = (value) => Math.max(0, Math.floor(Number(value) || 0));
+
+// Returns null for a structurally malformed stats view; the caller drops it
+// whole rather than rendering half a card.
+function normalizeStatsView(view) {
+  const charts = [];
+  for (const chart of view.charts.slice(0, STATS_CHART_LIMIT)) {
+    if (!chart
+      || typeof chart.id !== "string"
+      || typeof chart.title !== "string"
+      || typeof chart.label_key !== "string"
+      || typeof chart.value_key !== "string"
+      || !Array.isArray(chart.rows)) {
+      return null;
+    }
+    charts.push({
+      id: chart.id,
+      title: chart.title,
+      label_key: chart.label_key,
+      value_key: chart.value_key,
+      rows: chart.rows.slice(0, STATS_ROW_LIMIT).map((row) => ({
+        value: asString(row?.value),
+        count: asCount(row?.count),
+      })),
+    });
+  }
+  return {
+    ...view,
+    kpis: view.kpis.slice(0, STATS_KPI_LIMIT).map((kpi) => ({
+      key: asString(kpi?.key),
+      label: asString(kpi?.label),
+      value: asCount(kpi?.value),
+    })),
+    charts,
+    limitations: view.limitations.map(asString).filter(Boolean).slice(0, STATS_LIMITATION_LIMIT),
+  };
+}
+
 export function normalizeViews(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(isTableView).map((view) => ({
-    ...view,
-    // Only strings may reach React as text or the filename; anything else
-    // would crash rendering or sneak an object into the DOM.
-    title: asString(view.title),
-    note: asStringOrNull(view.note),
-    export_note: asStringOrNull(view.export_note),
-    rows: view.rows.slice(0, VIEW_MAX_ROWS),
-    export_rows: Array.isArray(view.export_rows)
-      ? view.export_rows.slice(0, EXPORT_MAX_ROWS)
-      : null,
-  }));
+  return raw.flatMap((view) => {
+    if (isTableView(view)) {
+      return [{
+        ...view,
+        // Only strings may reach React as text or the filename; anything else
+        // would crash rendering or sneak an object into the DOM.
+        title: asString(view.title),
+        note: asStringOrNull(view.note),
+        export_note: asStringOrNull(view.export_note),
+        rows: view.rows.slice(0, VIEW_MAX_ROWS),
+        export_rows: Array.isArray(view.export_rows)
+          ? view.export_rows.slice(0, EXPORT_MAX_ROWS)
+          : null,
+      }];
+    }
+    if (isStatsView(view)) {
+      const stats = normalizeStatsView(view);
+      return stats ? [stats] : [];
+    }
+    return [];
+  });
 }
 
 export function safeCsvCell(value) {
