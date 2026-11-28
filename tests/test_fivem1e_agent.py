@@ -48,3 +48,15 @@ def test_to_meibook_event():
     assert to_meibook_event({"type": "plan"}) == {"type": "meta", "label": "Lập kế hoạch tra cứu"}
     assert to_meibook_event({"type": "tool_start", "tool": "search_reports"}) == {"type": "meta", "label": "Đang tra cứu: search_reports"}
     assert to_meibook_event({"type": "done", "result": {"k": "v"}}) == {"type": "done", "result": {"k": "v"}}
+
+
+def test_progress_event_labels_pass_through():
+    assert to_meibook_event({"type": "plan", "label": "Đang lập kế hoạch"}) == {
+        "type": "meta", "label": "Đang lập kế hoạch",
+    }
+    assert to_meibook_event({
+        "type": "tool_start", "tool": "search_reports", "label": "Đang tra cứu báo cáo",
+    }) == {"type": "meta", "label": "Đang tra cứu báo cáo"}
+    assert to_meibook_event({"type": "tool_end", "label": "Đã tra cứu xong"}) == {
+        "type": "meta", "label": "Đã tra cứu xong",
+    }

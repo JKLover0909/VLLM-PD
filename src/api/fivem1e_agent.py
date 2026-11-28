@@ -147,12 +147,15 @@ def to_meibook_event(event: dict) -> dict | None:
             "message": event.get("message", ""),
         }
     if kind == "plan":
-        return {"type": "meta", "label": "Lập kế hoạch tra cứu"}
+        return {"type": "meta", "label": event.get("label") or "Lập kế hoạch tra cứu"}
     if kind == "tool_start":
         tool_name = event.get("tool") or ""
-        return {"type": "meta", "label": f"Đang tra cứu: {tool_name}" if tool_name else "Đang xử lý dữ liệu"}
+        label = event.get("label") or (
+            f"Đang tra cứu: {tool_name}" if tool_name else "Đang xử lý dữ liệu"
+        )
+        return {"type": "meta", "label": label}
     if kind == "tool_end":
-        return {"type": "meta", "label": "Đã hoàn thành tra cứu"}
+        return {"type": "meta", "label": event.get("label") or "Đã hoàn thành tra cứu"}
     if event.get("label"):
         return {"type": "meta", "label": event["label"]}
     return None
