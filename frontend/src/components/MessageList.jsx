@@ -7,6 +7,41 @@ import {
 } from "../qa-citations";
 import { qaEffectiveQuestion } from "../qa-mode";
 import { getQaMessageSuggestions } from "../qa-prompts";
+import { formatElapsed, waitingCopy } from "../intro.js";
+
+// Real wall-clock time since this request started; re-renders once a second.
+function useElapsed() {
+  const [start] = React.useState(() => Date.now());
+  const [now, setNow] = React.useState(start);
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now - start;
+}
+
+// Waiting bubble: the label is the real SSE status (or a neutral "working"
+// line), the timer is real elapsed time, and after 10 s a hint points to Stop.
+// Only the label/hint are announced; the ticking timer is aria-hidden.
+function WaitingHead({ status, language, showConverting, convertingText }) {
+  const elapsed = useElapsed();
+  const { label, hint } = waitingCopy({ status, elapsedMs: elapsed, language });
+  return (
+    <>
+      <div className="waiting-head">
+        <Loader2 className="spin" size={17} />
+        <span className="waiting-copy">
+          <span key={label}>{label}</span>
+          {showConverting && <small>{convertingText}</small>}
+        </span>
+        <span className="waiting-elapsed" aria-hidden="true">
+          {formatElapsed(elapsed, language)}
+        </span>
+      </div>
+      {hint && <p className="waiting-hint">{hint}</p>}
+    </>
+  );
+}
 
 function qaCitationTypeLabel(type, language) {
   const labels = language === "ja"
@@ -195,6 +230,7 @@ export function MessageList({
         return (
         <article
           className={`message ${message.role}${message.artifact ? " has-report-artifact" : ""}${isQa ? " qa-message" : ""}`}
+          data-latest={message.id === latestAssistantMessage?.id ? "true" : undefined}
           key={message.id}
         >
           <div className="message-avatar">
@@ -254,17 +290,12 @@ export function MessageList({
                 role="status"
                 aria-live="polite"
               >
-                <div className="waiting-head">
-                  <Loader2 className="spin" size={17} />
-                  <span className="waiting-copy">
-                    <span key={message.status || waitingMessageIndex}>
-                      {message.status || text.waiting[waitingMessageIndex]}
-                    </span>
-                    {language === "ja" && !isQa && (
-                      <small>{t("common.languageConverting")}</small>
-                    )}
-                  </span>
-                </div>
+                <WaitingHead
+                  status={message.status}
+                  language={language}
+                  showConverting={language === "ja" && !isQa}
+                  convertingText={t("common.languageConverting")}
+                />
                 <div className="skeleton" aria-hidden="true">
                   <span className="skeleton-line" />
                   <span className="skeleton-line" />

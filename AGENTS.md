@@ -24,7 +24,7 @@ Tài liệu này là hướng dẫn chính thức (Onboarding Guide) dành cho b
 
 * Tên container, Docker network, host port và các bind-mount dữ liệu được tách nhờ hai checkout vật lý khác nhau.
 * Dev vẫn dùng chung Docker daemon, GPU/VRAM, image tag và các Docker volume cache HuggingFace/Torch/EasyOCR với Production.
-* **Routing model (2026-11-17, Dev):** mọi alias (`auto-model`, `local-qwen-chat`, `local-qwen-coder`, `coding-model`) dùng **một model duy nhất** `ollama_chat/qwen3.5:9b` (Q4_K_M, general-purpose, không phải bản Coder chuyên dụng) trên Ollama host qua bridge `OLLAMA_API_BASE=http://host.docker.internal:11435`, `think=false`, context 8192, một request/lần. Azure `gpt-5.4-mini` chỉ là fallback tuần tự khi model local lỗi. Endpoint remote `192.84.106.81` đã bị bỏ khỏi cấu hình. Production chưa đổi.
+* **Routing model (2026-11-29):** mọi alias (`auto-model`, `local-qwen-chat`, `local-qwen-coder`, `coding-model`) dùng **một model duy nhất** `qwen3.8-flash-next` từ API vLLM (OpenAI-compatible) trên LAN, cấu hình qua `REMOTE_LLM_API_BASE` / `REMOTE_LLM_MODEL` / `REMOTE_LLM_API_KEY` / `REMOTE_LLM_API_KEY_2` trong `.env.docker` (không commit; địa chỉ và key không nằm trong YAML). Hai key được cân bằng tải (`simple-shuffle`); tắt thinking bằng `reasoning_effort: none`. Azure `gpt-5.4-mini` chỉ là fallback tuần tự khi model từ xa lỗi. Ollama host (`qwen3.5:9b`, bridge `OLLAMA_API_BASE`) không còn là route chính. Chỉ LLM đi qua máy khác; backend, RAG, dữ liệu và embedding vẫn chạy trên máy này.
 * CCTVAI hardware summary chạy renderer deterministic trong Meibook. Không gọi Qwen/Azure/translation LLM cho telemetry; loại cả câu hỏi và câu trả lời hardware khỏi conversation history trước khi gửi tới model. Model metadata là `hardware-deterministic`.
 * BGE-M3 và OCR/Docling chạy cục bộ trên cùng GPU với Ollama; không tự stop/disable service Ollama hay xóa model trước phê duyệt.
 * Web Dev được chủ đích publish `0.0.0.0:8002` để dùng trên LAN. Employee ID/guest hiện chỉ là access gate, không phải xác thực mạnh; đây là quyết định vận hành cho môi trường demo hiện tại, không tự đổi sang loopback nếu người dùng chưa yêu cầu.
@@ -72,7 +72,7 @@ Kiến trúc Client-Server, triển khai bằng Docker Compose: `docker-compose.
 * **Frontend:** ReactJS + Vite + CSS thuần. SPA render tin nhắn qua Server-Sent Events (SSE).
 * **Backend:** FastAPI (Python). Xử lý định tuyến, auth, session, rate limit, gọi module RAG/MES.
 * **Vector Database:** Qdrant. Lưu trữ embedding (`mkac_knowledge`, `docjp_knowledge`).
-* **LLM Gateway:** LiteLLM Proxy đưa mọi alias tới một model Ollama host `qwen3.5:9b` (`think=false`, context 8192); Azure `gpt-5.4-mini` chỉ fallback tuần tự khi lỗi. Hardware metrics render deterministic, không gọi LLM. BGE-M3/Docling vẫn local.
+* **LLM Gateway:** LiteLLM Proxy đưa mọi alias tới một model vLLM trên LAN `qwen3.8-flash-next` (`reasoning_effort: none`, hai key cân bằng tải); Azure `gpt-5.4-mini` chỉ fallback tuần tự khi lỗi. Hardware metrics render deterministic, không gọi LLM. BGE-M3/Docling vẫn local.
 * **Database (Structured):** SQLite. Dùng để lưu trữ dữ liệu nhân sự và snapshot dữ liệu sản xuất.
 * **Ingestion Pipeline:** Sử dụng `Docling` và `PyMuPDF` để OCR/parse, cắt chunk có overlap, sinh ảnh preview, dùng `BAAI/bge-m3` để tạo embedding (1024-dim).
 

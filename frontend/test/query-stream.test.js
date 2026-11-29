@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { streamQuery } from "../src/query-stream.js";
+import { shouldApplyStreamEvent, streamQuery } from "../src/query-stream.js";
 
 function responseFromChunks(chunks, { status = 200, body } = {}) {
   const encoder = new TextEncoder();
@@ -35,6 +35,15 @@ function responseFromChunks(chunks, { status = 200, body } = {}) {
 }
 
 const event = (value) => `data: ${JSON.stringify(value)}\n\n`;
+
+test("shouldApplyStreamEvent requires matching turn and controller", () => {
+  const controller = new AbortController();
+  const other = new AbortController();
+  assert.equal(shouldApplyStreamEvent({ turnId: "t1", activeTurnId: "t1", controller, activeController: controller }), true);
+  assert.equal(shouldApplyStreamEvent({ turnId: "t1", activeTurnId: "t2", controller, activeController: controller }), false);
+  assert.equal(shouldApplyStreamEvent({ turnId: "t1", activeTurnId: "t1", controller, activeController: other }), false);
+  assert.equal(shouldApplyStreamEvent({ turnId: "", activeTurnId: "", controller, activeController: controller }), false);
+});
 
 test("parses split SSE frames, UTF-8, and replaces content exactly", async () => {
   const encoder = new TextEncoder();
@@ -104,4 +113,23 @@ test("uses legacy EOF behavior for non-QA modes", async () => {
   const events = [];
   await streamQuery({ mode: "mes" }, (item) => events.push(item), undefined, async () => response);
   assert.equal(events.length, 1);
+});
+
+test("streamQuery posts to the endpoint it is given", async () => {
+  const seen = [];
+  const fetchImpl = async (url) => {
+    seen.push(url);
+    return new Response('data: {"type":"done"}\n\n', { status: 200 });
+  };
+  await streamQuery({ a: 1 }, () => {}, undefined, fetchImpl, "/msm/query/stream");
+  assert.deepEqual(seen, ["/msm/query/stream"]);
+});
+
+test("rejects 5M1E streams that end without done or error", async () => {
+  const { response, state } = responseFromChunks([event({ type: "token", content: "partial" })]);
+  await assert.rejects(
+    streamQuery({ mode: "fivem1e" }, () => {}, undefined, async () => response, "/fivem1e/query/stream", { requireTerminal: true }),
+    /FIVEM1E_INCOMPLETE_STREAM/,
+  );
+  assert.equal(state.released, true);
 });

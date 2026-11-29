@@ -1,13 +1,18 @@
+from collections import defaultdict
 from pathlib import Path
 
 import yaml
 
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "litellm_config.yaml"
-LOCAL_MODEL = "ollama_chat/qwen3.5:9b"
+REMOTE_MODEL = "os.environ/REMOTE_LLM_MODEL"
 CHAT_ALIASES = ("auto-model", "local-qwen-chat")
 CODER_ALIASES = ("local-qwen-coder", "coding-model")
 ALL_ALIASES = CHAT_ALIASES + CODER_ALIASES
+REMOTE_KEY_REFS = {
+    "os.environ/REMOTE_LLM_API_KEY",
+    "os.environ/REMOTE_LLM_API_KEY_2",
+}
 AZURE_MODEL = "openai/gpt-5.4-mini"
 CLOUD_MODELS = {
     "azure-chat-fallback",
@@ -26,8 +31,11 @@ def _load_config():
         return yaml.safe_load(config_file)
 
 
-def _models_by_name(config):
-    return {model["model_name"]: model for model in config["model_list"]}
+def _deployments_by_name(config):
+    grouped = defaultdict(list)
+    for model in config["model_list"]:
+        grouped[model["model_name"]].append(model)
+    return grouped
 
 
 def _fallbacks_by_name(config):
@@ -38,73 +46,77 @@ def _fallbacks_by_name(config):
     }
 
 
-def test_every_alias_uses_the_single_local_ollama_model():
-    models = _models_by_name(_load_config())
+def test_every_alias_uses_shared_remote_primary_with_both_key_slots():
+    grouped = _deployments_by_name(_load_config())
     for name in ALL_ALIASES:
-        params = models[name]["litellm_params"]
-        assert params["model"] == LOCAL_MODEL
-        assert params["api_base"] == "os.environ/OLLAMA_API_BASE"
-        assert params["think"] is False
-        assert params["max_parallel_requests"] == 1
-        assert "api_key" not in params
-        assert "extra_body" not in params
-        assert models[name]["model_info"]["max_input_tokens"] == 8192
+        deployments = grouped[name]
+        assert len(deployments) == 2
+        keys = set()
+        for entry in deployments:
+            params = entry["litellm_params"]
+            assert params["model"] == REMOTE_MODEL
+            assert params["custom_llm_provider"] == "openai"
+            assert params["api_base"] == "os.environ/REMOTE_LLM_API_BASE"
+            assert params["allowed_openai_params"] == ["reasoning_effort"]
+            assert params["reasoning_effort"] == "none"
+            assert "think" not in params
+            assert "extra_body" not in params
+            assert entry["model_info"]["max_input_tokens"] == 8192
+            keys.add(params["api_key"])
+        assert keys == REMOTE_KEY_REFS
 
 
-def test_no_remote_endpoint_is_configured():
+def test_no_literal_remote_endpoint_or_secret_in_config():
     config_text = CONFIG_PATH.read_text(encoding="utf-8")
+    assert "192.168.10.116" not in config_text
     assert "192.84.106.81" not in config_text
-    assert "REMOTE_LLM" not in config_text
     assert "http://" not in config_text
+    assert "sk-" not in config_text
+    assert "REMOTE_LLM_API_BASE" in config_text
+    assert "REMOTE_LLM_MODEL" in config_text
 
 
-def test_config_has_no_ollama_or_legacy_cloud_primary_routes():
+def test_config_has_no_legacy_or_hardware_llm_routes():
     config_text = CONFIG_PATH.read_text(encoding="utf-8")
-    models = _models_by_name(_load_config())
+    grouped = _deployments_by_name(_load_config())
 
     assert "CHAT_LAN_" not in config_text
     assert "swift" not in config_text.lower()
-    assert "local-hardware-summary" not in models
-    assert "local-qwen-small" not in models
-    assert "azure-small-fallback" not in models
-    assert "grok-model" not in models
+    assert "local-hardware-summary" not in grouped
+    assert "local-qwen-small" not in grouped
+    assert "azure-small-fallback" not in grouped
+    assert "grok-model" not in grouped
     primary_models = {
-        model["litellm_params"]["model"]
-        for name, model in models.items()
-        if name in ALL_ALIASES
+        entry["litellm_params"]["model"]
+        for name in ALL_ALIASES
+        for entry in grouped[name]
     }
-    assert primary_models == {LOCAL_MODEL}
-
-
-def test_aliases_do_not_use_openai_style_reasoning_parameters():
-    models = _models_by_name(_load_config())
-    for model_name in ALL_ALIASES:
-        params = models[model_name]["litellm_params"]
-        assert "reasoning_effort" not in params
-        assert "allowed_openai_params" not in params
+    assert primary_models == {REMOTE_MODEL}
 
 
 def test_azure_is_the_only_cloud_fallback_provider():
-    models = _models_by_name(_load_config())
+    grouped = _deployments_by_name(_load_config())
 
-    assert CLOUD_MODELS <= models.keys()
-    assert not any(name.startswith("openai-") for name in models)
+    assert CLOUD_MODELS <= grouped.keys()
+    assert not any(name.startswith("openai-") for name in grouped)
 
     for model_name in CLOUD_MODELS:
-        params = models[model_name]["litellm_params"]
+        assert len(grouped[model_name]) == 1
+        params = grouped[model_name][0]["litellm_params"]
         assert params["model"] == AZURE_MODEL
         assert params["api_key"] == "os.environ/AZURE_OPENAI_API_KEY"
         assert params["api_base"] == "os.environ/AZURE_OPENAI_ENDPOINT"
+        assert "reasoning_effort" not in params
 
 
 def test_fallbacks_are_sequential_role_specific_azure_only():
     config = _load_config()
-    models = _models_by_name(config)
+    grouped = _deployments_by_name(config)
     fallbacks = _fallbacks_by_name(config)
 
     for model_name, expected in ROLE_FALLBACKS.items():
         assert fallbacks[model_name] == expected
-        assert all(target in models for target in expected)
+        assert all(target in grouped for target in expected)
 
     assert "local-qwen-chat" not in fallbacks["local-qwen-coder"]
     assert "local-qwen-chat" not in fallbacks["coding-model"]

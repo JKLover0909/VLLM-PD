@@ -169,6 +169,12 @@ from src.api.helpers import (
     safe_upload_filename,
     session_upload_dir,
 )
+from src.api import msm_agent
+from src.api.msm_agent import router as msm_router
+from src.api import fivem1e_agent
+from src.api.fivem1e_agent import router as fivem1e_router
+from src.api import abnormal_agent
+from src.api.abnormal_agent import router as abnormal_router
 
 ENABLE_AGENT = config.ENABLE_AGENT
 agent_executor = None
@@ -4263,6 +4269,16 @@ async def favicon():
     if not favicon_path.exists():
         raise HTTPException(status_code=404, detail="Favicon not found.")
     return FileResponse(favicon_path, media_type="image/png")
+
+
+msm_agent.set_employee_verifier(verify_mkac_employee)
+app.include_router(msm_router)
+
+fivem1e_agent.set_employee_verifier(verify_mkac_employee)
+app.include_router(fivem1e_router)
+
+abnormal_agent.set_employee_verifier(verify_mkac_employee)
+app.include_router(abnormal_router)
 
 
 if FRONTEND_DIST.exists():

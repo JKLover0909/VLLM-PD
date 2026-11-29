@@ -55,8 +55,12 @@ function terminalError(event) {
   return error;
 }
 
-export async function streamQuery(payload, onEvent, signal, fetchImpl = fetch) {
-  const response = await fetchImpl("/query/stream", {
+export function shouldApplyStreamEvent({ turnId, activeTurnId, controller, activeController }) {
+  return Boolean(turnId && turnId === activeTurnId && controller && controller === activeController);
+}
+
+export async function streamQuery(payload, onEvent, signal, fetchImpl = fetch, endpoint = "/query/stream", { requireTerminal = payload.mode === "qa", incompleteCode = payload.mode === "fivem1e" ? "FIVEM1E_INCOMPLETE_STREAM" : "QA_INCOMPLETE_STREAM" } = {}) {
+  const response = await fetchImpl(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -82,7 +86,7 @@ export async function streamQuery(payload, onEvent, signal, fetchImpl = fetch) {
     throw error;
   }
   if (!response.body?.getReader) {
-    if (payload.mode === "qa") throw new Error("QA_INCOMPLETE_STREAM");
+    if (requireTerminal) throw new Error(incompleteCode);
     return;
   }
 
@@ -134,8 +138,8 @@ export async function streamQuery(payload, onEvent, signal, fetchImpl = fetch) {
       buffer = buffer.replace(/\r\n?/g, "\n");
       await consumeBlocks();
     }
-    if (payload.mode === "qa" && !terminal) {
-      throw new Error("QA_INCOMPLETE_STREAM");
+    if (requireTerminal && !terminal) {
+      throw new Error(incompleteCode);
     }
   } finally {
     if (!reachedEof) {

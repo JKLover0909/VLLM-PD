@@ -1,11 +1,21 @@
 import { StrictMode, memo, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import { getMessageMarkdownOptions } from "./markdown-tables";
-import AgentPresence from "./components/AgentPresence.jsx";
+import AgentPresence, { AgentStatus, MotionToggle } from "./components/AgentPresence.jsx";
+import RoamingRobot from "./components/RoamingRobot.jsx";
+import IntroSplash from "./components/IntroSplash.jsx";
+import { canAnimate, prefersReducedMotion, runViewTransition } from "./motion.js";
+import { THEME_DEFAULT, THEME_MIGRATION_KEY, resolveStoredTheme } from "./theme-preference.js";
 import TaskLauncher from "./components/TaskLauncher.jsx";
+import MsmMode from "./components/MsmMode.jsx";
+import { Fivem1eMode } from "./components/Fivem1eMode.jsx";
+import { resolveFivem1ePresence } from "./fivem1e-mode.js";
+import { AbnormalMode } from "./components/AbnormalMode.jsx";
+import { resolveAbnormalPresence } from "./abnormal-mode.js";
 import { buildTaskGroups, prepareTaskRun } from "./task-launcher.js";
-import { resolveAgentPresence } from "./agent-presence.js";
+import { resolveAgentPresence, resolveStreamingModePresence } from "./agent-presence.js";
 
 // Memo hoá theo nội dung: khi stream token, chỉ message đang thay đổi mới
 // parse lại markdown; các message cũ giữ nguyên nên không re-parse (tránh
@@ -57,6 +67,7 @@ import {
   X,
   Cctv,
   ExternalLink,
+  ListChecks,
 } from "lucide-react";
 import { EmployeeLogin } from "./components/EmployeeLogin";
 import { SourcePreviewDialog } from "./components/SourcePreviewDialog";
@@ -73,8 +84,10 @@ import {
   visibleModeKeys,
   isCctvaiAvailable,
   cctvaiHealthBannerVisibility,
+  EMPLOYEE_PROTECTED_MODES,
 } from "./mode-tabs";
 import "./styles.css";
+import "./intro.css";
 
 // Icon theo loại file để người dùng phân biệt nhanh PDF/Word/Excel/ảnh trong
 // danh sách tài liệu (trước đây mọi file dùng chung một icon FileText).
@@ -227,15 +240,16 @@ function useStagedReportReveal(artifactId, enabled, onStageChange) {
   return (section) => stage > REPORT_SECTION_ORDER.indexOf(section);
 }
 
-function ReportArtifactCard({ artifact, language, onEmail, onRevealStage, animate = false }) {
+function ReportArtifactCard({ artifact, language, onEmail, onRevealStage, animate = false, hideEmail = false, hideDownload = false }) {
   const revealed = useStagedReportReveal(artifact?.id, Boolean(artifact) && animate, onRevealStage);
   if (!artifact) return null;
+  const isMsm = artifact.report_type === "msm_executive_report";
   const isWms = artifact.report_type === "wms_executive_report";
   const isHr = artifact.report_type === "hr_executive_report";
   const isCctvai = artifact.report_type === "cctvai_report";
   const labels = language === "ja"
     ? {
-        badge: isWms ? "WMSレポート" : isHr ? "HRレポート" : isCctvai ? "CCTVAIレポート" : "MESレポート",
+        badge: isMsm ? "MSMレポート" : isWms ? "WMSレポート" : isHr ? "HRレポート" : isCctvai ? "CCTVAIレポート" : "MESレポート",
         governance: "ガバナンス上の注意",
         observations: "数値からの所見",
         limitations: "データの制限",
@@ -244,7 +258,7 @@ function ReportArtifactCard({ artifact, language, onEmail, onRevealStage, animat
         emailAction: "メールで共有",
       }
     : {
-        badge: isWms ? "Báo cáo WMS" : isHr ? "Báo cáo HR" : isCctvai ? "Báo cáo CCTVAI" : "Báo cáo MES",
+        badge: isMsm ? "Báo cáo MSM" : isWms ? "Báo cáo WMS" : isHr ? "Báo cáo HR" : isCctvai ? "Báo cáo CCTVAI" : "Báo cáo MES",
         governance: "Quy tắc Governance & Data Contract",
         observations: "Nhận xét từ số liệu",
         limitations: "Giới hạn dữ liệu",
@@ -383,7 +397,7 @@ function ReportArtifactCard({ artifact, language, onEmail, onRevealStage, animat
       )}
 
       {revealed("tables") && artifact.sections?.some((section) => section.rows?.length > 0) && (
-        <details className="report-tables">
+        <details className="report-tables" open={isMsm ? true : undefined}>
           <summary>{labels.details}</summary>
           {artifact.sections.map((section) => section.rows?.length > 0 && (
             <div className="report-table-block" key={section.id}>
@@ -417,22 +431,24 @@ function ReportArtifactCard({ artifact, language, onEmail, onRevealStage, animat
         </details>
       )}
 
-      {revealed("actions") && (
+      {revealed("actions") && (!hideDownload && artifact.download_url || !hideEmail) && (
       <div className="report-actions">
-        {artifact.download_url && (
+        {!hideDownload && artifact.download_url && (
           <a className="report-download" href={artifact.download_url} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={16} aria-hidden="true" />
             {labels.download}
           </a>
         )}
-        <button
-          className="report-email-action"
-          type="button"
-          onClick={() => onEmail?.({ artifactId: artifact.id, language })}
-        >
-          <Mail size={16} aria-hidden="true" />
-          {labels.emailAction}
-        </button>
+        {!hideEmail && (
+          <button
+            className="report-email-action"
+            type="button"
+            onClick={() => onEmail?.({ artifactId: artifact.id, language })}
+          >
+            <Mail size={16} aria-hidden="true" />
+            {labels.emailAction}
+          </button>
+        )}
       </div>
       )}
     </section>
@@ -469,6 +485,25 @@ const QUICK_PROMPTS = {
       "Danh sách camera đang hoạt động trong hệ thống?",
     ],
     qa: QA_STARTER_PROMPTS,
+    msm: [
+      "Báo cáo điều hành hiệu chuẩn thiết bị",
+      "Danh mục việc khẩn cấp cần xử lý ngay",
+      "Dự báo tải hiệu chuẩn 12 tháng tới",
+      "Chuẩn bị form thêm thiết bị mới",
+    ],
+    fivem1e: [
+      "Tìm báo cáo có mã quản lý HB-C04-2512-01",
+      "Báo cáo PCB_5M1E_20251216_0119 đang ở bước nào và tiến độ ra sao?",
+      "Có những báo cáo nào đang dừng ở bước 16?",
+      "Có bao nhiêu báo cáo theo từng hạng?",
+    ],
+    // Agent Abnormal trả lời bằng tiếng Việt nên gợi ý tiếng Nhật dùng lại cùng bốn câu.
+    abnormal: [
+      "Danh sách báo cáo bất thường mới nhất",
+      "Báo cáo bất thường đang tồn đọng",
+      "Hướng dẫn quy trình 7 bước xử lý bất thường",
+      "Tra cứu danh mục công đoạn phát sinh",
+    ],
     research: [
       "Lập báo cáo nghiên cứu tổng hợp từ các tài liệu",
       "So sánh các quan điểm và chỉ ra điểm mâu thuẫn",
@@ -498,6 +533,25 @@ const QUICK_PROMPTS = {
     ],
     // Agent QA nhận tiếng Việt; nhãn Nhật được map riêng trước khi gửi câu Việt.
     qa: getQaStarterPrompts("ja").map((item) => item.label),
+    msm: [
+      "機器校正エグゼクティブレポート",
+      "至急対応が必要な校正タスク一覧",
+      "今後12ヶ月の校正負荷予測",
+      "新規設備登録フォームを開いてください",
+    ],
+    fivem1e: [
+      "管理コードHB-C04-2512-01のレポートを検索",
+      "レポートPCB_5M1E_20251216_0119の30ステップ進捗",
+      "ステップ16で待機中のレポート一覧",
+      "ランク別のレポート件数一覧",
+    ],
+    // Agentはベトナム語で回答するため、日本語UIも同じ4つの質問を使う。
+    abnormal: [
+      "Danh sách báo cáo bất thường mới nhất",
+      "Báo cáo bất thường đang tồn đọng",
+      "Hướng dẫn quy trình 7 bước xử lý bất thường",
+      "Tra cứu danh mục công đoạn phát sinh",
+    ],
     research: [
       "資料から総合的な調査レポートを作成してください",
       "各見解を比較し、矛盾点を示してください",
@@ -523,6 +577,15 @@ const MODE_OPTIONS = {
   },
   qa: {
     icon: ClipboardCheck,
+  },
+  msm: {
+    icon: Server,
+  },
+  fivem1e: {
+    icon: ListChecks,
+  },
+  abnormal: {
+    icon: AlertCircle,
   },
   research: {
     icon: FlaskConical,
@@ -624,6 +687,49 @@ const UI_TEXT = {
         placeholder: "Hỏi về sự kiện vi phạm, camera hoặc tuyến CCTVAI...",
         unavailable: "Dữ liệu CCTVAI chưa khả dụng",
         hardwareUnavailable: "Giám sát phần cứng server CCTVAI chưa khả dụng",
+      },
+      msm: {
+        label: "Quản lý thiết bị MSM",
+        shortLabel: "MSM",
+        title: "Hỏi đáp quản lý thiết bị MSM",
+        empty: "Tra cứu máy, hạn hiệu chuẩn, kế hoạch MSA và trạng thái thiết bị từ MSM.",
+        metric: "Dữ liệu MSM",
+        authHint: "Nhập mã nhân viên để truy cập dữ liệu thiết bị MSM.",
+        inputLabel: "Câu hỏi về thiết bị MSM",
+        placeholder: "Hỏi theo mã máy hoặc bộ phận, ví dụ: máy nào quá hạn hiệu chuẩn?",
+        guidance: "Agent trả lời bằng tiếng Việt và hiểu câu hỏi nối tiếp trong cùng cuộc trò chuyện. Thao tác ghi chỉ được thực hiện sau khi bạn bấm Xác nhận trên thẻ chờ.",
+        unavailable: "Dữ liệu MSM hiện chưa khả dụng. Vui lòng thử lại sau.",
+        misconfigured: "Chế độ MSM chưa được cấu hình. Vui lòng liên hệ quản trị viên.",
+        // MODE_OPTIONS không có khoá msm, header lấy biểu tượng qua modeText().
+        icon: Server,
+      },
+      fivem1e: {
+        label: "Báo cáo thay đổi 5M1E",
+        shortLabel: "5M1E",
+        title: "Tra cứu báo cáo thay đổi 5M1E",
+        empty: "Tra cứu tiến độ 30 bước, mã quản lý và thống kê báo cáo thay đổi 5M1E.",
+        metric: "Dữ liệu 5M1E",
+        authHint: "Nhập mã nhân viên để truy cập dữ liệu 5M1E.",
+        inputLabel: "Câu hỏi về 5M1E",
+        placeholder: "Hỏi theo mã quản lý hoặc tiến độ bước, ví dụ: báo cáo nào ở bước 16?",
+        guidance: "Agent trả lời bằng tiếng Việt, tra cứu trực tiếp theo dữ liệu hệ thống 5M1E.",
+        unavailable: "Dữ liệu 5M1E hiện chưa khả dụng. Vui lòng thử lại sau.",
+        misconfigured: "Chế độ 5M1E chưa được cấu hình. Vui lòng liên hệ quản trị viên.",
+        icon: ListChecks,
+      },
+      abnormal: {
+        label: "Báo cáo bất thường",
+        shortLabel: "Bất thường",
+        title: "Tra cứu báo cáo bất thường",
+        empty: "Tra cứu báo cáo bất thường mới nhất, phiếu đang tồn đọng và quy trình xử lý.",
+        metric: "Dữ liệu bất thường",
+        authHint: "Nhập mã nhân viên để truy cập dữ liệu bất thường.",
+        inputLabel: "Câu hỏi về báo cáo bất thường",
+        placeholder: "Hỏi về phiếu bất thường, tồn đọng hoặc công đoạn phát sinh, ví dụ: phiếu nào đang tồn đọng?",
+        guidance: "Agent trả lời bằng tiếng Việt, tra cứu trực tiếp theo dữ liệu báo cáo bất thường.",
+        unavailable: "Dữ liệu bất thường hiện chưa khả dụng. Vui lòng thử lại sau.",
+        misconfigured: "Chế độ bất thường chưa được cấu hình. Vui lòng liên hệ quản trị viên.",
+        icon: AlertCircle,
       },
       research: {
         label: "Nghiên cứu tài liệu",
@@ -949,6 +1055,48 @@ const UI_TEXT = {
         unavailable: "CCTVAIデータはまだ利用できません",
         hardwareUnavailable: "CCTVAIサーバーのハードウェア監視はまだ利用できません",
       },
+      msm: {
+        label: "MSM設備管理",
+        shortLabel: "MSM",
+        title: "MSM設備管理の質問応答",
+        empty: "MSMから設備、校正期限、MSA計画、設備状態を検索します。",
+        metric: "MSMデータ",
+        authHint: "MSM設備データにアクセスするには社員番号を入力してください。",
+        inputLabel: "MSM設備に関する質問",
+        placeholder: "設備コードまたは部署で質問してください（例: 校正期限を過ぎた設備は？）",
+        guidance: "Agentはベトナム語で回答し、同じ会話内の続けての質問を理解します。書き込み操作は確認カードで「確認」を押した後にのみ実行されます。",
+        unavailable: "MSMデータは現在利用できません。後でもう一度お試しください。",
+        misconfigured: "MSMモードが設定されていません。管理者にお問い合わせください。",
+        icon: Server,
+      },
+      fivem1e: {
+        label: "5M1E変更管理",
+        shortLabel: "5M1E",
+        title: "5M1E変更レポート検索",
+        empty: "5M1Eから30ステップ進捗、管理コード、変更レポートを検索します。",
+        metric: "5M1Eデータ",
+        authHint: "5M1Eデータにアクセスするには社員番号を入力してください。",
+        inputLabel: "5M1Eに関する質問",
+        placeholder: "管理コードまたは進捗ステップで質問（例: ステップ16で待機中のレポートは？）",
+        guidance: "Agentはベトナム語で回答し、5M1Eシステムデータを直接照会します。",
+        unavailable: "5M1Eデータは現在利用できません。後でもう一度お試しください。",
+        misconfigured: "5M1Eモードが設定されていません。管理者にお問い合わせください。",
+        icon: ListChecks,
+      },
+      abnormal: {
+        label: "異常レポート",
+        shortLabel: "異常",
+        title: "異常レポート検索",
+        empty: "最新の異常レポート、滞留レポート、処理フローを検索します。",
+        metric: "異常データ",
+        authHint: "異常データにアクセスするには社員番号を入力してください。",
+        inputLabel: "異常レポートに関する質問",
+        placeholder: "異常レポートや滞留、発生工程について質問（例: 滞留中のレポートは？）",
+        guidance: "Agentはベトナム語で回答し、異常レポートデータを直接照会します。",
+        unavailable: "異常データは現在利用できません。後でもう一度お試しください。",
+        misconfigured: "異常モードが設定されていません。管理者にお問い合わせください。",
+        icon: AlertCircle,
+      },
       research: {
         label: "資料調査",
         shortLabel: "調査",
@@ -1216,10 +1364,17 @@ const UI_TEXT = {
 
 function storedTheme() {
   try {
-    const value = localStorage.getItem(THEME_STORAGE_KEY);
-    return THEME_OPTIONS.includes(value) ? value : "system";
+    const { theme, migrate } = resolveStoredTheme(
+      localStorage.getItem(THEME_STORAGE_KEY),
+      localStorage.getItem(THEME_MIGRATION_KEY),
+    );
+    if (migrate) {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+      localStorage.setItem(THEME_MIGRATION_KEY, "1");
+    }
+    return THEME_OPTIONS.includes(theme) ? theme : THEME_DEFAULT;
   } catch {
-    return "system";
+    return THEME_DEFAULT;
   }
 }
 
@@ -1625,6 +1780,24 @@ function App() {
   const [files, setFiles] = useState([]);
   const [pendingFiles, setPendingFiles] = useState([]);
   const [uploadSummary, setUploadSummary] = useState(null);
+  const [msmTurnCount, setMsmTurnCount] = useState(0);
+  const [msmResetEpoch, setMsmResetEpoch] = useState(0);
+  const [msmPreviewOpen, setMsmPreviewOpen] = useState(false);
+  const [msmStreaming, setMsmStreaming] = useState(false);
+  const [msmAnswering, setMsmAnswering] = useState(false);
+  const [msmError, setMsmError] = useState("");
+  const [fivem1eTurnCount, setFivem1eTurnCount] = useState(0);
+  const [fivem1eResetEpoch, setFivem1eResetEpoch] = useState(0);
+  const [fivem1ePreviewOpen, setFivem1ePreviewOpen] = useState(false);
+  const [fivem1eStreaming, setFivem1eStreaming] = useState(false);
+  const [fivem1eAnswering, setFivem1eAnswering] = useState(false);
+  const [fivem1eError, setFivem1eError] = useState("");
+  const [abnormalTurnCount, setAbnormalTurnCount] = useState(0);
+  const [abnormalResetEpoch, setAbnormalResetEpoch] = useState(0);
+  const [abnormalPreviewOpen, setAbnormalPreviewOpen] = useState(false);
+  const [abnormalStreaming, setAbnormalStreaming] = useState(false);
+  const [abnormalAnswering, setAbnormalAnswering] = useState(false);
+  const [abnormalError, setAbnormalError] = useState("");
   const [messagesByMode, setMessagesByMode] = useState(() =>
     createLanguageScopedState(() => []),
   );
@@ -1813,7 +1986,7 @@ function App() {
     (researchScope === "upload"
       ? files.length > 0
       : Boolean(researchTopicId && selectedTopic?.ready));
-  const employeeProtectedMode = ["mkac", "mes", "wms", "cctvai", "qa"].includes(mode);
+  const employeeProtectedMode = EMPLOYEE_PROTECTED_MODES.has(mode);
   const qaAuthorized = Boolean(employee?.id && employee?.name && !isGuestEmployee(employee));
   const mkacAuthorized = !employeeProtectedMode || (mode === "qa" ? qaAuthorized : Boolean(employee?.id && employee?.name));
   const qaQuestionValid = mode !== "qa" || isValidQaQuestion(question);
@@ -1870,6 +2043,25 @@ function App() {
     busy, pendingId: pendingAssistantId, message: latestAssistantMessage,
     question, error, needsSelection: !researchReady,
   });
+  const activeAgentPresence = mode === "fivem1e"
+    ? resolveFivem1ePresence(agentPresence, {
+      streaming: fivem1eStreaming,
+      answering: fivem1eAnswering,
+      error: Boolean(fivem1eError),
+    })
+    : mode === "msm"
+      ? resolveStreamingModePresence(agentPresence, {
+        streaming: msmStreaming,
+        answering: msmAnswering,
+        error: Boolean(msmError),
+      })
+      : mode === "abnormal"
+        ? resolveAbnormalPresence(agentPresence, {
+          streaming: abnormalStreaming,
+          answering: abnormalAnswering,
+          error: Boolean(abnormalError),
+        })
+        : agentPresence;
   const latestSources = sources.length
     ? sources
     : latestAssistantMessage?.sources || [];
@@ -2189,7 +2381,7 @@ function App() {
       document.documentElement.style.colorScheme = resolvedTheme;
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", resolvedTheme === "dark" ? "#15191f" : "#f4f6f8");
+        ?.setAttribute("content", resolvedTheme === "dark" ? "#0b1220" : "#f7f9fc");
     };
 
     try {
@@ -2527,7 +2719,7 @@ function App() {
 
   function switchMode(nextMode) {
     if (!visibleModes.includes(nextMode)) return;
-    if (nextMode === mode || busy || uploading) return;
+    if (nextMode === mode || busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming) return;
     setMode(nextMode);
     setSelectedTask(null);
     setTaskInfoOpen(false);
@@ -2548,6 +2740,30 @@ function App() {
     setSourcePanelOpen(false);
     setSourcePreview(null);
     setConfirmClearOpen(false);
+    if (mode === "msm") {
+      setMsmResetEpoch((e) => e + 1);
+      setMsmTurnCount(0);
+      setMsmPreviewOpen(false);
+      setMsmStreaming(false);
+      setMsmAnswering(false);
+      setMsmError("");
+    }
+    if (mode === "fivem1e") {
+      setFivem1eResetEpoch((e) => e + 1);
+      setFivem1eTurnCount(0);
+      setFivem1ePreviewOpen(false);
+      setFivem1eStreaming(false);
+      setFivem1eAnswering(false);
+      setFivem1eError("");
+    }
+    if (mode === "abnormal") {
+      setAbnormalResetEpoch((e) => e + 1);
+      setAbnormalTurnCount(0);
+      setAbnormalPreviewOpen(false);
+      setAbnormalStreaming(false);
+      setAbnormalAnswering(false);
+      setAbnormalError("");
+    }
   }
 
   function sourcePreviewUrl(source, sourceMode = mode) {
@@ -3126,7 +3342,7 @@ function App() {
     setEmployeeCodeInput("");
     setEmployeeCodeError("");
     setQuestion("");
-    for (const workspaceMode of ["mkac", "mes", "wms", "cctvai", "qa"]) {
+    for (const workspaceMode of ["mkac", "mes", "wms", "cctvai", "qa", "msm", "fivem1e"])  {
       for (const item of LANGUAGE_OPTIONS) {
         setModeMessages(workspaceMode, [], item);
         setModeSources(workspaceMode, [], item);
@@ -3154,24 +3370,46 @@ function App() {
     if (mode === "qa") return [
       qaStatus.configured ? (qaStatus.state === "ONLINE" ? modeText("qa").metric : modeText("qa").unavailable) : modeText("qa").misconfigured,
     ];
+    if (mode === "msm") return [modeText("msm").metric];
+    if (mode === "fivem1e") return [modeText("fivem1e").metric];
+    if (mode === "abnormal") return [modeText("abnormal").metric];
     if (researchScope === "upload") return [`${files.length} ${modeText("research").metric}`];
     return researchTopicId
       ? [`${selectedResearchTopic()?.num_files ?? 0} ${modeText("research").metric}`]
       : [formatText(modeText("research").documentsSummary, { count: researchTopicsTotalFiles(), topics: researchTopics.topics.length })];
   }
 
+  // Card ↔ preview swaps morph with the View Transitions API when motion is
+  // allowed; otherwise the state changes instantly.
+  function withTaskTransition(update) {
+    runViewTransition(() => flushSync(update), {
+      enabled: canAnimate({ motion: agentMotion, reduced: prefersReducedMotion() }),
+    });
+  }
+
   function chooseTask(task) {
     if (busy || uploading || !mkacAuthorized || !researchReady) return;
-    setSelectedTask(task);
-    setTaskPreviewDraft(task.question);
-    setComposerOpen(false);
+    withTaskTransition(() => {
+      setSelectedTask(task);
+      setTaskPreviewDraft(task.question);
+      setComposerOpen(false);
+    });
+  }
+
+  function closeTaskPreview() {
+    withTaskTransition(() => {
+      setSelectedTask(null);
+      setTaskPreviewDraft("");
+    });
   }
 
   function runSelectedTask(task, editedQuestion) {
     if (!task || busy || uploading || !mkacAuthorized || !researchReady) return;
     const { question: questionToRun, valid, usePreparedAnswer, quickAnswerId } = prepareTaskRun(task, editedQuestion);
     if (!valid || (mode === "qa" && !isValidQaQuestion(questionToRun))) {
-      setError(mode === "qa" ? t("common.qaQuestionLimit", { limit: QA_MAX_CODE_POINTS }) : "Vui lòng nhập câu hỏi.");
+      setError(mode === "qa"
+        ? t("common.qaQuestionLimit", { limit: QA_MAX_CODE_POINTS })
+        : language === "ja" ? "質問を1行で入力してください。" : "Vui lòng nhập câu hỏi trên một dòng.");
       return;
     }
     setSelectedTask(null);
@@ -3181,16 +3419,6 @@ function App() {
       return;
     }
     sendMessage(questionToRun);
-  }
-
-  function editSelectedTask() {
-    if (!selectedTask || busy) return;
-    setQuestion(taskPreviewDraft || selectedTask.sourceQuestion || selectedTask.question);
-    composerDraftRef.current = taskPreviewDraft || selectedTask.sourceQuestion || selectedTask.question;
-    setFreeComposer(false);
-    setSelectedTask(null);
-    setTaskPreviewDraft("");
-    setComposerOpen(true);
   }
 
   function openFreeComposer() {
@@ -3221,6 +3449,7 @@ function App() {
 
   return (
     <div className={`app-shell mode-${mode} ${mode !== "research" ? "mkac-layout" : ""}`}>
+      <IntroSplash language={language} health={health} />
       <ResearchSidebar
         mode={mode}
         t={t}
@@ -3301,7 +3530,13 @@ function App() {
                           : modeText("cctvai").unavailable
                         : mode === "qa"
                           ? modeText("qa").metric
-                          : researchScope === "upload"
+                          : mode === "msm"
+                            ? modeText("msm").metric
+                            : mode === "fivem1e"
+                              ? modeText("fivem1e").metric
+                              : mode === "abnormal"
+                                ? modeText("abnormal").metric
+                                : researchScope === "upload"
                         ? `${files.length} ${t("common.sessionDocuments")}`
                         : researchTopicId
                         ? formatText(modeText("research").scopeLabel, {
@@ -3319,7 +3554,7 @@ function App() {
                 className="mode-selector"
                 value={mode}
                 onChange={(event) => switchMode(event.target.value)}
-                disabled={busy || uploading}
+                disabled={busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming}
                 aria-label={t("common.qaModes")}
                 title={currentMode.label}
               >
@@ -3331,6 +3566,8 @@ function App() {
               </select>
               <ChevronDown className="mode-selector-chevron" size={15} aria-hidden="true" />
             </div>
+
+            <MotionToggle motion={agentMotion} onMotionChange={setAgentMotion} language={language} />
 
             <button
               className="icon-button header-tool theme-toggle"
@@ -3370,13 +3607,13 @@ function App() {
             >
               {sourcePanelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
               {latestSources.length > 0 && (
-                <span className="panel-count">{latestSources.length}</span>
+                <span className="panel-count" key={latestSources.length}>{latestSources.length}</span>
               )}
             </button>
 
             <span className="header-divider" role="separator" aria-hidden="true" />
 
-            {["mkac", "mes", "wms", "cctvai", "qa"].includes(mode) && employee && (
+            {EMPLOYEE_PROTECTED_MODES.has(mode) && employee && (
               <button
                 className="icon-button header-tool"
                 type="button"
@@ -3395,7 +3632,7 @@ function App() {
               title={t("common.clearConversation")}
               aria-label={t("common.clearConversation")}
               onClick={() => setConfirmClearOpen(true)}
-              disabled={busy || messages.length === 0}
+              disabled={busy || fivem1eStreaming || msmStreaming || abnormalStreaming || (mode === "msm" ? msmTurnCount === 0 : mode === "fivem1e" ? fivem1eTurnCount === 0 : mode === "abnormal" ? abnormalTurnCount === 0 : messages.length === 0)}
             >
               <Trash2 size={18} />
             </button>
@@ -3443,17 +3680,114 @@ function App() {
         )}
 
         <div className="workspace-body">
+          {mode === "msm" ? (
+            <section
+              id="msm-conversation"
+              className={`conversation agent-workspace ${msmTurnCount > 0 ? "has-conversation" : "is-welcome"}`}
+              data-motion={agentMotion}
+              data-agent-state={activeAgentPresence.state}
+              role="tabpanel"
+              aria-label={currentMode.title}
+            >
+              <AgentStatus presence={activeAgentPresence} language={language} />
+              <RoamingRobot
+                state={activeAgentPresence.state}
+                motion={agentMotion}
+                hasConversation={msmTurnCount > 0}
+                hasError={Boolean(msmError)}
+                previewOpen={msmPreviewOpen}
+              />
+              <MsmMode
+                key={msmResetEpoch}
+                employeeId={employee?.id}
+                language={language}
+                presence={activeAgentPresence}
+                ReportArtifactCard={ReportArtifactCard}
+                onTurnCountChange={setMsmTurnCount}
+                onPreviewOpenChange={setMsmPreviewOpen}
+                onStreamingChange={setMsmStreaming}
+                onAnsweringChange={setMsmAnswering}
+                onErrorChange={setMsmError}
+              />
+            </section>
+          ) : mode === "fivem1e" ? (
+            <section
+              id="fivem1e-conversation"
+              className={`conversation agent-workspace ${fivem1eTurnCount > 0 ? "has-conversation" : "is-welcome"}`}
+              data-motion={agentMotion}
+              data-agent-state={activeAgentPresence.state}
+              role="tabpanel"
+              aria-label={currentMode.title}
+            >
+              <AgentStatus presence={activeAgentPresence} language={language} />
+              <RoamingRobot
+                state={activeAgentPresence.state}
+                motion={agentMotion}
+                hasConversation={fivem1eTurnCount > 0}
+                hasError={Boolean(fivem1eError)}
+                previewOpen={fivem1ePreviewOpen}
+              />
+              <Fivem1eMode
+                key={fivem1eResetEpoch}
+                employeeId={employee?.id}
+                language={language}
+                presence={activeAgentPresence}
+                onTurnCountChange={setFivem1eTurnCount}
+                onPreviewOpenChange={setFivem1ePreviewOpen}
+                onStreamingChange={setFivem1eStreaming}
+                onAnsweringChange={setFivem1eAnswering}
+                onErrorChange={setFivem1eError}
+              />
+            </section>
+          ) : mode === "abnormal" ? (
+            <section
+              id="abnormal-conversation"
+              className={`conversation agent-workspace ${abnormalTurnCount > 0 ? "has-conversation" : "is-welcome"}`}
+              data-motion={agentMotion}
+              data-agent-state={activeAgentPresence.state}
+              role="tabpanel"
+              aria-label={currentMode.title}
+            >
+              <AgentStatus presence={activeAgentPresence} language={language} />
+              <RoamingRobot
+                state={activeAgentPresence.state}
+                motion={agentMotion}
+                hasConversation={abnormalTurnCount > 0}
+                hasError={Boolean(abnormalError)}
+                previewOpen={abnormalPreviewOpen}
+              />
+              <AbnormalMode
+                key={abnormalResetEpoch}
+                employeeId={employee?.id}
+                language={language}
+                presence={activeAgentPresence}
+                onTurnCountChange={setAbnormalTurnCount}
+                onPreviewOpenChange={setAbnormalPreviewOpen}
+                onStreamingChange={setAbnormalStreaming}
+                onAnsweringChange={setAbnormalAnswering}
+                onErrorChange={setAbnormalError}
+              />
+            </section>
+          ) : (
+          <>
           <section
             id={`${mode}-conversation`}
             className={`conversation agent-workspace ${messages.length ? "has-conversation" : "is-welcome"}`}
             data-motion={agentMotion}
+            data-agent-state={agentPresence.state}
             role="tabpanel"
             aria-label={currentMode.title}
             aria-busy={busy}
           >
-            {mkacAuthorized && messages.length > 0 && (
-              <AgentPresence presence={agentPresence} compact mode={mode} language={language}
-                motion={agentMotion} onMotionChange={setAgentMotion} />
+            <AgentStatus presence={agentPresence} language={language} />
+            {mkacAuthorized && (
+              <RoamingRobot
+                state={agentPresence.state}
+                motion={agentMotion}
+                hasConversation={messages.length > 0}
+                hasError={Boolean(error)}
+                previewOpen={Boolean(selectedTask)}
+              />
             )}
             <div className="conversation-scroll" ref={conversationScrollRef}>
               {["mkac", "mes", "wms", "cctvai", "qa"].includes(mode) && !mkacAuthorized ? (
@@ -3470,8 +3804,7 @@ function App() {
               ) : messages.length === 0 ? (
                 <div className="empty-conversation">
                   <div className="empty-copy">
-                    <AgentPresence presence={agentPresence} mode={mode} language={language}
-                      motion={agentMotion} onMotionChange={setAgentMotion} onOpenComposer={openFreeComposer} />
+                    <AgentPresence presence={agentPresence} mode={mode} language={language} />
                     {mode === "research" && (
                       <div className="research-source-choice" role="tablist">
                         <button
@@ -3571,9 +3904,7 @@ function App() {
                       onPreviewChange={setTaskPreviewDraft}
                       onSelect={chooseTask}
                       onRun={runSelectedTask}
-                      onPreviewQuestionChange={(value) => setTaskPreviewDraft(value)}
-                      onEdit={editSelectedTask}
-                      onBack={() => { setSelectedTask(null); setTaskPreviewDraft(""); }}
+                      onBack={closeTaskPreview}
                       onFreeInput={openFreeComposer}
                       onBackToTasks={closeFreeComposer}
                       showFreeInput={freeComposer}
@@ -3668,6 +3999,8 @@ function App() {
             />
             )}
           </section>
+          </>
+          )}
 
           <aside
             id="source-panel"

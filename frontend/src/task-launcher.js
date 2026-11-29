@@ -43,6 +43,26 @@ const LABELS = {
     },
     wms: {},
     cctvai: {},
+    msm: {
+      "Báo cáo điều hành hiệu chuẩn thiết bị": "Báo cáo điều hành",
+      "機器校正エグゼクティブレポート": "Báo cáo điều hành",
+      "Danh mục việc khẩn cấp cần xử lý ngay": "Việc khẩn cấp",
+      "至急対応が必要な校正タスク一覧": "Việc khẩn cấp",
+      "Dự báo tải hiệu chuẩn 12 tháng tới": "Dự báo 12 tháng",
+      "今後12ヶ月の校正負荷予測": "Dự báo 12 tháng",
+      "Chuẩn bị form thêm thiết bị mới": "Thêm thiết bị",
+      "新規設備登録フォームを開いてください": "Thêm thiết bị",
+    },
+    fivem1e: {
+      "Tìm báo cáo có mã quản lý HB-C04-2512-01": "Tra mã quản lý",
+      "管理コードHB-C04-2512-01のレポートを検索": "Tra mã quản lý",
+      "Báo cáo PCB_5M1E_20251216_0119 đang ở bước nào và tiến độ ra sao?": "Tiến độ 30 bước",
+      "レポートPCB_5M1E_20251216_0119の30ステップ進捗": "Tiến độ 30 bước",
+      "Có những báo cáo nào đang dừng ở bước 16?": "Báo cáo bước 16",
+      "ステップ16で待機中のレポート一覧": "Báo cáo bước 16",
+      "Có bao nhiêu báo cáo theo từng hạng?": "Thống kê theo hạng",
+      "ランク別のレポート件数一覧": "Thống kê theo hạng",
+    },
     research: {
       "Lập báo cáo nghiên cứu tổng hợp từ các tài liệu": "Báo cáo tổng hợp",
       "So sánh các quan điểm và chỉ ra điểm mâu thuẫn": "So sánh tài liệu",
@@ -85,6 +105,26 @@ const LABELS = {
     },
     wms: {},
     cctvai: {},
+    msm: {
+      "Báo cáo điều hành hiệu chuẩn thiết bị": "エグゼクティブ",
+      "機器校正エグゼクティブレポート": "エグゼクティブ",
+      "Danh mục việc khẩn cấp cần xử lý ngay": "緊急タスク",
+      "至急対応が必要な校正タスク一覧": "緊急タスク",
+      "Dự báo tải hiệu chuẩn 12 tháng tới": "12ヶ月予測",
+      "今後12ヶ月の校正負荷予測": "12ヶ月予測",
+      "Chuẩn bị form thêm thiết bị mới": "新規登録",
+      "新規設備登録フォームを開いてください": "新規登録",
+    },
+    fivem1e: {
+      "Tìm báo cáo có mã quản lý HB-C04-2512-01": "管理コード検索",
+      "管理コードHB-C04-2512-01のレポートを検索": "管理コード検索",
+      "Báo cáo PCB_5M1E_20251216_0119 đang ở bước nào và tiến độ ra sao?": "30ステップ進捗",
+      "レポートPCB_5M1E_20251216_0119の30ステップ進捗": "30ステップ進捗",
+      "Có những báo cáo nào đang dừng ở bước 16?": "ステップ16待機",
+      "ステップ16で待機中のレポート一覧": "ステップ16待機",
+      "Có bao nhiêu báo cáo theo từng hạng?": "ランク別件数",
+      "ランク別のレポート件数一覧": "ランク別件数",
+    },
     research: {
       "Lập báo cáo nghiên cứu tổng hợp từ các tài liệu": "総合レポート",
       "So sánh các quan điểm và chỉ ra điểm mâu thuẫn": "資料を比較",
@@ -92,6 +132,78 @@ const LABELS = {
     },
   },
 };
+
+// Icon keys are resolved from a stable registry ID or the Vietnamese label, so
+// the same task keeps the same pictogram in both languages. The key names are
+// mapped to real icon components in TaskLauncher.jsx.
+const ICON_KEYS = {
+  "wms-executive-overview": "report",
+  "wms-item-count": "count",
+  "wms-snapshot-explainer": "refresh",
+  "cctvai-hardware-status": "server",
+  "cctvai-overview": "overview",
+  "cctvai-severity": "alert",
+  "cctvai-cameras": "camera",
+  "cctvai-report": "report",
+  "cctvai-avg-confidence": "gauge",
+  "Phòng ban": "org",
+  "Làm thêm giờ": "clock",
+  "Sản phẩm": "product",
+  "Lot nhiều lỗi": "alert",
+  "Loại lỗi": "pie",
+  "Top 10 mã hàng lỗi": "ranking",
+  "Báo cáo tổng hợp": "report",
+  "So sánh tài liệu": "compare",
+  "Câu hỏi tiếp theo": "idea",
+  "Hạng mục phiếu": "checklist",
+  "Nhiệt độ I120-01": "temperature",
+  "Áp lực B302-01": "gauge",
+  "Hạn hiệu chuẩn": "clock",
+  "Thiết bị ANNEALING": "overview",
+  "Thêm thiết bị": "checklist",
+  "新規登録": "checklist",
+  "Báo cáo điều hành": "report",
+  "エグゼクティブ": "report",
+  "Việc khẩn cấp": "alert",
+  "緊急タスク": "alert",
+  "Dự báo 12 tháng": "clock",
+  "12ヶ月予測": "clock",
+  "Tra mã quản lý": "search",
+  "管理コード検索": "search",
+  "Tiến độ 30 bước": "checklist",
+  "30ステップ進捗": "checklist",
+  "Báo cáo bước 16": "clock",
+  "ステップ16待機": "clock",
+  "Thống kê theo hạng": "ranking",
+  "ランク別件数": "ranking",
+
+};
+
+// QA has more Japanese starters than curated Vietnamese labels; pick an icon
+// from the measured quantity in the (Vietnamese) request question.
+const QA_ICON_RULES = [
+  [/nhiệt độ/i, "temperature"],
+  [/áp lực/i, "gauge"],
+  [/trọng lượng/i, "scale"],
+  [/tỷ lệ/i, "percent"],
+  [/phiên bản/i, "version"],
+  [/hạng mục/i, "checklist"],
+  [/bản ghi/i, "records"],
+];
+
+function resolveIconKey(mode, entry, question) {
+  const id = typeof entry === "object" && entry?.id ? String(entry.id) : "";
+  if (id && ICON_KEYS[id]) return ICON_KEYS[id];
+  const viLabel = LABELS.vi[mode]?.[question];
+  if (viLabel && ICON_KEYS[viLabel]) return ICON_KEYS[viLabel];
+  const jaLabel = LABELS.ja?.[mode]?.[question];
+  if (jaLabel && ICON_KEYS[jaLabel]) return ICON_KEYS[jaLabel];
+  if (mode === "qa") {
+    const rule = QA_ICON_RULES.find(([pattern]) => pattern.test(question));
+    if (rule) return rule[1];
+  }
+  return "";
+}
 
 export function prepareTaskRun(task, editedQuestion) {
   const edited = String(editedQuestion || "").trim();
@@ -143,6 +255,7 @@ export function buildTaskGroups(mode, entries = [], language = "vi") {
       sourceQuestion: question,
       label: label || question,
       mapped: Boolean(label),
+      iconKey: resolveIconKey(mode, entry, question),
     };
     (label ? primary : other).push(task);
   }
