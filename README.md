@@ -10,7 +10,7 @@ với `docker-compose.dev.yml` và cổng `8002/4001/6334`. Không dùng hướn
 
 **Không commit/push hoặc chạy import/reindex trong khi chỉ kiểm tra code.**
 
-**Model (2026-11-29):** mọi alias LLM dùng một model duy nhất `qwen3.8-flash-next` từ API vLLM trên LAN
+**Model (2026-11-29):** mọi alias LLM dùng một model duy nhất `nemotron-3.5-super-vl` từ API vLLM trên LAN
 (`reasoning_effort: none`, hai API key cân bằng tải); Azure `gpt-5.4-mini` chỉ là fallback khi lỗi. Chỉ LLM đi
 qua máy khác; backend, RAG, dữ liệu và embedding vẫn chạy trên máy này. Hardware telemetry được tóm tắt tất
 định trong Meibook, không gửi tới model.
@@ -22,7 +22,7 @@ qua máy khác; backend, RAG, dữ liệu và embedding vẫn chạy trên máy 
 - LiteLLM: host Production hiện `4002`, Dev `4001`; cả hai app gọi cổng nội bộ Docker `4000`.
 - Qdrant: host Production `6333`, Dev `6334`; mỗi stack giữ vector data riêng.
 - Routing: `auto-model`, `local-qwen-chat`, `local-qwen-coder` và `coding-model` dùng chung một
-  model vLLM trên LAN `qwen3.8-flash-next` (địa chỉ và key đặt trong `.env.docker`). Alias
+  model vLLM trên LAN `nemotron-3.5-super-vl` (địa chỉ và key đặt trong `.env.docker`). Alias
   nghiệp vụ được giữ để tương thích.
 - Tóm tắt phần cứng CCTVAI được render tất định trên Meibook; telemetry không được
   gửi tới model. Chỉ lượt hardware/answer đã được đánh dấu mới lọc khỏi conversation
@@ -141,8 +141,8 @@ FastAPI Dev :8002 / Production :8001
         v
 LiteLLM Dev :4001 / Production :4002 (host; container nội bộ :4000)
         |
-        |-- auto-model / local-qwen-chat -> LAN vLLM qwen3.8-flash-next, Azure fallback
-        |-- local-qwen-coder / coding-model -> LAN vLLM qwen3.8-flash-next, Azure coder fallback
+        |-- auto-model / local-qwen-chat -> LAN vLLM nemotron-3.5-super-vl, Azure fallback
+        |-- local-qwen-coder / coding-model -> LAN vLLM nemotron-3.5-super-vl, Azure coder fallback
         |-- image requests -> same local model; Azure only on failure
         |-- CCTVAI hardware -> deterministic renderer; no model call
         |-- no selectable/manual cloud route; Azure is failure fallback only
@@ -162,7 +162,7 @@ Hướng dẫn tích hợp và vận hành QA nằm trong [Markdowns/QA_AGENT.md
 | Qdrant | Dev `6334`, Production `6333` | Docker service `qdrant` | Vector database |
 | BGE-M3 / Docling | GPU host nếu bật cấu hình | App containers | Embedding/OCR cục bộ; không dùng Ollama |
 
-Mọi alias dùng một model vLLM trên LAN `qwen3.8-flash-next` (`REMOTE_LLM_API_BASE`, `REMOTE_LLM_MODEL`, hai key `REMOTE_LLM_API_KEY[_2]` trong `.env.docker`); Azure chỉ là fallback khi lỗi.
+Mọi alias dùng một model vLLM trên LAN `nemotron-3.5-super-vl` (`REMOTE_LLM_API_BASE`, `REMOTE_LLM_MODEL`, hai key `REMOTE_LLM_API_KEY[_2]` trong `.env.docker`); Azure chỉ là fallback khi lỗi.
 
 `LOCAL_CHAT_NUM_CTX` and `LOCAL_AUX_NUM_CTX` are unused and should not be set as
 current configuration.
@@ -272,7 +272,7 @@ Query -> auth employee_id -> cache/prepared answer
       -> employee SQLite nếu là câu hỏi nhân sự có cấu trúc
       -> RAG Qdrant mkac_knowledge
       -> web fallback nếu không có chunk nội bộ phù hợp
-      -> LiteLLM (LAN vLLM qwen3.8-flash-next; Azure fallback)
+      -> LiteLLM (LAN vLLM nemotron-3.5-super-vl; Azure fallback)
       -> dịch JP nếu UI đang ở tiếng Nhật
       -> SSE trả sources/meta/token/done
 ```
@@ -404,7 +404,7 @@ Model mặc định cho lớp dịch:
 TRANSLATION_MODEL=local-qwen-chat
 ```
 
-Chat và dịch dùng alias `local-qwen-chat`, trỏ tới cùng model vLLM `qwen3.8-flash-next`; Azure là
+Chat và dịch dùng alias `local-qwen-chat`, trỏ tới cùng model vLLM `nemotron-3.5-super-vl`; Azure là
 fallback tuần tự khi model chính lỗi.
 
 Một số câu cố định/error phổ biến dùng static translation, không gọi model.
@@ -461,7 +461,7 @@ Preview chỉ trả file nằm trong thư mục cho phép, tránh path traversal
 
 ## Model routing
 
-Các alias nghiệp vụ được giữ ổn định và cùng trỏ tới **một model vLLM trên LAN** `qwen3.8-flash-next`
+Các alias nghiệp vụ được giữ ổn định và cùng trỏ tới **một model vLLM trên LAN** `nemotron-3.5-super-vl`
 (`reasoning_effort: none`, hai key cân bằng tải, tối đa 4 request đồng thời mỗi key):
 
 | Alias | Vai trò |
