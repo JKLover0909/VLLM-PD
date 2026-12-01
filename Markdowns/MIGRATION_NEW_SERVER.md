@@ -369,11 +369,29 @@ Dùng để đối chiếu; đo lại trên server mới, đừng coi là bất 
   (`REMOTE_LLM_MODEL` trong `.env.docker`). Tên model **không** nằm trong YAML.
 - **Dev (máy cũ):** đã chạy model mới, đã kiểm chứng: 2 alias gọi trực tiếp (không fallback) trả lời
   đúng, 0 reasoning token, MKAC tiếng Việt và tiếng Nhật có trích dẫn, MES trả lời.
-- **Production (máy cũ):** **chưa chuyển**. Container LiteLLM vẫn chạy cấu hình cũ (Ollama
-  `qwen3.5:9b` qua `ollama-proxy`). Lần kiểm tra cuối cho thấy `.env.docker` của Production chưa
-  có đủ 4 biến `REMOTE_LLM_*`. Frontend và code app đã deploy trên Production (commit `c593033`).
-  → Khi dựng server mới, **không** sao chép máy cũ theo hướng "Production đang chạy Ollama": hãy đặt
-  đủ 4 biến `REMOTE_LLM_*` ngay từ đầu (Pha 5).
+- **Production (máy cũ):** **đã chuyển sang `nemotron-3.5-super-vl` ngày 2026-12-01.** Đã kiểm chứng
+  sau khi recreate riêng container `meibook-litellm`: liveness cổng 4002 = 200; container có đủ 4 biến
+  `REMOTE_LLM_*`; 4 alias (`auto-model`, `local-qwen-chat`, `local-qwen-coder`, `coding-model`) gọi
+  trực tiếp với `fallbacks: []` đều 200, 0 reasoning token (≈0,2 đến 0,8 giây); qua app: MKAC tiếng
+  Việt và tiếng Nhật có câu trả lời, MES trả lời, `/health` healthy. Frontend và code app đã deploy
+  trước đó (commit `c593033`). Ollama và `ollama-proxy` vẫn chạy nhưng không còn là route chính.
+  → Khi dựng server mới, đặt đủ 4 biến `REMOTE_LLM_*` ngay từ đầu (Pha 5).
+- **Bẫy khi recreate LiteLLM Production:** `docker compose ... up -d` mà **không** có
+  `LITELLM_PROXY_PORT=4002` sẽ bind host port `4000`; trên máy cũ cổng `4000` đang bị một tiến trình khác
+  chiếm (`0.0.0.0:4000`) nên container **không khởi động** (lỗi "address already in use"). Máy cũ chạy
+  với `LITELLM_PROXY_PORT=4002`. Trên server mới hãy ghi cổng này vào `.env.docker` để mọi lệnh
+  `compose up` đều đúng, và kiểm tra `ss -ltnp` trước khi chọn cổng.
+
+**Hai vấn đề chất lượng đã quan sát với model này (chưa sửa, đã ghi nhận)**
+- **Production, MKAC tiếng Nhật:** câu trả lời mở đầu bằng một câu "lộ suy luận":
+  「ユーザーは日本語で質問しているため、日本語で回答します。」 (4/4 lần thử). Dev thì không lặp lại
+  câu này nhưng 4/4 lần thử đều trả lời bằng **tiếng Trung phồn thể** ("以下是 MKAC … 關於加班") dù câu
+  hỏi tiếng Nhật. Cả hai dùng cùng model, cùng `reasoning_effort: none`, **cùng mã nguồn** (`src/`,
+  `frontend/`, `litellm_config.yaml` giống hệt giữa `dev` và `main`, đã kiểm tra bằng `git diff`) và cùng
+  các biến môi trường không bí mật liên quan (`TRANSLATION_MODEL`, `MKAC_*_MAX_TOKENS`). Nên khác biệt
+  không đến từ code hay các biến đó; có thể do dữ liệu/collection khác nhau giữa hai stack hoặc do tính
+  ngẫu nhiên của model. Chưa rõ nguyên nhân: đo lại ở Pha 8 bằng bộ câu hỏi tiếng Nhật, nhiều lần thử.
+- **Agent MSM/5M1E/Abnormal** vẫn không kiểm chứng được vì máy agent không với tới.
 
 **Cách tắt thinking (đã thử trên model này)**
 - `reasoning_effort: "none"` và `chat_template_kwargs.enable_thinking=false` đều tắt được thinking
