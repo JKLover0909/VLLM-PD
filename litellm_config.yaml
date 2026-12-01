@@ -1,5 +1,5 @@
 model_list:
-  # Dev test: shared LAN vLLM primary (qwen3.8-flash-next) with two API keys
+  # Dev test: shared LAN vLLM primary (nemotron-3.5-super-vl) with two API keys
   # load-balanced via simple-shuffle; Azure is only a failure fallback.
   # Thinking is disabled via OpenAI-style `reasoning_effort: none` on primary only.
   - model_name: auto-model

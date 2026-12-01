@@ -31,7 +31,7 @@
 |---|---|
 | Hệ thống | Meibook: chatbot nội bộ song ngữ Việt–Nhật (FastAPI + React, Qdrant, LiteLLM, SQLite) |
 | Máy cũ | Ubuntu, 1 GPU RTX 5070 Ti 16 GB, 20 core, 30 GB RAM, chạy cả Dev lẫn Production |
-| Server mới | Ubuntu; **chính là máy đang chạy API model vLLM `qwen3.8-flash-next`** (LAN, cổng 8080, đường dẫn `/v1`) |
+| Server mới | Ubuntu; **chính là máy đang chạy API model vLLM `nemotron-3.5-super-vl`** (LAN, cổng 8080, đường dẫn `/v1`) |
 | Mục tiêu | Chạy toàn bộ Production stack trên server mới; LLM là dịch vụ **cùng máy** thay vì qua LAN |
 | Chỉ máy khác | Các agent MSM/5M1E/Abnormal (máy agent riêng), MES live API, CCTVAI, QA agent: **vẫn ở ngoài**, server mới chỉ cần kết nối tới |
 
