@@ -107,6 +107,7 @@ services:
       - ./data/gmail_credentials.json:/app/src/agent/node_modules/mcp-server-google-calendar/credentials.json:ro
       - ./data/calendar_token.json:/app/src/agent/node_modules/mcp-server-google-calendar/token.json:ro
       - ./scripts:/app/scripts:ro
+      - ./tools:/app/tools:ro
       - ./frontend/dist:/app/frontend/dist:ro
       - hf_cache:/root/.cache/huggingface
       - torch_cache:/root/.cache/torch
