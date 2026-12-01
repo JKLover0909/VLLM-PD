@@ -116,7 +116,9 @@ services:
     restart: unless-stopped
 
   qdrant:
-    image: qdrant/qdrant:latest
+    # Same pin as Production: Dev is seeded from Production snapshots, which
+    # are only guaranteed to restore across one Qdrant minor version.
+    image: qdrant/qdrant:v1.18.2
     container_name: meibook-qdrant-dev
     ports:
       - "127.0.0.1:6334:6333"
