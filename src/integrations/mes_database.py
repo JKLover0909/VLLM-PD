@@ -65,6 +65,10 @@ def normalize_mes_text(value: str) -> str:
         jp_tokens.append("tong total sum")
     if re.search(r"(いくつ|何ロット|何種類|何人|何個)", original):
         jp_tokens.append("bao nhieu")
+    if re.search(r"(全ロット|全て|すべて|全部|全体)", original):
+        jp_tokens.append("tat ca all")
+    if re.search(r"(数え|カウント)", original):
+        jp_tokens.append("dem count")
     if re.search(r"(最も|一番|最大|多い|最高)", original):
         jp_tokens.append("nhieu nhat cao nhat top most highest")
     if re.search(r"(少ない|最小|最低)", original):
@@ -260,6 +264,9 @@ class MesDatabase:
         # Câu đếm tổng chỉ áp dụng khi hỏi toàn hệ thống, không kèm mã cụ thể.
         # Nếu có lot_id/product_id/error_id, để các nhánh chi tiết bên dưới xử lý.
         if not lot_id and not product_id and not error_id:
+            # Phạm vi "tất cả Lot" rõ ràng phải chạy trước nhánh hỏi lại phạm vi.
+            if self._is_count_all_lots_question(normalized):
+                return self._count_all_lots()
             if self._is_ambiguous_lot_count_question(normalized):
                 return self._ambiguous_lot_count()
             if self._is_count_error_records_question(normalized):
@@ -522,6 +529,27 @@ class MesDatabase:
         )
         return self._result(
             "count_lots_with_errors",
+            [{"lot_count": count}],
+            answer,
+            (str(count),),
+        )
+
+    def _count_all_lots(self) -> MesDatabaseResult:
+        # Cùng bộ lọc test với _list_lots và /health, để mọi nơi báo cùng một con số.
+        rows = self._fetch_all(
+            f"""
+            SELECT COUNT(*) AS lot_count
+            FROM lots
+            WHERE {self._exclude_test_filter()}
+            """
+        )
+        count = int(rows[0]["lot_count"]) if rows else 0
+        answer = (
+            f"Theo MES snapshot, có tổng cộng {self._number(count)} Lot "
+            f"(đã loại dữ liệu test)."
+        )
+        return self._result(
+            "count_all_lots",
             [{"lot_count": count}],
             answer,
             (str(count),),
@@ -1747,13 +1775,55 @@ class MesDatabase:
         )
 
     @staticmethod
+    def _asks_lot_count(normalized: str) -> bool:
+        # "đếm"/"count" chỉ được nhận cho nhóm câu đếm Lot; _asks_count dùng
+        # chung cho nhiều intent khác nên giữ nguyên.
+        return MesDatabase._asks_count(normalized) or bool(
+            re.search(r"\b(dem|count)\b", normalized)
+        )
+
+    @staticmethod
+    def _has_all_lots_scope(normalized: str) -> bool:
+        return bool(
+            re.search(
+                r"\b(tat ca|toan bo|tong cong|tong so|all|total|entire)\b",
+                normalized,
+            )
+        )
+
+    @staticmethod
+    def _doubts_lot_count_scope(normalized: str) -> bool:
+        """The user states the scope is unclear or offers alternatives ("A hay B")."""
+        if any(
+            marker in normalized
+            for marker in ("khong noi ro", "chua ro", "mo ho", "not specify", "unclear")
+        ):
+            return True
+        return bool(re.search(r"\b(hay|hoac|or)\b", normalized)) and (
+            MesDatabase._has_all_lots_scope(normalized)
+        )
+
+    @staticmethod
+    def _is_count_all_lots_question(normalized: str) -> bool:
+        has_lot = bool(re.search(r"\b(lot|lots|lo)\b", normalized))
+        if not has_lot or not MesDatabase._asks_lot_count(normalized):
+            return False
+        if re.search(r"\b(trung binh|average)\b", normalized):
+            return False
+        if MesDatabase._has_error_marker(normalized):
+            return False
+        if MesDatabase._doubts_lot_count_scope(normalized):
+            return False
+        return MesDatabase._has_all_lots_scope(normalized)
+
+    @staticmethod
     def _is_count_lots_with_errors_question(normalized: str) -> bool:
         has_lot = bool(re.search(r"\b(lot|lots|lo)\b", normalized))
         is_average = bool(re.search(r"\b(trung binh|average)\b", normalized))
         if is_average:
             return False
         return (
-            MesDatabase._asks_count(normalized)
+            MesDatabase._asks_lot_count(normalized)
             and has_lot
             and MesDatabase._has_error_marker(normalized)
         )
@@ -1770,20 +1840,12 @@ class MesDatabase:
         }:
             return True
         has_lot = bool(re.search(r"\b(lot|lots|lo)\b", normalized))
-        if has_lot and MesDatabase._asks_count(normalized) and any(
-            marker in normalized
-            for marker in (
-                "khong noi ro",
-                "chua ro",
-                "mo ho",
-                "not specify",
-                "unclear",
-            )
-        ):
+        asks_count = MesDatabase._asks_lot_count(normalized)
+        if has_lot and asks_count and MesDatabase._doubts_lot_count_scope(normalized):
             return True
         return (
             has_lot
-            and MesDatabase._asks_count(normalized)
+            and asks_count
             and not MesDatabase._has_error_marker(normalized)
         )
 

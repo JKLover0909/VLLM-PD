@@ -228,6 +228,58 @@ def test_list_lots_returns_recent_lots_without_sql_agent(mes_database):
     assert "Testlot" not in result.fallback_answer
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Đếm tất cả Lot trong MES snapshot.",
+        "Có tổng cộng bao nhiêu lot trong dữ liệu MES?",
+        "Tổng số lô hiện có là bao nhiêu?",
+        "Toàn bộ MES có mấy lot?",
+        "How many lots are there in total?",
+        "Count all lots in the MES snapshot.",
+        "全ロット数はいくつですか？",
+        "すべてのロットを数えてください。",
+    ],
+)
+def test_count_all_lots_is_deterministic_and_excludes_test_lots(mes_database, question):
+    result = mes_database.query_question(question)
+
+    assert result is not None
+    assert result.intent == "count_all_lots"
+    # Fixture: 4 lots, 2 of them test lots (Testlot, m_test_lot).
+    assert result.rows == [{"lot_count": 2}]
+    assert "2 Lot" in result.fallback_answer
+    assert result.required_terms == ("2",)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Có bao nhiêu lot?",
+        "Đếm lot",
+        'Có bao nhiêu lot? (không nói rõ "có lỗi" hay tất cả)',
+        "Đếm lot có lỗi hay tất cả lot?",
+        "ロットはいくつありますか？",
+    ],
+)
+def test_lot_count_without_explicit_scope_stays_ambiguous(mes_database, question):
+    result = mes_database.query_question(question)
+
+    assert result is not None
+    assert result.intent == "ambiguous_lot_count"
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Đếm tất cả lot có lỗi.", "Tổng số lot bị lỗi là bao nhiêu?"],
+)
+def test_explicit_error_scope_still_counts_lots_with_errors(mes_database, question):
+    result = mes_database.query_question(question)
+
+    assert result is not None
+    assert result.intent == "count_lots_with_errors"
+
+
 def test_ambiguous_lot_count_asks_for_scope_instead_of_guessing(mes_database):
     result = mes_database.query_question("Có bao nhiêu lot?")
 
