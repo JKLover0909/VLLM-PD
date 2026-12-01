@@ -360,6 +360,50 @@ Dùng danh tính khách `000000` và câu hỏi tổng hợp, **không** dùng d
 | Hook của repo chặn/hỏi liên tục | đường dẫn cứng `/home/jkl/...`, conda env `meibook-dev` | xin người dùng; đừng sửa hook |
 | Test `tests/test_msm_agent.py`... lỗi | thiếu `pytest-asyncio` + test phụ thuộc thứ tự (đã biết, có từ trước) | không liên quan triển khai |
 
+## 7b. Trạng thái triển khai tại máy cũ (chụp ngày 2026-12-01, đo thật)
+
+Dùng để đối chiếu; đo lại trên server mới, đừng coi là bất biến.
+
+**Model LLM**
+- Git (`main` và `dev`) đã trỏ mọi alias tới model `nemotron-3.5-super-vl` trên API vLLM LAN
+  (`REMOTE_LLM_MODEL` trong `.env.docker`). Tên model **không** nằm trong YAML.
+- **Dev (máy cũ):** đã chạy model mới, đã kiểm chứng: 2 alias gọi trực tiếp (không fallback) trả lời
+  đúng, 0 reasoning token, MKAC tiếng Việt và tiếng Nhật có trích dẫn, MES trả lời.
+- **Production (máy cũ):** **chưa chuyển**. Container LiteLLM vẫn chạy cấu hình cũ (Ollama
+  `qwen3.5:9b` qua `ollama-proxy`). Lần kiểm tra cuối cho thấy `.env.docker` của Production chưa
+  có đủ 4 biến `REMOTE_LLM_*`. Frontend và code app đã deploy trên Production (commit `c593033`).
+  → Khi dựng server mới, **không** sao chép máy cũ theo hướng "Production đang chạy Ollama": hãy đặt
+  đủ 4 biến `REMOTE_LLM_*` ngay từ đầu (Pha 5).
+
+**Cách tắt thinking (đã thử trên model này)**
+- `reasoning_effort: "none"` và `chat_template_kwargs.enable_thinking=false` đều tắt được thinking
+  (≈0,2 giây/câu ngắn, 0 reasoning token). `reasoning_effort: "low"` **không** tắt.
+- Mặc định model có thinking (≥100 token suy luận cho câu đơn giản). Cấu hình hiện tại dùng
+  `reasoning_effort: none` kèm `allowed_openai_params: ["reasoning_effort"]`: giữ nguyên.
+
+**Giới hạn đồng thời của API model (đo từ máy cũ)**
+- 8 request song song: đều 200 (≈1,8 giây). 24 request song song: **15 bị HTTP 429**, 9 thành công.
+  Giới hạn thật nằm giữa 9 và 23, chưa xác định chính xác.
+- Cấu hình hiện tại `max_parallel_requests: 4` mỗi key (2 key) và `global_max_parallel_requests: 8`
+  nằm dưới mức này. **Đừng nâng** các số này khi chưa đo lại.
+- Khi vLLM chạy cùng máy, giới hạn có thể khác (không còn qua mạng, nhưng vLLM vẫn có hàng đợi riêng).
+  Đo lại ở Pha 8 bằng vài chục request song song với prompt giả, không dùng dữ liệu thật.
+
+**Các năng lực đã xác minh trên model**
+- Tiếng Việt và tiếng Nhật đúng; dịch Việt↔Nhật; xuất JSON cho SQL planner; tuân thủ luật
+  "Không tìm thấy thông tin"; streaming; nhận ảnh; tìm đúng thông tin trong prompt ≈14,5 nghìn token.
+- `litellm_config.yaml` đang đặt `max_input_tokens: 8192`: chưa tận dụng ngữ cảnh dài của model.
+
+**Agent MSM/5M1E/Abnormal**
+- Các route đã có trong code (đã deploy). Production trả 503 vì chưa cấu hình `*_AGENT_*`.
+  Máy agent `.171` không với tới được từ máy cũ (ping và cổng 8700/8703 đều không phản hồi).
+
+**Bảo mật còn tồn đọng**
+- Hai API key của model đã xuất hiện trong lịch sử chat: nên xin cấp lại trước khi đưa vào server mới.
+- Tài khoản agent dùng mật khẩu rất yếu; đổi ở phía agent.
+- Repo là **public** và đã chứa file `database/schema/MES_HOABINH_MSM_MSA_SCHEMA.sql` có mật khẩu Oracle
+  viết cứng và hash MD5 tài khoản `admin` (người dùng đã chọn push nguyên văn). Coi hai thứ đó là đã lộ.
+
 ## 8. Những điều tài liệu này chưa xác minh
 
 - Cấu hình thật của server mới (OS, GPU, VRAM trống, đĩa, mạng, firewall) và cách vLLM đang chạy.
