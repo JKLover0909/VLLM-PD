@@ -78,7 +78,9 @@ services:
     restart: unless-stopped
 
   qdrant:
-    image: qdrant/qdrant:latest
+    # Pinned: snapshots/storage are only guaranteed across one minor version.
+    # Upgrade one minor at a time (snapshot first), never via an implicit :latest pull.
+    image: qdrant/qdrant:v1.18.2
     container_name: meibook-qdrant
     ports:
       - "127.0.0.1:${QDRANT_PORT:-6333}:6333"
