@@ -1,7 +1,9 @@
 export function resolveAgentPresence({ busy = false, pendingId, message, question = "", error, needsSelection = false } = {}) {
   if (error) return { state: "error", detail: "" };
   if (busy) {
-    const active = message?.id === pendingId ? message : null;
+    const active = pendingId
+      ? (message?.id === pendingId ? message : null)
+      : (message?.role !== "user" ? message : null);
     const step = active?.agentTimeline?.steps?.find((item) => item.status === "running");
     return {
       state: active?.content ? "answering" : "working",

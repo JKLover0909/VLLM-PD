@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { countCodePoints, QA_MAX_CODE_POINTS } from "../qa-mode";
+import { typingEnergyLevel } from "../live-telemetry.js";
 
 const PROMPT_HISTORY_KEY = "meibook_prompt_history";
 
@@ -162,7 +163,12 @@ export function ChatInput({
 
   return (
     <>
-      <form className="composer" onSubmit={onSubmit}>
+      <form
+        className="composer"
+        data-composing={questionLength > 0 ? "true" : "false"}
+        style={{ "--typing-energy": typingEnergyLevel(question) }}
+        onSubmit={onSubmit}
+      >
         {mode === "research" && researchScope === "upload" && (
           <button
             className="composer-attach icon-button"

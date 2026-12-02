@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-10-31",
+  "updated": "2026-12-02",
   "description": "Feature inventory for session handoff. Update status/verified only for checks that actually ran. No secrets, employee IDs/names, or real HR/MES values.",
   "status_values": [
     "implemented",
@@ -564,6 +564,41 @@
       },
       "notes": "Found 2026-10-31: most fixture names in test_query_routing.py match real employees. Violates AGENTS.md 9 (no real data in tests). Fix in its own session.",
       "git_state": "none"
+    },
+    {
+      "id": "frontend.living_ui",
+      "title": "Procedural 3D WebGL2/CSS Neural Core intro & dock, real-event SSE stage trail, and live workspace telemetry",
+      "status": "implemented",
+      "enabled": {
+        "dev": true,
+        "prod": false
+      },
+      "flags": [],
+      "entry_points": [
+        "frontend/src/neural-core.js",
+        "frontend/src/live-telemetry.js",
+        "frontend/src/intro.js",
+        "frontend/src/intro.css",
+        "frontend/src/agent-presence.js",
+        "frontend/src/components/NeuralCore.jsx",
+        "frontend/src/components/IntroSplash.jsx",
+        "frontend/src/components/AgentPresence.jsx",
+        "frontend/src/components/MessageList.jsx",
+        "frontend/src/components/ChatInput.jsx",
+        "frontend/src/main.jsx"
+      ],
+      "tests": [
+        "frontend/test/neural-core.test.js",
+        "frontend/test/live-telemetry.test.js",
+        "frontend/test/intro.test.js",
+        "frontend/test/agent-presence.test.js"
+      ],
+      "verified": {
+        "date": "2026-12-02",
+        "level": "unit"
+      },
+      "notes": "Zero new npm dependencies; verified with 195/195 Node unit tests and multi-round headless Chromium Playwright layout/lifecycle checks on built dist. Uncommitted in Dev worktree.",
+      "git_state": "untracked"
     }
   ]
 }

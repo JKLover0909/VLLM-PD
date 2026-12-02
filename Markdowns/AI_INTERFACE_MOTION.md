@@ -78,8 +78,33 @@ Bối cảnh codebase (đã kiểm tra trong Dev): `frontend/package.json` dùng
 4. **Tránh** Three.js/R3F, Rive và Spline cho hiệu ứng trang trí. Chỉ xem xét khi có nội dung 3D/mascot là tính năng lõi, có designer và đã đo bundle/INP thực tế.
 5. **Kiểm chứng trước khi phát hành:** đo bundle (`npm run build`), INP và hành vi `reduce`/Firefox (thiếu view transition types) ngay trên stack Dev.
 
+## 7. Bổ sung nghiên cứu 2026 & triển khai thực tế trên Meibook (2026-12-02)
+
+### 7.1 Nghiên cứu mới đã đối chiếu
+
+- **[Bằng chứng — Procedural WebGL2 vs. Engine 3D]** Khảo sát kỹ thuật 3D hero năm 2026 chỉ ra chênh lệch kích thước bundle rất lớn cho cùng một cảnh 3D trung tâm: raw WebGL2 shader thuần chỉ tốn ~0,7–3 KB (không dependency), OGL ~14 KB gzip, trong khi Three.js tối thiểu ~131 KB gzip và React Three Fiber + drei ~262–269 KB gzip ([void 3D scenes benchmark](https://void.parthkapoor.me/docs/motion/3d-scenes), [Alan Basilio — Building the Neural Field](https://www.alanbasilio.com/blog/building-the-neural-field-hero), [Originkit Glowing Sphere](https://www.originkit.dev/components/glowing-sphere), [shadcn WebGL Orb](https://www.shadcn.io/background/orb)). Quy tắc cốt lõi để đạt 60fps và không ảnh hưởng LCP:
+  1. Vẽ bằng **một fullscreen triangle duy nhất** (`3` đỉnh, `1` draw call) với mặt cầu giải tích $z = \sqrt{1 - r^2}$, nhiễu dòng chảy fBm 3D uốn miền (domain-warped fBm) và vành con quay hồi chuyển 3D có che khuất độ sâu thật.
+  2. Khởi tạo ngữ cảnh WebGL2 **sau khung hình đầu tiên** (`requestAnimationFrame`), giới hạn `DPR ≤ 1.5`, dùng giảm chấn độc lập tần số quét `1 - Math.exp(-lambda * dt)` (clamp `dt ≤ 0.05s` khi quay lại tab).
+  3. Gọi `cancelAnimationFrame` khi tab ẩn (`visibilitychange`), khi ra khỏi khung nhìn (`IntersectionObserver`), hoặc khi người dùng bật `prefers-reduced-motion` / tắt nút chuyển động; giải phóng ngữ cảnh bằng `WEBGL_lose_context.loseContext()` khi unmount để không rò rỉ giới hạn ~16 WebGL context của trình duyệt.
+- **[Bằng chứng — Micro-waits & Agentic Event Telemetry]** Nghiên cứu HCI *Too Long to Watch, Too Short to Leave: Designing for Agent Micro-Waits* ([Pu et al., arXiv:2610.27170](https://doi.org/10.48550/arxiv.2610.27170)) cùng các mẫu giao diện AG-UI / AgentSurface ([AgentSurface](https://agentsurface.dev/docs/agentic-ui), [Kanopy Labs Agentic UI Patterns](https://kanopylabs.com/blog/agentic-ui-patterns-designing-ai-agent-interfaces)) cho thấy:
+  - Không bao giờ để người dùng nhìn màn hình đứng yên quá 3 giây hoặc chỉ thấy một chữ "thinking" chung chung ("mystery work").
+  - Không dùng LLM đoán thời gian chờ vì sai lệch lớn; thay vào đó dùng **đồng hồ thời gian thực đo được** kết hợp **dấu vết các bước sự kiện thật đã hoàn thành** (completed step trail) để người dùng thấy tiến triển tích lũy của pipeline thay vì chữ trạng thái cũ bị ghi đè biến mất.
+
+### 7.2 Áp dụng vào Meibook (không thêm dependency npm, 100% offline/LAN)
+
+1. **Kịch bản 2 hồi cho 8 giây đầu tiên:**
+   - **Hồi 1 (`0 – 2,6s` + `0,6s` bay bàn giao — `IntroSplash.jsx` + `NeuralCore.jsx`):** Khung CSS tĩnh vẽ ngay ở `0 ms`; sau first paint, lõi cầu thần kinh 3D WebGL2 (`neural-core.js`) cùng hai vành quỹ đạo 3D và hiệu ứng nghiêng parallax theo chuột (`introStageTilt`, giới hạn `±8°`) thức dậy phía sau robot. Mọi phím/click/cuộn đều cho phép bỏ qua tức thì; khi kết thúc, robot bay khớp tọa độ (`handoffTransform`) vào bệ đón.
+   - **Hồi 2 (`2,6 – 8,0s+` — `AgentPresence.jsx`):** Robot đáp xuống bệ quỹ đạo 3D sống (`neural-core-dock`) ngay trên màn hình chào, tiếp tục thở nhẹ, nhìn theo con trỏ, phản ứng khi gõ câu hỏi (`composing`) hoặc di chuột qua thẻ tác vụ 3D.
+2. **Cảm giác "model sống mỗi giây" dựa trên sự kiện thật (`live-telemetry.js`):**
+   - **Header `LivePresencePill` + dải năng lượng `.workspace-header::after`:** phản ánh tức thì trạng thái thật (`Đang kết nối` → `Trực tuyến` có nhịp thở → `Đang lắng nghe` khi gõ → `Đang xử lý` kèm bộ đếm giây thật → `Đang trả lời` khi nhận luồng token). Tự thu gọn trên màn hình hẹp (`≤ 780px`) để không tràn ngang ở điện thoại `320px`.
+   - **Dấu vết các bước SSE thật (`.waiting-steps` trong `MessageList.jsx`):** giữ lại các trạng thái SSE thật đã đi qua với dấu kiểm `✓` phía trên bước đang chạy, tuyệt đối không bịa bước giả khi backend chưa gửi `status`.
+   - **Huy hiệu thời gian xử lý thực đo (`.message-duration`) & nhịp gõ `.composer`:** đo thời gian thực từ lúc gửi đến khi luồng kết thúc (`3.9s` / `3.9秒`), trì hoãn gợi ý tiếp theo cho đến khi stream xong để không giật bố cục giữa chừng.
+3. **Số đo kiểm chứng trên nhánh `dev` (2026-12-02):**
+   - Bundle sản xuất chỉ tăng **~6,3 KB gzip JS** (`151,14 KB` → `157,42 KB`) và **~1,66 KB gzip CSS** (`23,58 KB` → `25,24 KB`), 0 dependency mới.
+   - `195/195` bài test đơn vị Node pass; `897/897` phép kiểm tra Playwright Chromium headless qua 3 vòng liên tiếp (6 cỡ màn hình kể cả `320×568` và `844×390`, 2 giao diện sáng/tối, 2 ngôn ngữ Việt/Nhật, chuyển nhanh qua mọi chế độ, `prefers-reduced-motion` và nút tắt chuyển động) đạt tuyệt đối với 0 lỗi console/page và 0 tràn ngang.
+
 ## Giới hạn của nghiên cứu
 
 - Không lấy được trực tiếp trang W3C Understanding (lỗi 403). Văn bản WCAG được lấy từ mã nguồn chính thức trên GitHub của W3C.
-- Kích thước Three.js, R3F và Spline là số đo của bên thứ ba ([Thứ cấp]). Kích thước core GSAP chưa được xác minh.
-- Chưa kiểm chứng kỹ thuật của từng sản phẩm thương mại (ChatGPT, Claude, Siri…) từ nguồn gốc; ghi chú phiên trước về chúng chủ yếu dựa trên nguồn thứ cấp nên đã được lược bỏ ở đây.
+- Kích thước Three.js, R3F và Spline là số đo công bố của bên thứ ba ([Thứ cấp]); kích thước WebGL2 shader thuần của Meibook được đo trực tiếp bằng `vite build`.
+- Chưa đo INP trên phần cứng máy trạm văn phòng yếu của người dùng cuối; cần đo thực địa trên server mới sau cutover.

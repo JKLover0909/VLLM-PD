@@ -185,6 +185,7 @@ export function Fivem1eMode({
   employeeId,
   language = "vi",
   presence,
+  motion = true,
   onTurnCountChange,
   onPreviewOpenChange, onStreamingChange, onAnsweringChange, onErrorChange,
 }) {
@@ -370,7 +371,7 @@ export function Fivem1eMode({
         {turns.length === 0 ? (
           <div className="empty-conversation">
             <div className="empty-copy">
-              <AgentPresence presence={presence} mode="fivem1e" language={language} />
+              <AgentPresence presence={presence} mode="fivem1e" language={language} motion={motion} />
             </div>
             <TaskLauncher
               mode="fivem1e"

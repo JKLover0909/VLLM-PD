@@ -1,5 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import NeuralCore from "./NeuralCore.jsx";
+import { deriveLiveHeartbeat } from "../live-telemetry.js";
+import { formatElapsed } from "../intro.js";
 
 const labels = {
   vi: {
@@ -18,20 +21,76 @@ const labels = {
   },
 };
 
-// Welcome stage only: an empty dock for the roaming robot + one headline.
-// While a conversation runs, state is shown by the robot itself (thought bubble)
-// and announced through <AgentStatus>; there is no separate status bar.
-export default function AgentPresence({ presence, mode, language }) {
+// Welcome stage (Act 2 of the first 8s and ongoing idle/composing dock):
+// renders a living 3D Neural Core + orbital dock for RoamingRobot + headline.
+export default function AgentPresence({ presence, mode, language, motion = true }) {
   const copy = labels[language] || labels.vi;
+  const safePresence = presence || { state: "ready", detail: "" };
+  const statusHint = safePresence.detail || copy[safePresence.state] || "";
   return (
-    <div className={`agent-presence stage agent-mode-${mode}`} data-state={presence.state}>
-      {/* Empty slot: the single roaming robot (RoamingRobot.jsx) docks here. */}
+    <div className={`agent-presence stage agent-mode-${mode}`} data-state={safePresence.state}>
       <div className="agent-stage-visual" data-robot-anchor="home" aria-hidden="true">
+        <NeuralCore kind="dock" state={safePresence.state} motion={motion} />
         <span className="agent-orbit" />
       </div>
       <div className="agent-presence-copy">
         <h1 className="agent-headline">{copy.headline}</h1>
+        <p className="agent-presence-label">{statusHint}</p>
       </div>
+    </div>
+  );
+}
+
+// Header live heartbeat pill: reflects genuine connection & agent activity
+// every second without causing layout shift or fake progress claims.
+export function LivePresencePill({
+  health = "checking",
+  presence = { state: "ready", detail: "" },
+  language = "vi",
+  motion = true,
+}) {
+  const beat = deriveLiveHeartbeat({
+    health,
+    state: presence?.state || "ready",
+    detail: presence?.detail || "",
+    language,
+  });
+  const isTimedWork = beat.tone === "working" || beat.tone === "answering";
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  useEffect(() => {
+    if (!isTimedWork) {
+      setElapsedMs(0);
+      return undefined;
+    }
+    const start = Date.now();
+    setElapsedMs(0);
+    const id = window.setInterval(() => setElapsedMs(Date.now() - start), 1000);
+    return () => window.clearInterval(id);
+  }, [isTimedWork]);
+
+  const title = beat.detail ? `${beat.label} — ${beat.detail}` : beat.label;
+
+  return (
+    <div
+      className={`live-presence-pill tone-${beat.tone}`}
+      data-active={String(beat.active)}
+      data-motion={String(motion)}
+      title={title}
+      aria-hidden="true"
+    >
+      <span className="live-presence-dot" />
+      <span className="live-presence-label">{beat.label}</span>
+      {beat.active && (
+        <span className="live-presence-bars">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+      {isTimedWork && (
+        <span className="live-presence-timer">{formatElapsed(elapsedMs, language)}</span>
+      )}
     </div>
   );
 }
