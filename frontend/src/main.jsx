@@ -3,10 +3,11 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import { getMessageMarkdownOptions } from "./markdown-tables";
-import AgentPresence, { AgentStatus, MotionToggle } from "./components/AgentPresence.jsx";
+import AgentPresence, { AgentStatus, LivePresencePill, MotionToggle } from "./components/AgentPresence.jsx";
 import RoamingRobot from "./components/RoamingRobot.jsx";
 import IntroSplash from "./components/IntroSplash.jsx";
 import { canAnimate, prefersReducedMotion, runViewTransition } from "./motion.js";
+import { appendStatusStep } from "./live-telemetry.js";
 import { THEME_DEFAULT, THEME_MIGRATION_KEY, resolveStoredTheme } from "./theme-preference.js";
 import TaskLauncher from "./components/TaskLauncher.jsx";
 import MsmMode from "./components/MsmMode.jsx";
@@ -2106,6 +2107,7 @@ function App() {
 
     const userMsgId = createClientId();
     const assistantMsgId = createClientId();
+    const quickStartedAt = Date.now();
 
     setBusy(true);
     setPendingAssistantId(assistantMsgId);
@@ -2117,6 +2119,8 @@ function App() {
         id: assistantMsgId,
         role: "assistant",
         content: "",
+        statusSteps: [],
+        responseTimeMs: null,
         model: selectedModel?.name || "Cache",
         mode: mode,
         answerScope: "quick_answer",
@@ -2146,6 +2150,14 @@ function App() {
 
         if (i >= fullAnswer.length) {
           clearInterval(interval);
+          const elapsed = Math.max(1, Date.now() - quickStartedAt);
+          setModeMessages(mode, (current) =>
+            current.map((item) =>
+              item.id === assistantMsgId
+                ? { ...item, responseTimeMs: elapsed }
+                : item
+            )
+          );
           setPendingAssistantId("");
           setBusy(false);
         }
@@ -2995,6 +3007,8 @@ function App() {
         role: "assistant",
         content: "",
         status: "",
+        statusSteps: [],
+        responseTimeMs: null,
         model: selectedModel?.name || model,
         mode: requestMode,
         answerScope:
@@ -3047,6 +3061,7 @@ function App() {
           research_scope: requestMode === "research" ? researchScope : null,
         };
 
+    const startedAt = Date.now();
     try {
       await streamQuery(
         requestPayload,
@@ -3057,7 +3072,11 @@ function App() {
               (current) =>
                 current.map((item) =>
                   item.id === assistantId
-                    ? { ...item, status: event.message || item.status }
+                    ? {
+                        ...item,
+                        status: event.message || item.status,
+                        statusSteps: appendStatusStep(item.statusSteps, event.message),
+                      }
                     : item,
                 ),
               requestLanguage,
@@ -3247,6 +3266,17 @@ function App() {
           }
         },
         controller.signal,
+      );
+      const elapsed = Math.max(1, Date.now() - startedAt);
+      setModeMessages(
+        requestMode,
+        (current) =>
+          current.map((item) =>
+            item.id === assistantId
+              ? { ...item, responseTimeMs: elapsed }
+              : item,
+          ),
+        requestLanguage,
       );
     } catch (queryError) {
       const wasStopped = queryError.name === "AbortError";
@@ -3448,7 +3478,11 @@ function App() {
   }
 
   return (
-    <div className={`app-shell mode-${mode} ${mode !== "research" ? "mkac-layout" : ""}`}>
+    <div
+      className={`app-shell mode-${mode} ${mode !== "research" ? "mkac-layout" : ""}`}
+      data-agent-state={activeAgentPresence.state}
+      data-motion={agentMotion}
+    >
       <IntroSplash language={language} health={health} />
       <ResearchSidebar
         mode={mode}
@@ -3548,6 +3582,12 @@ function App() {
           </div>
 
           <div className="header-actions">
+            <LivePresencePill
+              health={health}
+              presence={activeAgentPresence}
+              language={language}
+              motion={agentMotion}
+            />
             <div className={`mode-selector-wrap ${mode}`}>
               <ModeIcon className="mode-selector-icon" size={17} aria-hidden="true" />
               <select
@@ -3702,6 +3742,7 @@ function App() {
                 employeeId={employee?.id}
                 language={language}
                 presence={activeAgentPresence}
+                motion={agentMotion}
                 ReportArtifactCard={ReportArtifactCard}
                 onTurnCountChange={setMsmTurnCount}
                 onPreviewOpenChange={setMsmPreviewOpen}
@@ -3732,6 +3773,7 @@ function App() {
                 employeeId={employee?.id}
                 language={language}
                 presence={activeAgentPresence}
+                motion={agentMotion}
                 onTurnCountChange={setFivem1eTurnCount}
                 onPreviewOpenChange={setFivem1ePreviewOpen}
                 onStreamingChange={setFivem1eStreaming}
@@ -3761,6 +3803,7 @@ function App() {
                 employeeId={employee?.id}
                 language={language}
                 presence={activeAgentPresence}
+                motion={agentMotion}
                 onTurnCountChange={setAbnormalTurnCount}
                 onPreviewOpenChange={setAbnormalPreviewOpen}
                 onStreamingChange={setAbnormalStreaming}
@@ -3804,7 +3847,7 @@ function App() {
               ) : messages.length === 0 ? (
                 <div className="empty-conversation">
                   <div className="empty-copy">
-                    <AgentPresence presence={agentPresence} mode={mode} language={language} />
+                    <AgentPresence presence={agentPresence} mode={mode} language={language} motion={agentMotion} />
                     {mode === "research" && (
                       <div className="research-source-choice" role="tablist">
                         <button

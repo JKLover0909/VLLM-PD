@@ -505,6 +505,7 @@ export default function MsmMode({
   employeeId,
   language,
   presence,
+  motion = true,
   ReportArtifactCard,
   onTurnCountChange,
   onPreviewOpenChange,
@@ -819,7 +820,7 @@ export default function MsmMode({
         {turns.length === 0 ? (
           <div className="empty-conversation">
             <div className="empty-copy">
-              <AgentPresence presence={presence} mode="msm" language={language} />
+              <AgentPresence presence={presence} mode="msm" language={language} motion={motion} />
             </div>
             <TaskLauncher
               mode="msm"

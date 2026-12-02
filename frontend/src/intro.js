@@ -77,3 +77,22 @@ export function formatElapsed(ms, language = "vi") {
   if (language === "ja") return minutes ? `${minutes}分${rest}秒` : `${seconds}秒`;
   return minutes ? `${minutes} phút ${rest} giây` : `${seconds} giây`;
 }
+
+const MAX_INTRO_TILT_DEG = 8;
+
+// Interactive 3D parallax for the opening 8-second stage: bounded tilt +
+// normalized pointer coordinates, active only in the full 3D variant.
+export function introStageTilt(viewport, clientX, clientY, variant = "full") {
+  if (variant !== "full") return null;
+  if (!viewport || !(viewport.width > 0) || !(viewport.height > 0)) return null;
+  const clamp = (v) => Math.max(-1, Math.min(1, v));
+  const round = (v) => Math.round(v * 100) / 100 || 0;
+  const px = clamp(((Number(clientX) || 0) / viewport.width) * 2 - 1);
+  const py = clamp(((Number(clientY) || 0) / viewport.height) * 2 - 1);
+  return {
+    rx: round(-py * MAX_INTRO_TILT_DEG),
+    ry: round(px * MAX_INTRO_TILT_DEG),
+    px: round(px),
+    py: round(py),
+  };
+}

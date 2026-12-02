@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import AgentRobot from "./AgentRobot.jsx";
+import NeuralCore from "./NeuralCore.jsx";
 import { prefersReducedMotion } from "../motion.js";
 import {
   handoffTransform,
   introDuration,
+  introStageTilt,
   introVariant,
   shouldPlayIntro,
 } from "../intro.js";
@@ -34,14 +36,14 @@ function liveRobotBox() {
   return box && box.width > 0 && box.height > 0 ? box : null;
 }
 
-// Decorative overlay shown on every page load. It never gates the app:
-// the workspace renders underneath and stays usable; any key, click, tap or
-// wheel dismisses it. `health` is the real /health bootstrap state, so the
-// status line and progress bar only claim "ready" once the server answered.
+// Decorative 3D awakening overlay shown on page open (Act 1 of the first 8s).
+// Never gates the app: the workspace renders underneath and stays usable; any
+// key, click, tap or wheel dismisses it and flies the mascot into its dock.
 export default function IntroSplash({ language = "vi", health = "checking" }) {
   const [variant] = useState(decideIntro);
   const [phase, setPhase] = useState(variant ? "play" : "done");
   const [handoff, setHandoff] = useState(null);
+  const stageRef = useRef(null);
   const robotRef = useRef(null);
   const exitTimer = useRef(0);
   const copy = COPY[language] || COPY.vi;
@@ -61,14 +63,37 @@ export default function IntroSplash({ language = "vi", health = "checking" }) {
     if (phase !== "play") return undefined;
     const timer = window.setTimeout(dismiss, introDuration(variant));
     const onInput = () => dismiss();
+    let tiltFrame = 0;
+    const onPointerMove = (event) => {
+      if (event.pointerType === "touch" || variant !== "full") return;
+      const tilt = introStageTilt(
+        { width: window.innerWidth, height: window.innerHeight },
+        event.clientX,
+        event.clientY,
+        variant,
+      );
+      if (!tilt || !stageRef.current) return;
+      cancelAnimationFrame(tiltFrame);
+      tiltFrame = requestAnimationFrame(() => {
+        const node = stageRef.current;
+        if (!node) return;
+        node.style.setProperty("--intro-rx", `${tilt.rx}deg`);
+        node.style.setProperty("--intro-ry", `${tilt.ry}deg`);
+        node.style.setProperty("--look-x", String(tilt.px));
+        node.style.setProperty("--look-y", String(tilt.py));
+      });
+    };
     window.addEventListener("keydown", onInput);
     window.addEventListener("pointerdown", onInput);
     window.addEventListener("wheel", onInput, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
     return () => {
       window.clearTimeout(timer);
+      cancelAnimationFrame(tiltFrame);
       window.removeEventListener("keydown", onInput);
       window.removeEventListener("pointerdown", onInput);
       window.removeEventListener("wheel", onInput);
+      window.removeEventListener("pointermove", onPointerMove);
     };
   }, [phase, variant]);
 
@@ -77,6 +102,7 @@ export default function IntroSplash({ language = "vi", health = "checking" }) {
   if (phase === "done" || !variant) return null;
 
   const ready = health === "online";
+  const coreState = ready ? "complete" : health === "offline" ? "error" : "working";
   const line = ready ? copy.ready : health === "offline" ? copy.offline : copy.line;
   const robotStyle = handoff
     ? { "--handoff-x": `${handoff.x}px`, "--handoff-y": `${handoff.y}px`, "--handoff-scale": handoff.scale }
@@ -91,18 +117,21 @@ export default function IntroSplash({ language = "vi", health = "checking" }) {
     >
       <div className="intro-aurora" />
       <div className="intro-grid" />
-      <div className="intro-stage">
+      <div className="intro-stage" ref={stageRef}>
         {variant === "full" && (
-          <div className="intro-core">
-            <span className="intro-ring ring-a" />
-            <span className="intro-ring ring-b" />
-            <span className="intro-ring ring-c" />
-            <div className="intro-particles">
-              {PARTICLES.map((index) => (
-                <i key={index} style={{ "--i": index }} />
-              ))}
+          <>
+            <NeuralCore kind="intro" state={coreState} motion />
+            <div className="intro-core">
+              <span className="intro-ring ring-a" />
+              <span className="intro-ring ring-b" />
+              <span className="intro-ring ring-c" />
+              <div className="intro-particles">
+                {PARTICLES.map((index) => (
+                  <i key={index} style={{ "--i": index }} />
+                ))}
+              </div>
             </div>
-          </div>
+          </>
         )}
         <div className="intro-robot" ref={robotRef} style={robotStyle}>
           <AgentRobot state={ready ? "complete" : "working"} motion={variant === "full"} />

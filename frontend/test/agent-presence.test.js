@@ -22,6 +22,8 @@ test("only active backend status and running tool labels describe progress", () 
 
 test("partial output, cancellation, errors and clarification stay distinct", () => {
   assert.equal(resolveAgentPresence({ busy: true, pendingId: "a", message: { id: "a", content: "partial" } }).state, "answering");
+  // Once the first token clears pendingAssistantId ("") while busy remains true, state is still answering.
+  assert.equal(resolveAgentPresence({ busy: true, pendingId: "", message: { id: "a", role: "assistant", content: "partial" } }).state, "answering");
   assert.equal(resolveAgentPresence({ message: { stopped: true, content: "partial" } }).state, "stopped");
   assert.equal(resolveAgentPresence({ error: "failed", busy: true }).state, "error");
   assert.equal(resolveAgentPresence({ message: { qaMetadata: { clarification: true } } }).state, "asking");

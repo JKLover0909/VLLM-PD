@@ -85,12 +85,19 @@ html[data-theme="dark"] .intro-grid {
 }
 
 .intro-stage {
+  --intro-rx: 0deg;
+  --intro-ry: 0deg;
+  --look-x: 0;
+  --look-y: 0;
   position: relative;
   width: min(260px, 62vw);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   perspective: 900px;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--intro-rx)) rotateY(var(--intro-ry));
+  transition: transform .18s ease-out;
 }
 
 /* 3D orbit rings around the robot. */
@@ -287,6 +294,167 @@ html[data-theme="dark"] .intro-splash[data-health="offline"] .intro-line { color
 @media (max-width: 520px) {
   .intro-skip { right: 14px; bottom: 14px; }
 }
+@media (max-height: 500px) {
+  .intro-splash { gap: 12px; }
+  .intro-stage { width: min(196px, 44vh); }
+  .intro-kicker { font-size: clamp(1.3rem, 3.6vw, 1.8rem); }
+}
+
+/* Procedural 3D Neural Core (WebGL2 shader + CSS 3D fallback), shared by
+   IntroSplash (Act 1: 0–2.6s) and AgentPresence dock (Act 2: 2.6–8s+). */
+.neural-core {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.neural-core-intro {
+  inset: -6%;
+  z-index: 0;
+}
+.neural-core-dock {
+  inset: -18%;
+  z-index: -1;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.neural-core-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+}
+.neural-core-fallback {
+  position: relative;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  perspective: 600px;
+  display: grid;
+  place-items: center;
+  transition: opacity .3s ease;
+}
+/* Soften CSS fallback behind active WebGL2 canvas while keeping instant 0ms paint. */
+.neural-core[data-tier="webgl2"] .neural-core-fallback {
+  opacity: .22;
+}
+.neural-sphere {
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .72), rgba(56, 189, 248, .38) 38%, rgba(2, 132, 199, .18) 70%, transparent 100%);
+  box-shadow:
+    inset 0 0 18px rgba(2, 132, 199, .35),
+    0 0 26px rgba(2, 132, 199, .24);
+  animation: neural-breathe 3.8s ease-in-out infinite;
+}
+html[data-theme="dark"] .neural-sphere {
+  background:
+    radial-gradient(circle at 34% 30%, rgba(224, 242, 254, .62), rgba(56, 189, 248, .42) 42%, rgba(3, 105, 161, .24) 72%, transparent 100%);
+  box-shadow:
+    inset 0 0 22px rgba(56, 189, 248, .45),
+    0 0 32px rgba(56, 189, 248, .28);
+}
+.neural-orbit {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(2, 132, 199, .34);
+  box-shadow: 0 0 10px rgba(2, 132, 199, .18);
+}
+html[data-theme="dark"] .neural-orbit {
+  border-color: rgba(56, 189, 248, .4);
+}
+.neural-orbit.orbit-1 {
+  transform: rotateX(66deg) rotateY(18deg);
+  animation: neural-orbit-1 7s linear infinite;
+}
+.neural-orbit.orbit-2 {
+  inset: 9%;
+  border-color: rgba(245, 158, 11, .36);
+  transform: rotateX(-58deg) rotateY(-24deg);
+  animation: neural-orbit-2 9s linear infinite;
+}
+.neural-core[data-state="working"] .neural-orbit.orbit-1,
+.neural-core[data-state="answering"] .neural-orbit.orbit-1 {
+  animation-duration: 2.8s;
+}
+.neural-core[data-state="working"] .neural-orbit.orbit-2,
+.neural-core[data-state="answering"] .neural-orbit.orbit-2 {
+  animation-duration: 3.6s;
+}
+.neural-core[data-paused="true"] *,
+.neural-core[data-tier="static"] * {
+  animation: none !important;
+}
+@keyframes neural-breathe {
+  50% { transform: scale(1.06); }
+}
+@keyframes neural-orbit-1 {
+  from { transform: rotateX(66deg) rotateY(18deg) rotateZ(0deg); }
+  to { transform: rotateX(66deg) rotateY(18deg) rotateZ(360deg); }
+}
+@keyframes neural-orbit-2 {
+  from { transform: rotateX(-58deg) rotateY(-24deg) rotateZ(360deg); }
+  to { transform: rotateX(-58deg) rotateY(-24deg) rotateZ(0deg); }
+}
+@media (forced-colors: active) {
+  .neural-core { display: none; }
+}
+
+/* Completed real SSE stages & live signal bars inside the waiting bubble. */
+.waiting-steps {
+  margin: 0 0 8px 0;
+  padding: 0 0 7px 0;
+  display: grid;
+  gap: 4px;
+  border-bottom: 1px dashed rgba(2, 132, 199, .24);
+  font-size: .78rem;
+  color: var(--agent-muted, #475569);
+}
+html[data-theme="dark"] .waiting-steps {
+  border-bottom-color: rgba(56, 189, 248, .25);
+}
+.waiting-step-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+.waiting-step-row svg {
+  flex: 0 0 auto;
+  color: #0284c7;
+}
+html[data-theme="dark"] .waiting-step-row svg {
+  color: #38bdf8;
+}
+.waiting-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-left: 4px;
+}
+.waiting-signal i {
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: #0284c7;
+  animation: waiting-bar .95s ease-in-out infinite;
+}
+html[data-theme="dark"] .waiting-signal i {
+  background: #38bdf8;
+}
+.waiting-signal i:nth-child(2) { animation-delay: .16s; }
+.waiting-signal i:nth-child(3) { animation-delay: .32s; }
+@keyframes waiting-bar {
+  0%, 100% { height: 4px; opacity: .45; }
+  50% { height: 12px; opacity: 1; }
+}
 
 /* Live wait timer (real elapsed time) inside the waiting bubble. */
 .waiting-head { display: flex; align-items: center; gap: 8px; }
@@ -299,6 +467,12 @@ html[data-theme="dark"] .intro-splash[data-health="offline"] .intro-line { color
   color: var(--aurora-ink, #075985);
   background: rgba(2, 132, 199, .1);
   white-space: nowrap;
+}
+.waiting-signal + .waiting-elapsed {
+  margin-left: 2px;
+}
+.waiting-head > .waiting-signal {
+  margin-left: auto;
 }
 html[data-theme="dark"] .waiting-elapsed { background: rgba(56, 189, 248, .14); }
 .waiting-hint {

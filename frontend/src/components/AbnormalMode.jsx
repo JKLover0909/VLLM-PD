@@ -57,6 +57,7 @@ export function AbnormalMode({
   employeeId,
   language = "vi",
   presence,
+  motion = true,
   onTurnCountChange,
   onPreviewOpenChange, onStreamingChange, onAnsweringChange, onErrorChange,
 }) {
@@ -238,7 +239,7 @@ export function AbnormalMode({
         {turns.length === 0 ? (
           <div className="empty-conversation">
             <div className="empty-copy">
-              <AgentPresence presence={presence} mode="abnormal" language={language} />
+              <AgentPresence presence={presence} mode="abnormal" language={language} motion={motion} />
             </div>
             <TaskLauncher
               mode="abnormal"
