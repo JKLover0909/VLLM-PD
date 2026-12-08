@@ -1,8 +1,12 @@
 # Shared path classifiers for the Meibook Claude Code hooks. Sourced, not run.
 # These are name-based heuristics (a safety net), not an access-control boundary.
 
-MEIBOOK_PROD_ROOT="/home/jkl/Code/VLLM-PD"
-MEIBOOK_DEV_ROOT="/home/jkl/Code/VLLM-PD-dev"
+# Since 2026-12-08 this machine is Dev-only: the single checkout at
+# /home/jkl/Code/VLLM-PD runs the dev branch with docker-compose.dev.yml.
+# Production lives on another server, so no local path is classified as
+# Production any more (the sentinel below never matches a real directory).
+MEIBOOK_PROD_ROOT="/nonexistent/meibook-production-is-remote"
+MEIBOOK_DEV_ROOT="/home/jkl/Code/VLLM-PD"
 
 # Resolve the checkout the hook runs for; empty when it cannot be resolved.
 meibook_repo_root() {

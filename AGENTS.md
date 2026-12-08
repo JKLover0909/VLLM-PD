@@ -6,12 +6,14 @@ Tài liệu này là hướng dẫn chính thức (Onboarding Guide) dành cho b
 
 ## 0. Bối cảnh Worktree Dev hiện tại
 
-**Local topology ngày 2026-07-14:** checkout `/home/jkl/Code/VLLM-PD-dev` trên nhánh `dev` là môi trường phát triển độc lập của Meibook, không phải checkout đang phục vụ Production. Chỉ áp dụng mặc định Dev bên dưới khi `pwd`, branch và Compose config khớp topology này; nếu tài liệu được merge sang `main`, clone ở đường dẫn khác hoặc thiếu `docker-compose.dev.yml`, phải xác định lại môi trường thay vì áp dụng máy móc.
+**Local topology ngày 2026-12-08:** máy này (`jkl0909`) là **máy Dev 100%**. Chỉ còn **một checkout duy nhất** `/home/jkl/Code/VLLM-PD` trên nhánh `dev`, chạy `docker-compose.dev.yml`. Không còn checkout hay stack Production nào trên máy này: Production đã chuyển sang server khác (xem `Markdowns/MIGRATION_NEW_SERVER.md`) và được deploy từ nhánh `main` ở đó. Chỉ áp dụng mặc định Dev bên dưới khi `pwd`, branch và Compose config khớp topology này; nếu clone ở đường dẫn khác hoặc thiếu `docker-compose.dev.yml`, phải xác định lại môi trường thay vì áp dụng máy móc.
 
 | Môi trường | Đường dẫn / nhánh | Compose | Web | LiteLLM | Qdrant | Container chính |
 | --- | --- | --- | --- | --- | --- | --- |
-| Production local | `/home/jkl/Code/VLLM-PD` / `main` | `docker-compose.web.yml` | mặc định `8001`, có thể override bằng `MACHINE2_API_PORT` | hiện `127.0.0.1:4002` (2026-10-27), override `LITELLM_PROXY_PORT`; container listen `4000` | mặc định `127.0.0.1:6333`, có thể override bằng `QDRANT_PORT` | `meibook-web`, `meibook-litellm`, `meibook-qdrant` |
-| Dev local | `/home/jkl/Code/VLLM-PD-dev` / `dev` | `docker-compose.dev.yml` (đã được Git track; xác minh 2026-10-31) | `0.0.0.0:8002` | `127.0.0.1:4001` | `127.0.0.1:6334` | `meibook-web-dev`, `meibook-litellm-dev`, `meibook-qdrant-dev` |
+| Dev (máy này) | `/home/jkl/Code/VLLM-PD` / `dev` | `docker-compose.dev.yml` (Git track) | `0.0.0.0:8002` | `127.0.0.1:4001` | `127.0.0.1:6334` | `meibook-web-dev`, `meibook-litellm-dev`, `meibook-qdrant-dev` |
+| Production | Server khác, nhánh `main` | `docker-compose.web.yml` | `8001` trên server đó | — | — | `meibook-web`, `meibook-litellm`, `meibook-qdrant` (không chạy trên máy này) |
+
+Lịch sử: từ 2026-07-14 đến 2026-12-07 máy này có hai checkout (`VLLM-PD` cho Production/`main`, `VLLM-PD-dev` là git worktree cho `dev`). Ngày 2026-12-08 hai thư mục được gộp: checkout Dev được chuyển về `/home/jkl/Code/VLLM-PD`, dữ liệu Production cũ được tách khỏi repo.
 
 ### 0.1 Mục đích
 
@@ -22,8 +24,8 @@ Tài liệu này là hướng dẫn chính thức (Onboarding Guide) dành cho b
 
 ### 0.2 Mức cô lập và tài nguyên dùng chung
 
-* Tên container, Docker network, host port và các bind-mount dữ liệu được tách nhờ hai checkout vật lý khác nhau.
-* Dev vẫn dùng chung Docker daemon, GPU/VRAM, image tag và các Docker volume cache HuggingFace/Torch/EasyOCR với Production.
+* Dev là stack duy nhất trên máy này; tên container có hậu tố `-dev`, project Compose `meibook-dev`.
+* Dev dùng các Docker volume cache HuggingFace/Torch/EasyOCR có tên lịch sử `vllm-pd_*` (khai báo `external` trong `docker-compose.dev.yml`); không xóa các volume này.
 * **Routing model (2026-11-29):** mọi alias (`auto-model`, `local-qwen-chat`, `local-qwen-coder`, `coding-model`) dùng **một model duy nhất** `nemotron-3.5-super-vl` từ API vLLM (OpenAI-compatible) trên LAN, cấu hình qua `REMOTE_LLM_API_BASE` / `REMOTE_LLM_MODEL` / `REMOTE_LLM_API_KEY` / `REMOTE_LLM_API_KEY_2` trong `.env.docker` (không commit; địa chỉ và key không nằm trong YAML). Hai key được cân bằng tải (`simple-shuffle`); tắt thinking bằng `reasoning_effort: none`. Azure `gpt-5.4-mini` chỉ là fallback tuần tự khi model từ xa lỗi. Ollama host (`qwen3.5:9b`, bridge `OLLAMA_API_BASE`) không còn là route chính. Chỉ LLM đi qua máy khác; backend, RAG, dữ liệu và embedding vẫn chạy trên máy này.
 * CCTVAI hardware summary chạy renderer deterministic trong Meibook. Không gọi Qwen/Azure/translation LLM cho telemetry; loại cả câu hỏi và câu trả lời hardware khỏi conversation history trước khi gửi tới model. Model metadata là `hardware-deterministic`.
 * BGE-M3 và OCR/Docling chạy cục bộ trên cùng GPU với Ollama; không tự stop/disable service Ollama hay xóa model trước phê duyệt.

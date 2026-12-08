@@ -11,8 +11,7 @@ repo_root="$(cd "$repo_root" 2>/dev/null && pwd -P)" || exit 0
 cd "$repo_root" || exit 0
 
 case "$repo_root" in
-  /home/jkl/Code/VLLM-PD) env_label="PRODUCTION checkout (docker-compose.web.yml)" ;;
-  /home/jkl/Code/VLLM-PD-dev) env_label="Dev checkout (docker-compose.dev.yml)" ;;
+  /home/jkl/Code/VLLM-PD) env_label="Dev checkout (docker-compose.dev.yml; Production runs on another server)" ;;
   *) exit 0 ;;
 esac
 

@@ -12,9 +12,6 @@ repo_root="$(cd "$repo_root" 2>/dev/null && pwd -P)" || exit 0
 
 case "$repo_root" in
   /home/jkl/Code/VLLM-PD)
-    env_name="meibook"
-    ;;
-  /home/jkl/Code/VLLM-PD-dev)
     env_name="meibook-dev"
     ;;
   *)
