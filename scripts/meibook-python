@@ -3,11 +3,9 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+# Since 2026-12-08 the single local checkout is the Dev environment.
 case "$REPO_ROOT" in
   /home/jkl/Code/VLLM-PD)
-    ENV_NAME="meibook"
-    ;;
-  /home/jkl/Code/VLLM-PD-dev)
     ENV_NAME="meibook-dev"
     ;;
   *)

@@ -5430,8 +5430,9 @@ html[data-theme="dark"] .agent-workspace {
   .agent-workspace .message .message-content::before, .agent-workspace .message .message-content::after,
   .agent-workspace .message .waiting-status::before, .agent-workspace .message .waiting-status::after { display: none; }
 }
-/* Empty docking slots stay quiet while the robot is elsewhere. */
+/* Empty docking slots soften while the robot is elsewhere. */
 .agent-workspace:not([data-robot-at="home"]) .agent-presence.stage .agent-orbit { opacity: 0; transition: opacity .3s ease; }
+.agent-workspace:not([data-robot-at="home"]) .agent-presence.stage .neural-core-dock { opacity: .28; transform: scale(.92); }
 
 /* ==========================================================================
    "Meiko Light" theme (2026-11-18): bright factory palette. Industrial blue
@@ -5630,4 +5631,209 @@ html[data-theme="dark"] .agent-workspace .message.user .message-content::after {
 @media (forced-colors: active) {
   .agent-workspace .empty-conversation h1.agent-headline { color: CanvasText; background: none; }
   .task-card::after { display: none; }
+  .live-presence-pill { border-color: CanvasText; background: Canvas; color: CanvasText; }
+}
+
+/* ==========================================================================
+   Living Workspace Telemetry (2026-12-02):
+   Real-event header heartbeat pill, reactive header hairline, typing halo,
+   live token-streaming indicator, and measured turn duration badge.
+   ========================================================================== */
+.app-shell[data-agent-state="composing"] .workspace-header::after {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(2, 132, 199, .75) 28%, rgba(245, 158, 11, .78) 72%, transparent);
+}
+.app-shell[data-agent-state="working"] .workspace-header::after,
+.app-shell[data-agent-state="answering"] .workspace-header::after {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #0284c7 25%, #38bdf8 50%, #f59e0b 75%, transparent);
+  background-size: 200% 100%;
+  animation: header-energy-flow 1.8s linear infinite;
+}
+.app-shell[data-agent-state="error"] .workspace-header::after {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(239, 68, 68, .75), transparent);
+}
+@keyframes header-energy-flow {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.live-presence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--surface-line);
+  background: var(--surface);
+  color: var(--aurora-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+  transition: border-color .2s ease, box-shadow .2s ease, color .2s ease;
+}
+html[data-theme="dark"] .live-presence-pill {
+  background: rgba(17, 26, 43, .88);
+}
+.live-presence-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  flex: 0 0 auto;
+}
+.live-presence-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+}
+.live-presence-pill.tone-online .live-presence-dot {
+  color: #10b981;
+  background: #10b981;
+}
+.live-presence-pill.tone-online[data-motion="true"] .live-presence-dot::after {
+  animation: presence-heartbeat 3.4s ease-out infinite;
+}
+.live-presence-pill.tone-checking .live-presence-dot,
+.live-presence-pill.tone-composing .live-presence-dot {
+  color: #0284c7;
+  background: #0284c7;
+}
+.live-presence-pill.tone-working,
+.live-presence-pill.tone-answering {
+  border-color: rgba(2, 132, 199, .45);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, .10);
+}
+.live-presence-pill.tone-working .live-presence-dot,
+.live-presence-pill.tone-answering .live-presence-dot {
+  color: #f59e0b;
+  background: #0284c7;
+}
+.live-presence-pill.tone-asking .live-presence-dot {
+  color: #f59e0b;
+  background: #f59e0b;
+}
+.live-presence-pill.tone-offline,
+.live-presence-pill.tone-error {
+  color: #b91c1c;
+  border-color: rgba(239, 68, 68, .38);
+}
+html[data-theme="dark"] .live-presence-pill.tone-offline,
+html[data-theme="dark"] .live-presence-pill.tone-error {
+  color: #fca5a5;
+}
+.live-presence-pill.tone-offline .live-presence-dot,
+.live-presence-pill.tone-error .live-presence-dot {
+  color: #ef4444;
+  background: #ef4444;
+}
+.live-presence-pill.tone-stopped .live-presence-dot {
+  background: #64748b;
+}
+.live-presence-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.live-presence-bars i {
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: presence-eq .85s ease-in-out infinite;
+}
+.live-presence-bars i:nth-child(2) { animation-delay: .15s; }
+.live-presence-bars i:nth-child(3) { animation-delay: .3s; }
+.live-presence-timer {
+  padding-left: 4px;
+  border-left: 1px solid var(--surface-line);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: .86;
+}
+@keyframes presence-heartbeat {
+  0% { transform: scale(.8); opacity: .7; }
+  70%, 100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes presence-eq {
+  0%, 100% { height: 3px; opacity: .5; }
+  50% { height: 11px; opacity: 1; }
+}
+
+/* Composer keystroke resonance: subtle live glow proportional to draft length. */
+.composer[data-composing="true"]:focus-within {
+  box-shadow:
+    0 0 0 calc(3px + var(--typing-energy, 0) * 2px) rgba(2, 132, 199, .16),
+    0 14px 34px rgba(2, 132, 199, .15);
+}
+
+/* Streaming & measured response duration chips on assistant message headers. */
+.message-streaming-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--aurora-ink);
+  background: rgba(2, 132, 199, .11);
+}
+html[data-theme="dark"] .message-streaming-live {
+  background: rgba(56, 189, 248, .15);
+}
+.message-streaming-live i {
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: presence-eq .8s ease-in-out infinite;
+}
+.message-streaming-live i:nth-child(2) { animation-delay: .14s; }
+.message-streaming-live i:nth-child(3) { animation-delay: .28s; }
+
+.message-duration {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--aurora-ink);
+  background: rgba(2, 132, 199, .09);
+}
+html[data-theme="dark"] .message-duration {
+  background: rgba(56, 189, 248, .13);
+}
+
+@media (max-width: 980px) {
+  .live-presence-timer { display: none; }
+}
+@media (max-width: 780px) {
+  /* Keep compact mobile header uncluttered so 320px phones never overflow. */
+  .live-presence-pill { display: none; }
+}
+
+.app-shell[data-motion="false"] .workspace-header::after,
+.app-shell[data-motion="false"] .live-presence-dot::after,
+.app-shell[data-motion="false"] .live-presence-bars i,
+.app-shell[data-motion="false"] .message-streaming-live i,
+.agent-workspace[data-motion="false"] .waiting-signal i {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .workspace-header::after,
+  .live-presence-dot::after,
+  .live-presence-bars i,
+  .message-streaming-live i,
+  .waiting-signal i {
+    animation: none !important;
+  }
 }

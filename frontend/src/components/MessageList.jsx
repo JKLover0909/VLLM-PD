@@ -8,6 +8,7 @@ import {
 import { qaEffectiveQuestion } from "../qa-mode";
 import { getQaMessageSuggestions } from "../qa-prompts";
 import { formatElapsed, waitingCopy } from "../intro.js";
+import { formatResponseTime } from "../live-telemetry.js";
 
 // Real wall-clock time since this request started; re-renders once a second.
 function useElapsed() {
@@ -21,18 +22,37 @@ function useElapsed() {
 }
 
 // Waiting bubble: the label is the real SSE status (or a neutral "working"
-// line), the timer is real elapsed time, and after 10 s a hint points to Stop.
-// Only the label/hint are announced; the ticking timer is aria-hidden.
-function WaitingHead({ status, language, showConverting, convertingText }) {
+// line), completed real SSE stages stay visible above it, the timer is real
+// elapsed time, and after 10 s a hint points to Stop.
+function WaitingHead({ status, statusSteps = [], language, showConverting, convertingText }) {
   const elapsed = useElapsed();
   const { label, hint } = waitingCopy({ status, elapsedMs: elapsed, language });
+  const completedSteps =
+    Array.isArray(statusSteps) && statusSteps.length > 1
+      ? statusSteps.slice(0, -1)
+      : [];
   return (
     <>
+      {completedSteps.length > 0 && (
+        <div className="waiting-steps" aria-hidden="true">
+          {completedSteps.map((step) => (
+            <div className="waiting-step-row" key={step}>
+              <Check size={12} />
+              <span>{step}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="waiting-head">
         <Loader2 className="spin" size={17} />
         <span className="waiting-copy">
           <span key={label}>{label}</span>
           {showConverting && <small>{convertingText}</small>}
+        </span>
+        <span className="waiting-signal" aria-hidden="true">
+          <i />
+          <i />
+          <i />
         </span>
         <span className="waiting-elapsed" aria-hidden="true">
           {formatElapsed(elapsed, language)}
@@ -220,13 +240,23 @@ export function MessageList({
     >
       {messages.map((message, index) => {
         const askedQuestion = messages[index - 1]?.role === "user" ? messages[index - 1].content : "";
+        const isQa = message.mode === "qa" || message.answerScope === "qa_agent";
+        const citations = isQa ? getQaCitationEntries(message.qaMetadata) : [];
+        const isStreamingThis =
+          busy &&
+          Boolean(message.content) &&
+          message.role === "assistant" &&
+          message.id === latestAssistantMessage?.id;
         const suggestions = message.role === "assistant" &&
           message.id !== pendingAssistantId &&
+          !isStreamingThis &&
           message.content
           ? getMessageSuggestions(message, mode, getSuggestions, askedQuestion, language)
           : EMPTY_SUGGESTIONS;
-        const isQa = message.mode === "qa" || message.answerScope === "qa_agent";
-        const citations = isQa ? getQaCitationEntries(message.qaMetadata) : [];
+        const durationBadge =
+          !isStreamingThis && !isQa
+            ? formatResponseTime(message.responseTimeMs, language)
+            : "";
         return (
         <article
           className={`message ${message.role}${message.artifact ? " has-report-artifact" : ""}${isQa ? " qa-message" : ""}`}
@@ -242,6 +272,22 @@ export function MessageList({
                 <span>{message.model}</span>
                 {message.stopped && <span>{t("common.stopped")}</span>}
                 <span>{answerScopeLabel(message, t)}</span>
+                {isStreamingThis && (
+                  <span className="message-streaming-live" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    {language === "ja" ? "生成中" : "Đang trả lời"}
+                  </span>
+                )}
+                {durationBadge && (
+                  <span
+                    className="message-duration"
+                    title={language === "ja" ? "実測処理時間" : "Thời gian xử lý thực tế"}
+                  >
+                    {durationBadge}
+                  </span>
+                )}
                 {isQa && <QaAnswerDetails metadata={message.qaMetadata} language={language} />}
               </div>
             )}
@@ -292,6 +338,7 @@ export function MessageList({
               >
                 <WaitingHead
                   status={message.status}
+                  statusSteps={message.statusSteps}
                   language={language}
                   showConverting={language === "ja" && !isQa}
                   convertingText={t("common.languageConverting")}

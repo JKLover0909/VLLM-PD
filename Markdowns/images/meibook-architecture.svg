@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="'Noto Sans','Noto Sans CJK JP',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#0369a1"/>
+    </marker>
+    <linearGradient id="rackLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="rackDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#075985"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#bae6fd" stop-opacity="0.65"/>
+      <stop offset="0.6" stop-color="#e0f2fe" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <g id="factory">
+      <path d="M0 80 V34 L20 18 V34 L40 18 V34 L60 18 V34 L80 18 V80 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="80" y="40" width="40" height="40" fill="#f0f9ff" stroke="#0369a1" stroke-width="2.2"/>
+      <rect x="98" y="8" width="12" height="32" fill="#bae6fd" stroke="#0369a1" stroke-width="2.2"/>
+      <circle cx="104" cy="1" r="4" fill="#cbd5e1"/>
+      <circle cx="113" cy="-5" r="3" fill="#e2e8f0"/>
+      <rect x="8" y="48" width="11" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="27" y="48" width="11" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="46" y="48" width="11" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="64" y="48" width="11" height="12" rx="2" fill="#38bdf8"/>
+      <rect x="91" y="56" width="18" height="24" fill="#0369a1"/>
+    </g>
+    <g id="cyl">
+      <path d="M0 10 V56 A27 10 0 0 0 54 56 V10" fill="#f0f9ff" stroke="#0369a1" stroke-width="2.2"/>
+      <path d="M0 25 A27 10 0 0 0 54 25" fill="none" stroke="#0369a1" stroke-width="1.6"/>
+      <path d="M0 40 A27 10 0 0 0 54 40" fill="none" stroke="#0369a1" stroke-width="1.6"/>
+      <ellipse cx="27" cy="10" rx="27" ry="10" fill="#bae6fd" stroke="#0369a1" stroke-width="2.2"/>
+    </g>
+    <g id="cylAmber">
+      <path d="M0 10 V56 A27 10 0 0 0 54 56 V10" fill="#fef3c7" stroke="#b45309" stroke-width="2.2"/>
+      <path d="M0 25 A27 10 0 0 0 54 25" fill="none" stroke="#b45309" stroke-width="1.6"/>
+      <path d="M0 40 A27 10 0 0 0 54 40" fill="none" stroke="#b45309" stroke-width="1.6"/>
+      <ellipse cx="27" cy="10" rx="27" ry="10" fill="#fde68a" stroke="#b45309" stroke-width="2.2"/>
+    </g>
+  </defs>
+
+  <rect width="1600" height="900" fill="#ffffff"/>
+
+  <!-- Header -->
+  <text x="800" y="76" text-anchor="middle" font-size="38" font-weight="800" fill="#0c4a6e" letter-spacing="1">HỆ THỐNG AI NỘI BỘ MEIBOOK</text>
+  <text x="800" y="114" text-anchor="middle" font-size="24" font-weight="600" fill="#0369a1">Meibook 社内AIシステム</text>
+  <rect x="1394" y="36" width="166" height="60" rx="12" fill="#0369a1"/>
+  <text x="1477" y="61" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Tổng quan</text>
+  <text x="1477" y="84" text-anchor="middle" font-size="14" fill="#e0f2fe">全体構成</text>
+  <line x1="40" y1="140" x2="1560" y2="140" stroke="#e2e8f0" stroke-width="2"/>
+
+  <!-- Column 1: factory databases -->
+  <use href="#factory" transform="translate(48 200)"/>
+  <line x1="170" y1="258" x2="194" y2="258" stroke="#0369a1" stroke-width="2" stroke-dasharray="4 4"/>
+  <use href="#cyl" transform="translate(196 210)"/>
+  <text x="108" y="306" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Nhà máy A</text>
+  <text x="108" y="325" text-anchor="middle" font-size="13" fill="#475569">工場A</text>
+
+  <use href="#factory" transform="translate(48 360)"/>
+  <line x1="170" y1="418" x2="194" y2="418" stroke="#0369a1" stroke-width="2" stroke-dasharray="4 4"/>
+  <use href="#cyl" transform="translate(196 370)"/>
+  <text x="108" y="466" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Nhà máy B</text>
+  <text x="108" y="485" text-anchor="middle" font-size="13" fill="#475569">工場B</text>
+
+  <use href="#factory" transform="translate(48 520)"/>
+  <line x1="170" y1="578" x2="194" y2="578" stroke="#0369a1" stroke-width="2" stroke-dasharray="4 4"/>
+  <use href="#cyl" transform="translate(196 530)"/>
+  <text x="108" y="626" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Nhà máy C</text>
+  <text x="108" y="645" text-anchor="middle" font-size="13" fill="#475569">工場C</text>
+
+  <text x="150" y="694" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Cơ sở dữ liệu các nhà máy</text>
+  <text x="150" y="716" text-anchor="middle" font-size="14" fill="#334155">各工場のデータベース</text>
+  <text x="150" y="742" text-anchor="middle" font-size="12.5" fill="#64748b">MES · Kho · Nhân sự · Chất lượng</text>
+  <text x="150" y="761" text-anchor="middle" font-size="12.5" fill="#64748b">生産・倉庫・人事・品質</text>
+
+  <!-- Factory DBs -> Database server -->
+  <g fill="none" stroke="#0369a1" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#arrow)">
+    <path d="M252 243 C330 243 345 372 424 372"/>
+    <path d="M252 403 C330 403 345 408 424 408"/>
+    <path d="M252 563 C330 563 345 444 424 444"/>
+  </g>
+
+  <!-- Column 2: Database server -->
+  <g>
+    <rect x="430" y="320" width="130" height="54" rx="9" fill="url(#rackLight)" stroke="#0369a1" stroke-width="2.2"/>
+    <rect x="446" y="335" width="70" height="7" rx="3.5" fill="#cbd5e1"/>
+    <rect x="446" y="350" width="52" height="7" rx="3.5" fill="#e2e8f0"/>
+    <circle cx="532" cy="339" r="4.5" fill="#10b981"/>
+    <circle cx="532" cy="355" r="4.5" fill="#38bdf8"/>
+
+    <rect x="430" y="380" width="130" height="54" rx="9" fill="url(#rackLight)" stroke="#0369a1" stroke-width="2.2"/>
+    <rect x="446" y="395" width="70" height="7" rx="3.5" fill="#cbd5e1"/>
+    <rect x="446" y="410" width="52" height="7" rx="3.5" fill="#e2e8f0"/>
+    <circle cx="532" cy="399" r="4.5" fill="#10b981"/>
+    <circle cx="532" cy="415" r="4.5" fill="#38bdf8"/>
+
+    <rect x="430" y="440" width="130" height="54" rx="9" fill="url(#rackLight)" stroke="#0369a1" stroke-width="2.2"/>
+    <rect x="446" y="455" width="70" height="7" rx="3.5" fill="#cbd5e1"/>
+    <rect x="446" y="470" width="52" height="7" rx="3.5" fill="#e2e8f0"/>
+    <circle cx="532" cy="459" r="4.5" fill="#10b981"/>
+    <circle cx="532" cy="475" r="4.5" fill="#38bdf8"/>
+
+    <use href="#cylAmber" transform="translate(542 452)"/>
+  </g>
+  <text x="495" y="550" text-anchor="middle" font-size="19" font-weight="800" fill="#0c4a6e">Server Cơ sở dữ liệu</text>
+  <text x="495" y="574" text-anchor="middle" font-size="16" font-weight="600" fill="#0369a1">データベースサーバー</text>
+  <text x="495" y="600" text-anchor="middle" font-size="13" fill="#64748b">Hợp nhất dữ liệu nhà máy</text>
+  <text x="495" y="619" text-anchor="middle" font-size="13" fill="#64748b">工場データを統合</text>
+
+  <!-- Database server <-> AI model server -->
+  <line x1="600" y1="410" x2="744" y2="410" stroke="#0369a1" stroke-width="3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="672" y="370" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Dữ liệu &amp; ngữ cảnh</text>
+  <text x="672" y="390" text-anchor="middle" font-size="13" fill="#475569">データ・コンテキスト</text>
+  <rect x="644" y="424" width="56" height="24" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="672" y="441" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">RAG</text>
+
+  <!-- Column 3: AI model server -->
+  <circle cx="860" cy="390" r="185" fill="url(#glow)"/>
+  <g stroke="#0369a1" stroke-width="3" stroke-linecap="round">
+    <line x1="842" y1="205" x2="842" y2="217"/><line x1="860" y1="205" x2="860" y2="217"/><line x1="878" y1="205" x2="878" y2="217"/>
+    <line x1="842" y1="287" x2="842" y2="297"/><line x1="860" y1="287" x2="860" y2="297"/><line x1="878" y1="287" x2="878" y2="297"/>
+    <line x1="813" y1="234" x2="825" y2="234"/><line x1="813" y1="252" x2="825" y2="252"/><line x1="813" y1="270" x2="825" y2="270"/>
+    <line x1="895" y1="234" x2="907" y2="234"/><line x1="895" y1="252" x2="907" y2="252"/><line x1="895" y1="270" x2="907" y2="270"/>
+  </g>
+  <rect x="825" y="217" width="70" height="70" rx="14" fill="#ffffff" stroke="#0369a1" stroke-width="3"/>
+  <text x="860" y="262" text-anchor="middle" font-size="27" font-weight="800" fill="#0369a1">AI</text>
+  <path d="M920 206 L924 216 L934 220 L924 224 L920 234 L916 224 L906 220 L916 216 Z" fill="#f59e0b"/>
+
+  <g>
+    <rect x="790" y="302" width="140" height="46" rx="9" fill="url(#rackDark)" stroke="#0c4a6e" stroke-width="2"/>
+    <rect x="806" y="315" width="72" height="6" rx="3" fill="#ffffff" fill-opacity="0.28"/>
+    <rect x="806" y="328" width="52" height="6" rx="3" fill="#ffffff" fill-opacity="0.16"/>
+    <circle cx="912" cy="318" r="4.5" fill="#fbbf24"/>
+    <circle cx="912" cy="332" r="4.5" fill="#38bdf8"/>
+
+    <rect x="790" y="354" width="140" height="46" rx="9" fill="url(#rackDark)" stroke="#0c4a6e" stroke-width="2"/>
+    <rect x="806" y="367" width="72" height="6" rx="3" fill="#ffffff" fill-opacity="0.28"/>
+    <rect x="806" y="380" width="52" height="6" rx="3" fill="#ffffff" fill-opacity="0.16"/>
+    <circle cx="912" cy="370" r="4.5" fill="#fbbf24"/>
+    <circle cx="912" cy="384" r="4.5" fill="#38bdf8"/>
+
+    <rect x="790" y="406" width="140" height="46" rx="9" fill="url(#rackDark)" stroke="#0c4a6e" stroke-width="2"/>
+    <rect x="806" y="419" width="72" height="6" rx="3" fill="#ffffff" fill-opacity="0.28"/>
+    <rect x="806" y="432" width="52" height="6" rx="3" fill="#ffffff" fill-opacity="0.16"/>
+    <circle cx="912" cy="422" r="4.5" fill="#fbbf24"/>
+    <circle cx="912" cy="436" r="4.5" fill="#38bdf8"/>
+
+    <rect x="790" y="458" width="140" height="46" rx="9" fill="url(#rackDark)" stroke="#0c4a6e" stroke-width="2"/>
+    <rect x="806" y="471" width="72" height="6" rx="3" fill="#ffffff" fill-opacity="0.28"/>
+    <rect x="806" y="484" width="52" height="6" rx="3" fill="#ffffff" fill-opacity="0.16"/>
+    <circle cx="912" cy="474" r="4.5" fill="#fbbf24"/>
+    <circle cx="912" cy="488" r="4.5" fill="#38bdf8"/>
+  </g>
+  <text x="860" y="550" text-anchor="middle" font-size="21" font-weight="800" fill="#0c4a6e">Server AI Model</text>
+  <text x="860" y="576" text-anchor="middle" font-size="17" font-weight="600" fill="#0369a1">AIモデルサーバー</text>
+  <text x="860" y="602" text-anchor="middle" font-size="13" fill="#64748b">LLM · Embedding · OCR</text>
+  <text x="860" y="621" text-anchor="middle" font-size="13" fill="#64748b">GPU nội bộ · 社内GPU</text>
+
+  <!-- AI model server -> applications -->
+  <rect x="940" y="184" width="190" height="48" rx="24" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.5"/>
+  <text x="1035" y="204" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0c4a6e">Cung cấp năng lực AI</text>
+  <text x="1035" y="223" text-anchor="middle" font-size="12.5" fill="#0369a1">AI処理能力を提供</text>
+  <g fill="none" stroke="#0369a1" stroke-width="2.4" marker-end="url(#arrow)">
+    <path d="M940 404 C1040 404 1050 236 1144 236"/>
+    <path d="M940 404 C1040 404 1050 364 1144 364"/>
+    <path d="M940 404 C1040 404 1050 492 1144 492"/>
+    <path d="M940 404 C1040 404 1050 620 1144 620"/>
+  </g>
+
+  <!-- Column 4: applications -->
+  <g filter="url(#shadow)">
+    <rect x="1150" y="184" width="405" height="104" rx="18" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+    <rect x="1150" y="312" width="405" height="104" rx="18" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+    <rect x="1150" y="440" width="405" height="104" rx="18" fill="#f0f9ff" stroke="#0369a1" stroke-width="2.5"/>
+    <rect x="1150" y="568" width="405" height="104" rx="18" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+  </g>
+
+  <!-- Card 1: AI Agent -->
+  <circle cx="1208" cy="236" r="33" fill="#e0f2fe"/>
+  <g transform="translate(1208 238)" stroke="#0369a1" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-15" y="-9" width="30" height="22" rx="6" fill="#ffffff"/>
+    <line x1="0" y1="-9" x2="0" y2="-15"/>
+    <circle cx="0" cy="-18" r="2.6" fill="#0369a1" stroke="none"/>
+    <circle cx="-6" cy="1" r="2.6" fill="#0369a1" stroke="none"/>
+    <circle cx="6" cy="1" r="2.6" fill="#0369a1" stroke="none"/>
+    <line x1="-20" y1="-1" x2="-20" y2="6"/>
+    <line x1="20" y1="-1" x2="20" y2="6"/>
+    <path d="M-5 8 H5"/>
+  </g>
+  <text x="1260" y="230" font-size="20" font-weight="700" fill="#0f172a">Hệ thống AI Agent</text>
+  <text x="1260" y="256" font-size="16" fill="#475569">AIエージェントシステム</text>
+
+  <!-- Card 2: Meiwork -->
+  <circle cx="1208" cy="364" r="33" fill="#e0f2fe"/>
+  <g transform="translate(1208 364)">
+    <rect x="-17" y="-15" width="34" height="30" rx="5" fill="#ffffff" stroke="#0369a1" stroke-width="2.4"/>
+    <line x1="-6" y1="-15" x2="-6" y2="15" stroke="#0369a1" stroke-width="2"/>
+    <line x1="6" y1="-15" x2="6" y2="15" stroke="#0369a1" stroke-width="2"/>
+    <rect x="-14.5" y="-10" width="6" height="5" rx="1.2" fill="#0369a1"/>
+    <rect x="-14.5" y="-2" width="6" height="5" rx="1.2" fill="#0369a1"/>
+    <rect x="-3" y="-10" width="6" height="5" rx="1.2" fill="#f59e0b"/>
+    <rect x="8.5" y="-10" width="6" height="5" rx="1.2" fill="#0369a1"/>
+    <rect x="8.5" y="-2" width="6" height="5" rx="1.2" fill="#0369a1"/>
+    <rect x="8.5" y="6" width="6" height="5" rx="1.2" fill="#0369a1"/>
+  </g>
+  <text x="1260" y="358" font-size="20" font-weight="700" fill="#0f172a">Meiwork</text>
+  <text x="1260" y="384" font-size="16" fill="#475569">メイワーク</text>
+
+  <!-- Card 3: Chatbot Meibook -->
+  <rect x="1366" y="428" width="178" height="26" rx="13" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="1455" y="446" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">Dự án này · 本プロジェクト</text>
+  <circle cx="1208" cy="492" r="33" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+  <g transform="translate(1208 490)">
+    <path d="M-17 -12 H17 Q20 -12 20 -9 V7 Q20 10 17 10 H-4 L-11 17 V10 H-17 Q-20 10 -20 7 V-9 Q-20 -12 -17 -12 Z" fill="#ffffff" stroke="#0369a1" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="-8" cy="-1" r="2.5" fill="#0369a1"/>
+    <circle cx="0" cy="-1" r="2.5" fill="#0369a1"/>
+    <circle cx="8" cy="-1" r="2.5" fill="#f59e0b"/>
+  </g>
+  <text x="1260" y="482" font-size="20" font-weight="800" fill="#0c4a6e">Chatbot Meibook</text>
+  <text x="1260" y="506" font-size="16" fill="#0369a1">Meibook チャットボット</text>
+  <text x="1260" y="529" font-size="13" fill="#64748b">HR · MES · WMS · Research</text>
+
+  <!-- Card 4: Other applications -->
+  <circle cx="1208" cy="620" r="33" fill="#e0f2fe"/>
+  <g transform="translate(1208 620)">
+    <rect x="-15" y="-15" width="12" height="12" rx="3" fill="#ffffff" stroke="#0369a1" stroke-width="2.4"/>
+    <rect x="3" y="-15" width="12" height="12" rx="3" fill="#ffffff" stroke="#0369a1" stroke-width="2.4"/>
+    <rect x="-15" y="3" width="12" height="12" rx="3" fill="#ffffff" stroke="#0369a1" stroke-width="2.4"/>
+    <path d="M9 3 V15 M3 9 H15" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="1260" y="614" font-size="20" font-weight="700" fill="#0f172a">Các ứng dụng khác</text>
+  <text x="1260" y="640" font-size="16" fill="#475569">その他のアプリケーション</text>
+
+  <!-- Bottom value band -->
+  <rect x="40" y="790" width="1520" height="84" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <circle cx="104" cy="832" r="22" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+  <g transform="translate(104 834)">
+    <path d="M-6 -3 V-8 A6 6 0 0 1 6 -8 V-3" fill="none" stroke="#0369a1" stroke-width="2.4"/>
+    <rect x="-9" y="-3" width="18" height="13" rx="3" fill="#0369a1"/>
+  </g>
+  <text x="140" y="826" font-size="15" font-weight="700" fill="#0f172a">Dữ liệu xử lý trong hạ tầng nội bộ</text>
+  <text x="140" y="849" font-size="14" fill="#475569">データは社内インフラ内で処理</text>
+
+  <circle cx="614" cy="832" r="22" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+  <text x="614" y="837" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">VI·JA</text>
+  <text x="650" y="826" font-size="15" font-weight="700" fill="#0f172a">Song ngữ Việt – Nhật</text>
+  <text x="650" y="849" font-size="14" fill="#475569">ベトナム語・日本語に対応</text>
+
+  <circle cx="1124" cy="832" r="22" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+  <g transform="translate(1124 833)" stroke="#0369a1" stroke-width="2">
+    <line x1="0" y1="-8" x2="-8" y2="6"/>
+    <line x1="0" y1="-8" x2="8" y2="6"/>
+    <line x1="-8" y1="6" x2="8" y2="6"/>
+    <circle cx="0" cy="-8" r="4" fill="#f59e0b" stroke="none"/>
+    <circle cx="-8" cy="6" r="4" fill="#0369a1" stroke="none"/>
+    <circle cx="8" cy="6" r="4" fill="#0369a1" stroke="none"/>
+  </g>
+  <text x="1160" y="826" font-size="15" font-weight="700" fill="#0f172a">Một nền tảng AI cho nhiều ứng dụng</text>
+  <text x="1160" y="849" font-size="14" fill="#475569">複数アプリで共有するAI基盤</text>
+</svg>

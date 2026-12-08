@@ -70,7 +70,7 @@ check_pytest() {
 
 # Syntax only; never print the resolved config (it can contain secrets).
 check_dev_compose() {
-  if [[ "$REPO_ROOT" != "/home/jkl/Code/VLLM-PD-dev" ]]; then
+  if [[ "$REPO_ROOT" != "/home/jkl/Code/VLLM-PD" ]]; then
     echo "skip: not the local Dev checkout ($REPO_ROOT)"
     return 0
   fi

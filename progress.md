@@ -8,38 +8,26 @@
 
 ## Current state
 
-_Cập nhật: 2026-11-17 (tất cả alias dùng Ollama local `qwen3.5:9b`; Production chưa đổi)_
+_Cập nhật: 2026-12-02 (nâng cấp giao diện 3D Neural Core + telemetry sống theo sự kiện thật trên Dev; stack Docker máy cũ đã dừng sau khi chuyển Production sang server mới)_
 
-- **Checkout:** `/home/jkl/Code/VLLM-PD-dev`, nhánh `dev` @ `810f720`. `main` đi trước
-  `dev` 1 commit (`7fec558`); `dev` không có commit nào chưa vào `main`.
-- **Working tree:** nhiều thay đổi chưa commit từ các phiên trước (trước phiên
-  2026-10-31: 40 file sửa, 27 file untracked) cộng file harness của phiên này. Chưa
-  review nội dung; không revert/format/stage file mình không sửa.
-- **Baseline kiểm thử (2026-10-31, Dev, trước khi thêm harness):**
-  pytest suite mặc định 909 passed; `npm --prefix frontend test` 44/44 pass;
-  pyflakes trên `src/` sạch; `git diff --check` sạch.
-- **Đang làm dở:** `guard.cross_turn` (test pass, chờ review), `mode.qa` (chưa live
-  test với QMS :8600), `llm.routing` (code Dev chuẩn bị remote Qwen target; chưa có
-  tất cả alias dùng Ollama local `qwen3.5:9b`; Production chưa đổi).
-- **Cần người dùng quyết định:**
-  1. Review + commit nhóm thay đổi chưa commit (nên tách commit theo nhóm bên dưới).
-  2. Có merge `7fec558` từ `main` về `dev` không.
-  3. Ưu tiên sửa `hygiene.test_fixture_pii` (fixture test dùng tên thật).
-
-### Nhóm thay đổi chưa commit (theo tên file, chưa review nội dung)
-
-| Nhóm | File chính |
-| --- | --- |
-| QA mode | `src/integrations/qa_agent_service.py`, `src/api/qa_handlers.py`, `src/api/schemas.py`, `frontend/src/qa-*.js`, `Markdowns/QA_AGENT.md`, `tests/test_qa_*.py`, `frontend/test/qa-*.test.js` |
-| Guards | `src/api/prompt_guard.py`, `query_guard.py`, `scope_guard.py`, `src/api/main.py`, `tests/test_prompt_*guard.py`, `tests/test_query_*guard*.py` |
-| Frontend modules | `frontend/src/markdown-tables.js`, `query-stream.js`, `mode-tabs.js`, `main.jsx`, `components/*.jsx`, `styles.css`, `package*.json` |
-| MSM mock DB | `scripts/create_msm_mock_database.py`, `database/schema/msm_msa.sql`, `database/MSM_MSA_SQL_CONTEXT.md`, `tests/test_create_msm_mock_database.py` |
-| Model routing | `litellm_config.yaml`, `tests/test_litellm_routing_config.py`, `tests/test_model_routes.py` |
-| Backend khác | `src/actions/*.py`, `src/i18n/translation.py`, `src/integrations/mes_*.py`, `cctvai_hardware_service.py`, `src/rag/*.py`, `src/api/helpers.py`, `sse.py` |
-| Infra / docs | `docker-compose*.yml`, `.env*.example`, `README.md`, `AGENTS.md`, `Markdowns/*.md`, `database/README.md` |
-| Harness (2026-10-31) | `CLAUDE.md`, `AGENTS.md` (2 chỗ), `feature_list.json`, `progress.md`, `scripts/harness-check.sh`, `.claude/settings.json`, `.claude/hooks/*.sh` |
+- **Checkout:** `/home/jkl/Code/VLLM-PD-dev`, nhánh `dev` @ `4b956b9` (khớp `origin/dev`; `main` @ `f02fdde` chứa toàn bộ lịch sử `dev`).
+- **Working tree Dev:** thay đổi chưa commit của phiên 2026-12-02 cho `frontend.living_ui` (`neural-core.js`, `live-telemetry.js`, `NeuralCore.jsx`, cập nhật `IntroSplash.jsx`, `AgentPresence.jsx`, `MessageList.jsx`, `ChatInput.jsx`, `main.jsx`, `MsmMode.jsx`, `Fivem1eMode.jsx`, `AbnormalMode.jsx`, `intro.js`, `agent-presence.js`, `intro.css`, `styles.css`, `Markdowns/AI_INTERFACE_MOTION.md` và bộ test tương ứng).
+- **Kiểm thử đã chạy (2026-12-02, Dev):**
+  - `npm --prefix frontend test`: **195/195** pass.
+  - `npm --prefix frontend run build`: sạch (`~157,4 KB` gzip JS, `~25,2 KB` gzip CSS, 0 dependency mới).
+  - Playwright Chromium headless trên bundle đã build: **897/897** phép kiểm tra qua 3 vòng liên tiếp + vòng kiểm tra bổ sung sau tinh chỉnh (24 tổ hợp viewport/theme/ngôn ngữ, chuyển nhanh mọi chế độ, `prefers-reduced-motion`, nút tắt chuyển động, dòng thời gian SSE nhiều bước, huy hiệu thời gian đo thật).
+  - `git diff --check`: sạch.
 
 ## Session log
+
+### 2026-12-02 — Lõi cầu thần kinh 3D WebGL2 & giao diện sống theo sự kiện thật (frontend, Dev)
+
+- **Nghiên cứu bổ sung (ghi tại `Markdowns/AI_INTERFACE_MOTION.md`):** đối chiếu benchmark WebGL2 shader thuần vs. OGL/Three.js/R3F (void 2026, Alan Basilio Neural Field, Originkit/shadcn WebGL Orb) và nghiên cứu HCI về micro-waits / AG-UI event telemetry (Pu et al., arXiv:2610.27170; AgentSurface; Kanopy Labs).
+- **Triển khai trong Dev (0 dependency npm mới, 100% offline/LAN):**
+  - `frontend/src/neural-core.js` + `frontend/src/components/NeuralCore.jsx`: mặt cầu thủy tinh/plasma thần kinh 3D giải tích + 2 vành quỹ đạo 3D có che khuất độ sâu thật bằng WebGL2 GLSL ES 3.00 (1 fullscreen triangle, 1 draw call, `DPR ≤ 1.5`, khởi tạo sau first paint, tự `cancelAnimationFrame` khi ẩn tab/ra khỏi viewport/`reduced-motion`/tắt motion, giải phóng `WEBGL_lose_context` khi unmount, tự hạ xuống CSS 3D khi thiếu WebGL2).
+  - `frontend/src/intro.js` + `IntroSplash.jsx` + `AgentPresence.jsx`: kịch bản 2 hồi cho 8 giây đầu — Hồi 1 (`0–2,6s` + `0,6s` bay bàn giao) tích hợp lõi 3D và nghiêng parallax theo con trỏ (`introStageTilt` giới hạn `±8°`); Hồi 2 (`2,6–8s+`) robot đáp vào bệ quỹ đạo 3D sống (`neural-core-dock`) trên màn hình chào của mọi chế độ (`mkac`, `mes`, `wms`, `cctvai`, `qa`, `research`, `msm`, `fivem1e`, `abnormal`).
+  - `frontend/src/live-telemetry.js` + `AgentPresence.jsx` + `MessageList.jsx` + `ChatInput.jsx` + `main.jsx` + `agent-presence.js`: thêm `LivePresencePill` và dải năng lượng `.workspace-header::after` phản ánh trạng thái thật mỗi giây; giữ lại dấu vết các bước SSE `status` thật đã hoàn thành (`.waiting-steps`); sửa `resolveAgentPresence` để chuyển đúng sang `answering` ngay khi nhận token đầu tiên; hiển thị chip đang tạo câu trả lời + huy hiệu thời gian xử lý thực đo (`.message-duration`) khi xong; hoãn gợi ý tiếp theo tới khi stream kết thúc; thêm hào quang gõ phím theo độ dài nháp (`--typing-energy`).
+- **Xác minh:** TDD đỏ→xanh cho `neural-core.test.js`, `live-telemetry.test.js`, `intro.test.js`, `agent-presence.test.js` (`195/195` pass); Playwright headless đa vòng đạt tuyệt đối (0 `pageerror`/`console.error`, 0 tràn ngang kể cả `320×568` và `844×390`); kiểm tra trực quan ảnh chụp sáng/tối, Việt/Nhật. Chưa commit theo quy tắc repo.
 
 ### 2026-11-25 — Đối chiếu nguồn gốc công nghệ giao diện AI & hoàn thiện trạng thái chờ trung thực (frontend, Dev)
 

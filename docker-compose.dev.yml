@@ -107,6 +107,7 @@ services:
       - ./data/gmail_credentials.json:/app/src/agent/node_modules/mcp-server-google-calendar/credentials.json:ro
       - ./data/calendar_token.json:/app/src/agent/node_modules/mcp-server-google-calendar/token.json:ro
       - ./scripts:/app/scripts:ro
+      - ./tools:/app/tools:ro
       - ./frontend/dist:/app/frontend/dist:ro
       - hf_cache:/root/.cache/huggingface
       - torch_cache:/root/.cache/torch
@@ -116,7 +117,9 @@ services:
     restart: unless-stopped
 
   qdrant:
-    image: qdrant/qdrant:latest
+    # Same pin as Production: Dev is seeded from Production snapshots, which
+    # are only guaranteed to restore across one Qdrant minor version.
+    image: qdrant/qdrant:v1.18.2
     container_name: meibook-qdrant-dev
     ports:
       - "127.0.0.1:6334:6333"

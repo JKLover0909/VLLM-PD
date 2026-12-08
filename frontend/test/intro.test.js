@@ -5,6 +5,7 @@ import {
   handoffTransform,
   introDuration,
   introForced,
+  introStageTilt,
   introVariant,
   shouldPlayIntro,
 } from "../src/intro.js";
@@ -94,4 +95,20 @@ test("after 10 s the waiting copy says it can take longer and can be stopped", a
   assert.match(waitingCopy({ elapsedMs: 12_000, language: "ja" }).hint, /停止/);
   // Real status still wins for the label; the hint is time-based only.
   assert.equal(waitingCopy({ status: "Đang dịch", elapsedMs: 15_000 }).label, "Đang dịch");
+});
+
+test("introStageTilt computes bounded 3D parallax from pointer and skips non-full variants or invalid rects", () => {
+  const viewport = { width: 1000, height: 800 };
+  assert.equal(introStageTilt(viewport, 500, 400, "reduced"), null);
+  assert.equal(introStageTilt(viewport, 500, 400, "lite"), null);
+  assert.equal(introStageTilt({ width: 0, height: 800 }, 500, 400, "full"), null);
+
+  const center = introStageTilt(viewport, 500, 400, "full");
+  assert.deepEqual(center, { rx: 0, ry: 0, px: 0, py: 0 });
+
+  const extreme = introStageTilt(viewport, 5000, -5000, "full");
+  assert.ok(Math.abs(extreme.rx) <= 9);
+  assert.ok(Math.abs(extreme.ry) <= 9);
+  assert.equal(extreme.px, 1);
+  assert.equal(extreme.py, -1);
 });
