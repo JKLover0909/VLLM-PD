@@ -82,6 +82,7 @@ def _client(handler, monkeypatch):
 
 
 def test_unconfigured_returns_503(monkeypatch):
+    monkeypatch.setattr(abnormal_agent, "_verify_employee", lambda employee_id: None)
     monkeypatch.setattr(abnormal_agent, "_config", None)
     from fastapi import FastAPI
     app = FastAPI()

@@ -5076,7 +5076,7 @@ html[data-theme="dark"] .agent-workspace {
 .agent-presence.stage { display: grid; justify-items: center; gap: 0; isolation: isolate; }
 .agent-stage-visual { position: relative; width: 236px; max-width: 100%; perspective: 700px; }
 .agent-orbit { position: absolute; inset: 18% -20% 0; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse, var(--agent-glow), transparent 68%); }
-.agent-robot { --look-x: 0; --look-y: 0; width: 100%; }
+.agent-robot { --look-x: 0; --look-y: 0; width: 100%; animation: robot-hover 5s ease-in-out infinite; will-change: transform; }
 .agent-robot svg { display: block; width: 100%; overflow: visible; }
 .robot-head { transform-origin: 120px 150px; transform: translate(calc(var(--look-x) * 4px), calc(var(--look-y) * 2px)) rotate(calc(var(--look-x) * 5deg)); transition: transform .18s ease-out; }
 .robot-gaze { transform: translate(calc(var(--look-x) * 7px), calc(var(--look-y) * 4px)); transition: transform .13s ease-out; }
@@ -5086,7 +5086,7 @@ html[data-theme="dark"] .agent-workspace {
 .robot-reflection { stroke: var(--robot-reflection); stroke-width: 3; stroke-linecap: round; fill: none; }
 .robot-chest, .robot-signal { fill: var(--robot-light); }
 .robot-ground { fill: var(--robot-shadow); }
-.robot-floating { animation: robot-hover 5s ease-in-out infinite; }
+.robot-floating { /* hover moved to .agent-robot so Chromium composites it on GPU with 0 SVG relayouts */ }
 .robot-arm { transform-box: fill-box; transform-origin: 50% 15%; transition: transform .25s; }
 .agent-robot[data-state="asking"] .robot-arm.right { transform: rotate(-24deg); }
 .agent-robot[data-state="composing"] .robot-eyes { animation: none; transform: scaleY(1.12); }
@@ -5115,6 +5115,7 @@ html[data-theme="dark"] .agent-workspace {
 @keyframes robot-blink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(.12); } }
 @keyframes robot-pulse { 50% { opacity: .3; } }
 @keyframes agent-arrive { from { transform: translateY(7px); } to { transform: translateY(0); } }
+.agent-robot[data-paused="true"],
 .agent-robot[data-paused="true"] * { animation: none !important; transition: none !important; }
 .agent-workspace[data-motion="false"] *, .agent-workspace[data-motion="false"] *::before { animation: none !important; transition: none !important; }
 .agent-workspace[data-motion="false"] .prompt-grid button { transform: none; }
@@ -5274,7 +5275,7 @@ html[data-theme="dark"] .agent-workspace { --field-a: rgba(56, 189, 248, .09); -
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 
 /* 4. Conversation life: messages arrive, the composer breathes while working. */
-.agent-workspace .message { animation: message-in .28s ease-out both; }
+.agent-workspace .message { animation: message-in .28s ease-out both; content-visibility: auto; contain-intrinsic-size: auto 120px; }
 .agent-workspace .message.user { animation-name: message-in-user; }
 @keyframes message-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes message-in-user { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
@@ -5309,6 +5310,19 @@ html[data-theme="dark"] .agent-workspace { --field-a: rgba(56, 189, 248, .09); -
 @media (forced-colors: active) {
   .agent-workspace::before, .task-card::before { display: none; }
 }
+
+.qa-welcome-invite {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  max-width: 100%; gap: 4px 10px; padding: 4px 10px; margin-top: 6px;
+  color: var(--agent-text); background: var(--agent-surface);
+  border: 1px solid var(--agent-border); border-radius: 14px; font-size: 13px;
+}
+.qa-welcome-invite a, .qa-welcome-invite button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 36px; color: var(--agent-accent);
+}
+.qa-welcome-invite button { min-width: 36px; background: none; border: 0; }
+.qa-survey-shortcut { text-decoration: none; }
 
 /* Roaming robot: one robot for the whole workspace. Docking slots keep their
    size so the layout does not jump while the robot is elsewhere. */
@@ -5746,9 +5760,10 @@ html[data-theme="dark"] .live-presence-pill.tone-error {
 }
 .live-presence-bars i {
   width: 2px;
-  height: 4px;
+  height: 11px;
   border-radius: 2px;
   background: currentColor;
+  transform-origin: bottom center;
   animation: presence-eq .85s ease-in-out infinite;
 }
 .live-presence-bars i:nth-child(2) { animation-delay: .15s; }
@@ -5765,8 +5780,8 @@ html[data-theme="dark"] .live-presence-pill.tone-error {
   70%, 100% { transform: scale(1.9); opacity: 0; }
 }
 @keyframes presence-eq {
-  0%, 100% { height: 3px; opacity: .5; }
-  50% { height: 11px; opacity: 1; }
+  0%, 100% { transform: scaleY(.28); opacity: .5; }
+  50% { transform: scaleY(1); opacity: 1; }
 }
 
 /* Composer keystroke resonance: subtle live glow proportional to draft length. */
@@ -5793,9 +5808,10 @@ html[data-theme="dark"] .message-streaming-live {
 }
 .message-streaming-live i {
   width: 2px;
-  height: 8px;
+  height: 10px;
   border-radius: 2px;
   background: currentColor;
+  transform-origin: bottom center;
   animation: presence-eq .8s ease-in-out infinite;
 }
 .message-streaming-live i:nth-child(2) { animation-delay: .14s; }
@@ -5836,4 +5852,41 @@ html[data-theme="dark"] .message-duration {
   .waiting-signal i {
     animation: none !important;
   }
+}
+
+/* Floating scroll-to-bottom button (ChatGPT-style): appears only when the user
+   scrolls away from the latest message. */
+.scroll-to-bottom-btn {
+  position: absolute;
+  right: 24px;
+  bottom: 132px;
+  z-index: 8;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--agent-text);
+  background: var(--agent-surface);
+  border: 1px solid var(--agent-border);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .12);
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, color .15s ease;
+}
+.scroll-to-bottom-btn:hover,
+.scroll-to-bottom-btn:focus-visible {
+  color: var(--agent-accent);
+  border-color: var(--agent-accent);
+  transform: translateY(-2px);
+}
+.scroll-to-bottom-btn:focus-visible {
+  outline: 2px solid var(--agent-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .scroll-to-bottom-btn { right: 14px; bottom: 112px; width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-to-bottom-btn:hover, .scroll-to-bottom-btn:focus-visible { transform: none; }
 }

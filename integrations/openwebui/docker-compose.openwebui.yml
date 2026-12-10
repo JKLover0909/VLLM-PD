@@ -1,0 +1,42 @@
+# Trial: Open WebUI as a front end for Meibook Dev.
+# Run from the repo root:
+#   docker compose -f integrations/openwebui/docker-compose.openwebui.yml -p meibook-openwebui-dev up -d
+# It joins the Meibook Dev network so the pipe reaches http://meibook-web-dev:8001.
+# Meibook itself is not modified; remove with `... down` (add -v to also drop chats).
+
+services:
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:v0.14.0
+    container_name: meibook-openwebui-dev
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:3000:8080"
+    environment:
+      # Only Meibook (through the pipe) should answer; no direct model backends.
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_OPENAI_API: "false"
+      # Background LLM tasks would hit Meibook's per-IP rate limit for nothing.
+      ENABLE_TITLE_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+      ENABLE_EVALUATION_ARENA_MODELS: "false"
+      # New sign-ups wait for admin approval.
+      DEFAULT_USER_ROLE: "pending"
+      DEFAULT_LOCALE: "vi-VN"
+      ANONYMIZED_TELEMETRY: "false"
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+    volumes:
+      - openwebui-data:/app/backend/data
+    networks:
+      - meibook-dev
+
+volumes:
+  openwebui-data:
+    name: meibook-openwebui-dev-data
+
+networks:
+  meibook-dev:
+    name: meibook-dev_default
+    external: true

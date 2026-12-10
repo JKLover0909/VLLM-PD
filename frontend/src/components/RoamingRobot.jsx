@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import AgentRobot from "./AgentRobot.jsx";
 import { canAnimate, prefersReducedMotion } from "../motion.js";
 import { chooseRobotTarget, placeRobot, robotAnchorSelectors, robotHeight, travelDuration } from "../robot-path.js";
+import { shouldObserveRobotMutations } from "../scroll-follow.js";
 
 const SMALL_SIZE = 56;
 const PHONE_SIZE = 44;
@@ -140,14 +141,17 @@ export default function RoamingRobot({ state, motion, hasConversation, hasError,
     schedule();
     const resize = new ResizeObserver(schedule);
     resize.observe(root);
-    const mutations = new MutationObserver(schedule);
-    mutations.observe(root, { childList: true, subtree: true });
+    let mutations = null;
+    if (shouldObserveRobotMutations({ state, hasConversation })) {
+      mutations = new MutationObserver(schedule);
+      mutations.observe(root, { childList: true, subtree: true });
+    }
     root.addEventListener("scroll", schedule, true);
     window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
-      mutations.disconnect();
+      mutations?.disconnect();
       root.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       delete root.dataset.robotAt;
