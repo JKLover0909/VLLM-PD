@@ -1,11 +1,11 @@
-export const EMPLOYEE_PROTECTED_MODES = new Set(["mkac", "mes", "wms", "cctvai", "qa", "msm", "fivem1e", "abnormal"]);
+export const EMPLOYEE_PROTECTED_MODES = new Set(["mkac", "mes", "wms", "cctvai", "qa", "msm", "fivem1e", "abnormal", "mms"]);
 
 export function visibleModeKeys({ wms = false, cctvai = false, qa = false } = {}) {
   const keys = ["mkac", "mes"];
   if (wms) keys.push("wms");
   if (cctvai) keys.push("cctvai");
   if (qa) keys.push("qa");
-  keys.push("msm", "fivem1e", "abnormal");
+  keys.push("msm", "fivem1e", "abnormal", "mms");
   keys.push("research");
   return keys;
 }

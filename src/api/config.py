@@ -97,6 +97,9 @@ FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 EMPLOYEE_DIRECTORY_DB_PATH = Path(
     os.getenv("EMPLOYEE_DIRECTORY_DB_PATH", "data/employee_directory.sqlite")
 )
+QA_SURVEY_DB_PATH = Path(
+    os.getenv("QA_SURVEY_DB_PATH", "data/qa_survey.sqlite")
+)
 MKAC_PAGE_IMAGE_DIR = Path(os.getenv("MKAC_PAGE_IMAGE_DIR", "mkac_processed/pages"))
 DOCJP_PAGE_IMAGE_DIR = Path(os.getenv("DOCJP_PAGE_IMAGE_DIR", "docjp_processed/pages"))
 ENABLE_AGENT = os.getenv("ENABLE_AGENT", "true").lower() in {"1", "true", "yes", "on"}

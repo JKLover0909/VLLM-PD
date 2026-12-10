@@ -53,6 +53,16 @@ const LABELS = {
       "Chuẩn bị form thêm thiết bị mới": "Thêm thiết bị",
       "新規設備登録フォームを開いてください": "Thêm thiết bị",
     },
+    mms: {
+      "Danh sách thiết bị cần bảo trì trong tuần này": "Bảo trì tuần này",
+      "今週メンテナンスが必要な設備一覧": "Bảo trì tuần này",
+      "Phiếu sự cố thiết bị đang mở cần xử lý": "Sự cố đang mở",
+      "対応中の設備故障・不具合チケット": "Sự cố đang mở",
+      "Lịch bảo trì định kỳ tháng này theo dây chuyền": "Lịch định kỳ",
+      "今月のライン別定期メンテナンス計画": "Lịch định kỳ",
+      "Tra cứu lịch sử sửa chữa và linh kiện thay thế": "Lịch sử sửa chữa",
+      "修理履歴と交換部品の照会": "Lịch sử sửa chữa",
+    },
     fivem1e: {
       "Tìm báo cáo có mã quản lý HB-C04-2512-01": "Tra mã quản lý",
       "管理コードHB-C04-2512-01のレポートを検索": "Tra mã quản lý",
@@ -115,6 +125,16 @@ const LABELS = {
       "Chuẩn bị form thêm thiết bị mới": "新規登録",
       "新規設備登録フォームを開いてください": "新規登録",
     },
+    mms: {
+      "Danh sách thiết bị cần bảo trì trong tuần này": "今週の保全",
+      "今週メンテナンスが必要な設備一覧": "今週の保全",
+      "Phiếu sự cố thiết bị đang mở cần xử lý": "対応中の故障",
+      "対応中の設備故障・不具合チケット": "対応中の故障",
+      "Lịch bảo trì định kỳ tháng này theo dây chuyền": "定期保全計画",
+      "今月のライン別定期メンテナンス計画": "定期保全計画",
+      "Tra cứu lịch sử sửa chữa và linh kiện thay thế": "修理履歴・部品",
+      "修理履歴と交換部品の照会": "修理履歴・部品",
+    },
     fivem1e: {
       "Tìm báo cáo có mã quản lý HB-C04-2512-01": "管理コード検索",
       "管理コードHB-C04-2512-01のレポートを検索": "管理コード検索",
@@ -176,6 +196,14 @@ const ICON_KEYS = {
   "ステップ16待機": "clock",
   "Thống kê theo hạng": "ranking",
   "ランク別件数": "ranking",
+  "Bảo trì tuần này": "clock",
+  "今週の保全": "clock",
+  "Sự cố đang mở": "alert",
+  "対応中の故障": "alert",
+  "Lịch định kỳ": "checklist",
+  "定期保全計画": "checklist",
+  "Lịch sử sửa chữa": "records",
+  "修理履歴・部品": "records",
 
 };
 

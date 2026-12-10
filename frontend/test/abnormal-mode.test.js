@@ -152,8 +152,8 @@ test("AbnormalMode renders answers as markdown and projects stopped into the tur
 
 test("mode-tabs protects Abnormal behind the employee check", () => {
   const source = readFileSync(join(ROOT, "mode-tabs.js"), "utf8");
-  assert.match(source, /"fivem1e", "abnormal"\]\)/);
-  assert.match(source, /keys\.push\("msm", "fivem1e", "abnormal"\)/);
+  assert.match(source, /"fivem1e", "abnormal"/);
+  assert.match(source, /keys\.push\("msm", "fivem1e", "abnormal"/);
 });
 
 test("main tracks Abnormal answering through the shared resolver and resets it", () => {

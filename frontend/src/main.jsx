@@ -7,16 +7,21 @@ import AgentPresence, { AgentStatus, LivePresencePill, MotionToggle } from "./co
 import RoamingRobot from "./components/RoamingRobot.jsx";
 import IntroSplash from "./components/IntroSplash.jsx";
 import { canAnimate, prefersReducedMotion, runViewTransition } from "./motion.js";
+import { isNearBottom } from "./scroll-follow.js";
 import { appendStatusStep } from "./live-telemetry.js";
 import { THEME_DEFAULT, THEME_MIGRATION_KEY, resolveStoredTheme } from "./theme-preference.js";
 import TaskLauncher from "./components/TaskLauncher.jsx";
 import MsmMode from "./components/MsmMode.jsx";
+import MmsMode from "./components/MmsMode.jsx";
+import { resolveMmsPresence } from "./mms-mode.js";
 import { Fivem1eMode } from "./components/Fivem1eMode.jsx";
 import { resolveFivem1ePresence } from "./fivem1e-mode.js";
 import { AbnormalMode } from "./components/AbnormalMode.jsx";
 import { resolveAbnormalPresence } from "./abnormal-mode.js";
 import { buildTaskGroups, prepareTaskRun } from "./task-launcher.js";
 import { resolveAgentPresence, resolveStreamingModePresence } from "./agent-presence.js";
+import QaSurveyApp from "./components/QaSurveyApp.jsx";
+import { qaSurveyHref, resolveQaSurveyRoute } from "./qa-survey-route.js";
 
 // Memo hoá theo nội dung: khi stream token, chỉ message đang thay đổi mới
 // parse lại markdown; các message cũ giữ nguyên nên không re-parse (tránh
@@ -28,6 +33,7 @@ const MessageMarkdown = memo(function MessageMarkdown({ content, qa = false }) {
 import {
   Activity,
   AlertCircle,
+  ArrowDown,
   Bot,
   Boxes,
   Check,
@@ -65,6 +71,7 @@ import {
   Monitor,
   Trash2,
   UploadCloud,
+  Wrench,
   X,
   Cctv,
   ExternalLink,
@@ -492,6 +499,12 @@ const QUICK_PROMPTS = {
       "Dự báo tải hiệu chuẩn 12 tháng tới",
       "Chuẩn bị form thêm thiết bị mới",
     ],
+    mms: [
+      "Danh sách thiết bị cần bảo trì trong tuần này",
+      "Phiếu sự cố thiết bị đang mở cần xử lý",
+      "Lịch bảo trì định kỳ tháng này theo dây chuyền",
+      "Tra cứu lịch sử sửa chữa và linh kiện thay thế",
+    ],
     fivem1e: [
       "Tìm báo cáo có mã quản lý HB-C04-2512-01",
       "Báo cáo PCB_5M1E_20251216_0119 đang ở bước nào và tiến độ ra sao?",
@@ -540,6 +553,12 @@ const QUICK_PROMPTS = {
       "今後12ヶ月の校正負荷予測",
       "新規設備登録フォームを開いてください",
     ],
+    mms: [
+      "今週メンテナンスが必要な設備一覧",
+      "対応中の設備故障・不具合チケット",
+      "今月のライン別定期メンテナンス計画",
+      "修理履歴と交換部品の照会",
+    ],
     fivem1e: [
       "管理コードHB-C04-2512-01のレポートを検索",
       "レポートPCB_5M1E_20251216_0119の30ステップ進捗",
@@ -581,6 +600,9 @@ const MODE_OPTIONS = {
   },
   msm: {
     icon: Server,
+  },
+  mms: {
+    icon: Wrench,
   },
   fivem1e: {
     icon: ListChecks,
@@ -703,6 +725,20 @@ const UI_TEXT = {
         misconfigured: "Chế độ MSM chưa được cấu hình. Vui lòng liên hệ quản trị viên.",
         // MODE_OPTIONS không có khoá msm, header lấy biểu tượng qua modeText().
         icon: Server,
+      },
+      mms: {
+        label: "Quản lý bảo trì MMS",
+        shortLabel: "MMS",
+        title: "Hỏi đáp quản lý bảo trì MMS",
+        empty: "Tra cứu lịch bảo trì định kỳ, phiếu sự cố thiết bị, lịch sử sửa chữa và linh kiện thay thế.",
+        metric: "Dữ liệu bảo trì MMS",
+        authHint: "Nhập mã nhân viên để truy cập dữ liệu bảo trì MMS.",
+        inputLabel: "Câu hỏi về bảo trì MMS",
+        placeholder: "Hỏi theo mã thiết bị, dây chuyền hoặc lịch bảo trì, ví dụ: thiết bị nào cần bảo trì tuần này?",
+        guidance: "Tra cứu trực tiếp theo dữ liệu hệ thống quản lý bảo trì MMS khi backend sẵn sàng.",
+        unavailable: "Dữ liệu MMS hiện chưa khả dụng. Vui lòng thử lại sau.",
+        misconfigured: "Chế độ MMS chưa được cấu hình. Vui lòng liên hệ quản trị viên.",
+        icon: Wrench,
       },
       fivem1e: {
         label: "Báo cáo thay đổi 5M1E",
@@ -1069,6 +1105,20 @@ const UI_TEXT = {
         unavailable: "MSMデータは現在利用できません。後でもう一度お試しください。",
         misconfigured: "MSMモードが設定されていません。管理者にお問い合わせください。",
         icon: Server,
+      },
+      mms: {
+        label: "設備保全管理 MMS",
+        shortLabel: "MMS",
+        title: "設備保全管理 MMS Q&A",
+        empty: "定期メンテナンス計画、設備故障チケット、修理履歴、交換部品を照会します。",
+        metric: "MMS保全データ",
+        authHint: "MMS保全データにアクセスするには社員番号を入力してください。",
+        inputLabel: "MMS保全に関する質問",
+        placeholder: "設備コードやライン、保全計画について質問（例: 今週メンテナンスが必要な設備は？）",
+        guidance: "バックエンド接続後、MMS設備保全データを直接照会します。",
+        unavailable: "MMSデータは現在利用できません。後でもう一度お試しください。",
+        misconfigured: "MMSモードが設定されていません。管理者にお問い合わせください。",
+        icon: Wrench,
       },
       fivem1e: {
         label: "5M1E変更管理",
@@ -1787,6 +1837,13 @@ function App() {
   const [msmStreaming, setMsmStreaming] = useState(false);
   const [msmAnswering, setMsmAnswering] = useState(false);
   const [msmError, setMsmError] = useState("");
+  const [mmsTurnCount, setMmsTurnCount] = useState(0);
+  const [mmsResetEpoch, setMmsResetEpoch] = useState(0);
+  const [mmsPreviewOpen, setMmsPreviewOpen] = useState(false);
+  const [mmsStreaming, setMmsStreaming] = useState(false);
+  const [mmsAnswering, setMmsAnswering] = useState(false);
+  const [mmsError, setMmsError] = useState("");
+  const [mmsStatus, setMmsStatus] = useState({ available: false });
   const [fivem1eTurnCount, setFivem1eTurnCount] = useState(0);
   const [fivem1eResetEpoch, setFivem1eResetEpoch] = useState(0);
   const [fivem1ePreviewOpen, setFivem1ePreviewOpen] = useState(false);
@@ -1917,19 +1974,31 @@ function App() {
   const generationControllerRef = useRef(null);
   const endRef = useRef(null);
   const conversationScrollRef = useRef(null);
+  const stickToBottomRef = useRef(true);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
   // Cuộn trực tiếp trong container hội thoại thay vì endRef.scrollIntoView().
-  // scrollIntoView() có thể leo lên các ancestor scrolling box khác (kể cả
-  // những box overflow:hidden) và lệch scrollTop của document/window khi phần
-  // tử đích cao hơn viewport — khiến composer bị đẩy khỏi khung nhìn lúc thẻ
-  // báo cáo mở rộng dần theo từng phần.
-  function scrollConversationToEnd(smooth = true) {
+  // Khi đang stream, dùng behavior "auto" và chỉ bám đáy nếu người dùng chưa
+  // cuộn ngược lên đọc; như vậy tránh hàng trăm smooth-scroll animation chồng
+  // nhau và không kéo màn hình ngược lại tay người dùng.
+  function scrollConversationToEnd(smooth = true, { force = false } = {}) {
     const container = conversationScrollRef.current;
     if (!container) return;
+    if (!force && !stickToBottomRef.current) return;
+    if (force) {
+      stickToBottomRef.current = true;
+      setShowScrollToBottom(false);
+    }
     container.scrollTo({
       top: container.scrollHeight,
       behavior: smooth ? "smooth" : "auto",
     });
+  }
+
+  function handleConversationScroll(event) {
+    const near = isNearBottom(event.currentTarget);
+    stickToBottomRef.current = near;
+    setShowScrollToBottom((prev) => (prev === !near ? prev : !near));
   }
 
   const text = UI_TEXT[language] || UI_TEXT.vi;
@@ -2056,7 +2125,13 @@ function App() {
         answering: msmAnswering,
         error: Boolean(msmError),
       })
-      : mode === "abnormal"
+      : mode === "mms"
+        ? resolveMmsPresence(agentPresence, {
+          streaming: mmsStreaming,
+          answering: mmsAnswering,
+          error: Boolean(mmsError),
+        })
+        : mode === "abnormal"
         ? resolveAbnormalPresence(agentPresence, {
           streaming: abnormalStreaming,
           answering: abnormalAnswering,
@@ -2217,6 +2292,7 @@ function App() {
           setCctvaiStatus(healthData.cctvai_database || {});
           setCctvaiHardwareStatus(healthData.cctvai_hardware || {});
           setQaStatus(healthData.qa || { enabled: false, configured: false, state: "UNKNOWN" });
+          setMmsStatus(healthData.mms || { available: false });
           setHealth("online");
         } else {
           setHealth("offline");
@@ -2360,8 +2436,13 @@ function App() {
   }, [language]);
 
   useEffect(() => {
-    scrollConversationToEnd();
+    scrollConversationToEnd(!busy);
   }, [messages, busy]);
+
+  useEffect(() => {
+    stickToBottomRef.current = true;
+    setShowScrollToBottom(false);
+  }, [mode, language, messages.length === 0]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2731,7 +2812,7 @@ function App() {
 
   function switchMode(nextMode) {
     if (!visibleModes.includes(nextMode)) return;
-    if (nextMode === mode || busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming) return;
+    if (nextMode === mode || busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming || mmsStreaming) return;
     setMode(nextMode);
     setSelectedTask(null);
     setTaskInfoOpen(false);
@@ -2759,6 +2840,14 @@ function App() {
       setMsmStreaming(false);
       setMsmAnswering(false);
       setMsmError("");
+    }
+    if (mode === "mms") {
+      setMmsResetEpoch((e) => e + 1);
+      setMmsTurnCount(0);
+      setMmsPreviewOpen(false);
+      setMmsStreaming(false);
+      setMmsAnswering(false);
+      setMmsError("");
     }
     if (mode === "fivem1e") {
       setFivem1eResetEpoch((e) => e + 1);
@@ -2979,6 +3068,8 @@ function App() {
       return;
     }
     if (!cleanQuestion || busy || !sessionId) return;
+    stickToBottomRef.current = true;
+    setShowScrollToBottom(false);
 
     const requestMode = mode;
     const requestLanguage = language;
@@ -3372,7 +3463,7 @@ function App() {
     setEmployeeCodeInput("");
     setEmployeeCodeError("");
     setQuestion("");
-    for (const workspaceMode of ["mkac", "mes", "wms", "cctvai", "qa", "msm", "fivem1e"])  {
+    for (const workspaceMode of ["mkac", "mes", "wms", "cctvai", "qa", "msm", "mms", "fivem1e", "abnormal"])  {
       for (const item of LANGUAGE_OPTIONS) {
         setModeMessages(workspaceMode, [], item);
         setModeSources(workspaceMode, [], item);
@@ -3401,6 +3492,7 @@ function App() {
       qaStatus.configured ? (qaStatus.state === "ONLINE" ? modeText("qa").metric : modeText("qa").unavailable) : modeText("qa").misconfigured,
     ];
     if (mode === "msm") return [modeText("msm").metric];
+    if (mode === "mms") return [modeText("mms").metric];
     if (mode === "fivem1e") return [modeText("fivem1e").metric];
     if (mode === "abnormal") return [modeText("abnormal").metric];
     if (researchScope === "upload") return [`${files.length} ${modeText("research").metric}`];
@@ -3566,7 +3658,9 @@ function App() {
                           ? modeText("qa").metric
                           : mode === "msm"
                             ? modeText("msm").metric
-                            : mode === "fivem1e"
+                            : mode === "mms"
+                              ? modeText("mms").metric
+                              : mode === "fivem1e"
                               ? modeText("fivem1e").metric
                               : mode === "abnormal"
                                 ? modeText("abnormal").metric
@@ -3594,7 +3688,7 @@ function App() {
                 className="mode-selector"
                 value={mode}
                 onChange={(event) => switchMode(event.target.value)}
-                disabled={busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming}
+                disabled={busy || uploading || msmStreaming || fivem1eStreaming || abnormalStreaming || mmsStreaming}
                 aria-label={t("common.qaModes")}
                 title={currentMode.label}
               >
@@ -3607,6 +3701,12 @@ function App() {
               <ChevronDown className="mode-selector-chevron" size={15} aria-hidden="true" />
             </div>
 
+            <a className="icon-button header-tool qa-survey-shortcut" href={qaSurveyHref(language)}
+              target="_blank" rel="noopener noreferrer"
+              aria-label={language === "ja" ? "QAアンケート（新しいタブで開く）" : "Khảo sát QA (mở tab mới)"}
+              title={language === "ja" ? "QAアンケート（新しいタブで開く）" : "Khảo sát QA (mở tab mới)"}>
+              <ClipboardCheck size={17} aria-hidden="true" />
+            </a>
             <MotionToggle motion={agentMotion} onMotionChange={setAgentMotion} language={language} />
 
             <button
@@ -3672,7 +3772,7 @@ function App() {
               title={t("common.clearConversation")}
               aria-label={t("common.clearConversation")}
               onClick={() => setConfirmClearOpen(true)}
-              disabled={busy || fivem1eStreaming || msmStreaming || abnormalStreaming || (mode === "msm" ? msmTurnCount === 0 : mode === "fivem1e" ? fivem1eTurnCount === 0 : mode === "abnormal" ? abnormalTurnCount === 0 : messages.length === 0)}
+              disabled={busy || fivem1eStreaming || msmStreaming || abnormalStreaming || mmsStreaming || (mode === "msm" ? msmTurnCount === 0 : mode === "mms" ? mmsTurnCount === 0 : mode === "fivem1e" ? fivem1eTurnCount === 0 : mode === "abnormal" ? abnormalTurnCount === 0 : messages.length === 0)}
             >
               <Trash2 size={18} />
             </button>
@@ -3749,6 +3849,37 @@ function App() {
                 onStreamingChange={setMsmStreaming}
                 onAnsweringChange={setMsmAnswering}
                 onErrorChange={setMsmError}
+              />
+            </section>
+          ) : mode === "mms" ? (
+            <section
+              id="mms-conversation"
+              className={`conversation agent-workspace ${mmsTurnCount > 0 ? "has-conversation" : "is-welcome"}`}
+              data-motion={agentMotion}
+              data-agent-state={activeAgentPresence.state}
+              role="tabpanel"
+              aria-label={currentMode.title}
+            >
+              <AgentStatus presence={activeAgentPresence} language={language} />
+              <RoamingRobot
+                state={activeAgentPresence.state}
+                motion={agentMotion}
+                hasConversation={mmsTurnCount > 0}
+                hasError={Boolean(mmsError)}
+                previewOpen={mmsPreviewOpen}
+              />
+              <MmsMode
+                key={mmsResetEpoch}
+                employeeId={employee?.id}
+                language={language}
+                presence={activeAgentPresence}
+                motion={agentMotion}
+                backendReady={Boolean(mmsStatus?.available)}
+                onTurnCountChange={setMmsTurnCount}
+                onPreviewOpenChange={setMmsPreviewOpen}
+                onStreamingChange={setMmsStreaming}
+                onAnsweringChange={setMmsAnswering}
+                onErrorChange={setMmsError}
               />
             </section>
           ) : mode === "fivem1e" ? (
@@ -3832,7 +3963,11 @@ function App() {
                 previewOpen={Boolean(selectedTask)}
               />
             )}
-            <div className="conversation-scroll" ref={conversationScrollRef}>
+            <div
+              className="conversation-scroll"
+              ref={conversationScrollRef}
+              onScroll={handleConversationScroll}
+            >
               {["mkac", "mes", "wms", "cctvai", "qa"].includes(mode) && !mkacAuthorized ? (
                 <EmployeeLogin
                   mode={mode}
@@ -3989,6 +4124,18 @@ function App() {
                 />
               )}
             </div>
+
+            {messages.length > 0 && showScrollToBottom && (
+              <button
+                type="button"
+                className="scroll-to-bottom-btn"
+                aria-label={language === "ja" ? "最新のメッセージへ移動" : "Cuộn xuống tin nhắn mới nhất"}
+                title={language === "ja" ? "最新へ" : "Xuống cuối"}
+                onClick={() => scrollConversationToEnd(true, { force: true })}
+              >
+                <ArrowDown size={16} aria-hidden="true" />
+              </button>
+            )}
 
             {error && (
               <div className="error-banner" role="alert">
@@ -4254,8 +4401,10 @@ function App() {
   );
 }
 
+const qaSurveyRoute = resolveQaSurveyRoute(window.location.pathname, window.location.search);
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <App />
+    {qaSurveyRoute ? <QaSurveyApp initialView={qaSurveyRoute} /> : <App />}
   </StrictMode>,
 );

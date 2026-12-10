@@ -101,6 +101,7 @@ from src.api.config import (
     MAX_UPLOAD_SIZE_MB,
     MES_QUERY_CACHE_TTL_SECONDS,
     MIN_QUERY_RESPONSE_SECONDS,
+    QA_SURVEY_DB_PATH,
     REPORT_STEP_PACING_SECONDS,
     WMS_VERIFICATION_STEP_PACING_SECONDS,
     MKAC_PAGE_IMAGE_DIR,
@@ -175,6 +176,7 @@ from src.api import fivem1e_agent
 from src.api.fivem1e_agent import router as fivem1e_router
 from src.api import abnormal_agent
 from src.api.abnormal_agent import router as abnormal_router
+from src.api.qa_survey import QaSurveyStore, create_qa_survey_router
 
 ENABLE_AGENT = config.ENABLE_AGENT
 agent_executor = None
@@ -4279,6 +4281,26 @@ app.include_router(fivem1e_router)
 
 abnormal_agent.set_employee_verifier(verify_mkac_employee)
 app.include_router(abnormal_router)
+
+qa_survey_store = QaSurveyStore(QA_SURVEY_DB_PATH)
+app.include_router(
+    create_qa_survey_router(
+        store=qa_survey_store,
+        employee_verifier=verify_mkac_employee,
+    )
+)
+
+
+@app.get("/qa-survey", include_in_schema=False)
+@app.get("/qa-survey/", include_in_schema=False)
+@app.get("/qa-survey/results", include_in_schema=False)
+@app.get("/qa-survey/results/", include_in_schema=False)
+async def qa_survey_spa_entry():
+    """Serve the frontend SPA entry point for standalone QA survey routes."""
+    index_path = FRONTEND_DIST / "index.html"
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Frontend bundle not built.")
+    return FileResponse(index_path, media_type="text/html")
 
 
 if FRONTEND_DIST.exists():

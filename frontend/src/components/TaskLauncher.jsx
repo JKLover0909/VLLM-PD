@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { spotlightVars, taskTransitionName } from "../motion.js";
 
-const MODE_ICONS = { mkac: Building2, mes: Activity, wms: Boxes, cctvai: Cctv, qa: ClipboardCheck, research: FlaskConical, msm: Wrench, fivem1e: ListChecks };
+const MODE_ICONS = { mkac: Building2, mes: Activity, wms: Boxes, cctvai: Cctv, qa: ClipboardCheck, research: FlaskConical, msm: Wrench, mms: Wrench, fivem1e: ListChecks };
 
 // Keys come from task-launcher.js (resolveIconKey); unknown keys fall back to the mode icon.
 const TASK_ICONS = {

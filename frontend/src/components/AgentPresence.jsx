@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { ClipboardList, Pause, Play, X } from "lucide-react";
+import { qaSurveyHref, shouldShowRobotSurveyInvite } from "../qa-survey-route.js";
 import NeuralCore from "./NeuralCore.jsx";
 import { deriveLiveHeartbeat } from "../live-telemetry.js";
 import { formatElapsed } from "../intro.js";
@@ -27,6 +28,15 @@ export default function AgentPresence({ presence, mode, language, motion = true 
   const copy = labels[language] || labels.vi;
   const safePresence = presence || { state: "ready", detail: "" };
   const statusHint = safePresence.detail || copy[safePresence.state] || "";
+  const [dismissed, setDismissed] = useState(() => {
+    try { return sessionStorage.getItem("qa-survey-invite-hidden") === "1"; }
+    catch { return false; }
+  });
+  function hideInvite() {
+    setDismissed(true);
+    try { sessionStorage.setItem("qa-survey-invite-hidden", "1"); } catch { /* Tab storage unavailable. */ }
+  }
+  const ja = language === "ja";
   return (
     <div className={`agent-presence stage agent-mode-${mode}`} data-state={safePresence.state}>
       <div className="agent-stage-visual" data-robot-anchor="home" aria-hidden="true">
@@ -37,6 +47,13 @@ export default function AgentPresence({ presence, mode, language, motion = true 
         <h1 className="agent-headline">{copy.headline}</h1>
         <p className="agent-presence-label">{statusHint}</p>
       </div>
+      {shouldShowRobotSurveyInvite({ state: safePresence.state, dismissed }) && (
+        <div className="qa-welcome-invite">
+          <span>{ja ? "QA業務で、AIにまず何を手伝ってほしいですか？" : "Trong công việc QA, bạn muốn AI hỗ trợ việc gì trước?"}</span>
+          <a href={qaSurveyHref(language)}><ClipboardList size={16} aria-hidden="true" />{ja ? "QAアンケートに回答" : "Làm khảo sát QA"}</a>
+          <button type="button" onClick={hideInvite} aria-label={ja ? "案内を閉じる" : "Ẩn lời mời"}><X size={15} aria-hidden="true" /></button>
+        </div>
+      )}
     </div>
   );
 }

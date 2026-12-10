@@ -598,6 +598,41 @@
         "level": "unit"
       },
       "notes": "Zero new npm dependencies; verified with 195/195 Node unit tests and multi-round headless Chromium Playwright layout/lifecycle checks on built dist. Uncommitted in Dev worktree.",
+      "git_state": "committed"
+    },
+    {
+      "id": "survey.qa_needs",
+      "title": "Bilingual (VI/JA) QA AI Agent needs survey (/qa-survey) and dual-factor protected roadmap results (/qa-survey/results)",
+      "status": "implemented",
+      "enabled": {
+        "dev": true,
+        "prod": false
+      },
+      "flags": [
+        "QA_SURVEY_DB_PATH",
+        "QA_SURVEY_ADMIN_EMPLOYEE_IDS",
+        "QA_SURVEY_ADMIN_KEY"
+      ],
+      "entry_points": [
+        "src/api/qa_survey.py",
+        "src/api/config.py",
+        "src/api/main.py",
+        "scripts/configure_qa_survey_admin.py",
+        "frontend/src/qa-survey-data.js",
+        "frontend/src/qa-survey-route.js",
+        "frontend/src/components/QaSurveyApp.jsx",
+        "frontend/src/qa-survey.css",
+        "frontend/src/main.jsx"
+      ],
+      "tests": [
+        "tests/test_qa_survey.py",
+        "frontend/test/qa-survey.test.js"
+      ],
+      "verified": {
+        "date": "2026-12-02",
+        "level": "unit"
+      },
+      "notes": "Local SQLite storage (`data/qa_survey.sqlite`), zero external/LLM calls on survey data, PBKDF2-HMAC-SHA256 admin gate with allowlisted employee verification. Pending live Dev `frontend/dist` build and admin key setup.",
       "git_state": "untracked"
     }
   ]
