@@ -735,7 +735,7 @@
       "status": "in_progress",
       "enabled": {
         "dev": true,
-        "prod": false
+        "prod": true
       },
       "flags": [
         "WORK_AGENT_ENABLED",
@@ -747,6 +747,7 @@
         "src/api/work_mms.py",
         "src/api/work_links.py",
         "src/api/work_plan.py",
+        "src/api/work_sample.py",
         "Markdowns/MMS_SCHEMA_SURVEY.md",
         "config/work_links.json",
         "frontend/src/chat/ChatWorkspace.jsx",
@@ -766,7 +767,7 @@
         "date": "2026-12-16",
         "level": "smoke"
       },
-      "notes": "Single Dev Work UI; automatic web, Research preference. Employee-only cross-domain lookup: single Lot resolves through WMS production_lot_id and transaction header item_code, never by MES product substitution. MMS material_id lookup requires a usage month; both relationships provisional. Read-only checks with Dev snapshots and 69 targeted Work/SSE tests passed. See Markdowns/MMS_SCHEMA_SURVEY.md. Machine/process mapping and QA integration pending.",
+      "notes": "Unified Work; employee-only sample selection across MES/WMS/MMS, bounded public web lookup. Production WMS snapshot pending; automatic web, Research preference. Employee-only cross-domain lookup: single Lot resolves through WMS production_lot_id and transaction header item_code, never by MES product substitution. MMS material_id lookup requires a usage month; both relationships provisional. Read-only checks with Dev snapshots and 69 targeted Work/SSE tests passed. See Markdowns/MMS_SCHEMA_SURVEY.md. Machine/process mapping and QA integration pending.",
       "git_state": "untracked"
     }
   ]

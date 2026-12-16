@@ -212,6 +212,8 @@ def build_backends(directory, service, pipeline):
             }],
         )
 
+        if meta.get('intent') in {'wms_disabled', 'wms_unavailable', 'wms_incompatible', 'wms_query_error'}:
+            return ToolResult(fact.text, fact.sources, status='UNAVAILABLE')
         state = meta.get('status')
         if state in {'PARTIAL', 'UNAVAILABLE', 'NOT_FOUND', 'ERROR'}:
             return ToolResult(fact.text, fact.sources, status=state)

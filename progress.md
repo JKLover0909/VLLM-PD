@@ -8,6 +8,8 @@
 
 ## Current state
 
+- **Work chọn mẫu (2026-12-16):** `work_sample.py` chọn Lot MES ưu tiên có tham chiếu WMS và máy MMS riêng theo mốc nguồn. Nếu thiếu WMS hay view công đoạn thì trả kết quả từng phần. Production Compose bật web và khai báo WMS, cần bản xuất gốc đã duyệt, không copy dữ liệu Dev.
+
 - **UI Dev 2026-12-16:** Chỉ còn Chat và Work hợp nhất, không còn giao diện dự phòng Work cũ. Cần `CHAT_ENABLED` và `EMPLOYEE_PASSWORD_AUTH_ENABLED`; `WORK_AGENT_ENABLED` cho Work/khách. Cấu hình công khai qua `/ui/config`. Bản frontend mới đã build; backend Dev đã restart. Các API nghiệp vụ cũ còn nguyên. Chưa commit, chưa đụng Production.
 
 - **Liên kết Work (2026-12-16):** không dùng mã sản phẩm MES để tra vật tư. Một Lot MES → `production_lot_id` → `trans_id` → mã vật tư trên header WMS → tồn theo công đoạn. `lookup_work_links` thêm `material_id` + tháng MMS. Chỉ đối chiếu tạm, không suy tồn riêng Lot hoặc giao dịch đã hoàn thành.
@@ -34,6 +36,11 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 - **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-16 — Chọn mẫu Work liên hệ thống và chuẩn bị Production
+
+- Đường hỏi Lot bất kỳ + MES/WMS: đọc view có kiểm soát, không cần gọi LLM phụ cho MES; nhánh MMS và truy vấn web công khai chạy độc lập. Đối chiếu mã vật tư ở backend; không suy quan hệ máy–Lot; vật tư theo tháng và trạng thái máy null là dữ liệu một phần.
+- 110 test Work/WMS/SSE/Compose đạt. Dev smoke qua hàm điều phối thật: có Lot, WMS, MMS và 4 nguồn web, không đưa bản ghi vào model. Production trước triển khai thiếu snapshot WMS và view công đoạn MES; không import dữ liệu. Không kết luận nguyên nhân gốc của timeout MES trước đây.
 
 ### 2026-12-16 — Giữ trước GPU cho embedding/OCR (main 888dba0)
 

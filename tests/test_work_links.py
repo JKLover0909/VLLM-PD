@@ -192,3 +192,30 @@ def test_material_month_required_and_exact_match(snapshots, monkeypatch):
     assert not lookup('material_id','ITEM-B',month='2026-11').details['candidate']
     assert lookup('material_id','ITEM-A',month='2026-11',guest=True).status == 'DENIED'
     assert lookup('item_code','ITEM-A',month='2026-11').status == 'ERROR'
+
+
+def test_auto_pick_prefers_linked_lot_and_survives_old_mes(snapshots):
+    from src.api.work_sample import pick_lot
+    mes = snapshots.parent / 'mes.sqlite'
+    with sqlite3.connect(mes) as db:
+        db.execute("INSERT INTO process_steps(source_id,lot_id,route_id,process_id,process_order) VALUES (1,'LOT-01','R','PROC-A',1)")
+    result = pick_lot()
+    assert result.details['lot'] == 'LOT-01' and 'PROC-A' in result.text
+    assert '2026-07-29' in result.text
+    with sqlite3.connect(mes) as db:
+        db.execute('DROP VIEW v_lot_process_progress')
+    snapshots.rename(snapshots.with_suffix('.offline'))
+    result = pick_lot()
+    assert result.status == 'PARTIAL' and result.details['lot'] in {'LOT-01','LOT-MATERIAL'}
+    assert not snapshots.exists()
+
+
+def test_pick_machine_prioritizes_maintenance_evidence_over_state_only(monkeypatch):
+    from datetime import date
+    from src.api import work_sample
+    rows = {'machine-current-state':[{'machine_id':'AA','state_code':0}],
+            'material-usage':[{'machine_id':'ZZ'}], 'downtime-reason-daily':[]}
+    c = SimpleNamespace(get_anchor=lambda: SimpleNamespace(as_of_date=date(2026, 12, 11)),
+                        get=lambda slug, **kwargs: {'items':rows[slug]}, s=SimpleNamespace(close=lambda: None))
+    monkeypatch.setattr(work_sample.work_mms, '_client', lambda: c)
+    assert work_sample.pick_machine(7)[0] == 'ZZ'

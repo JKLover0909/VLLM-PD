@@ -182,6 +182,7 @@ class ToolResult:
     unverified: bool = False
     details: dict = field(default_factory=dict)
     status: str = ""
+    material_ids: tuple[str, ...] = field(default=(), repr=False)
 
     def __post_init__(self):
         if not self.status:
@@ -418,7 +419,9 @@ async def _stream(body: WorkRequest, ctx: Context, files):
     allowed = {t.name for t in TOOLS if not ctx.is_guest or t.guest_allowed}
     if not files:
         allowed.discard("chat_attachments")
-    if body.web_search or not chat_stream.CHAT_WEB_SEARCH_ENABLED or not chat_stream.web_search_ready():
+    from src.api import work_sample
+    sample = work_sample.requested(body.question, allowed)
+    if (body.web_search and not sample) or not chat_stream.CHAT_WEB_SEARCH_ENABLED or not chat_stream.web_search_ready():
         allowed.discard("web_search")
     system = SYSTEM
     if body.research_scopes == ["research"]:
@@ -458,7 +461,7 @@ async def _stream(body: WorkRequest, ctx: Context, files):
         client = _client_factory()
         extra = {}
         web = ""
-        if body.web_search:
+        if body.web_search and not sample:
             yield _status('ウェブを検索中…' if ja else 'Đang tìm web…')
             try:
                 results = await asyncio.to_thread(
@@ -492,18 +495,31 @@ async def _stream(body: WorkRequest, ctx: Context, files):
             tool_summaries.append(dict(name='chat_attachments', status='PARTIAL' if partial else 'VERIFIED',
                                        unverified=partial, source_count=len(files)))
         messages[-1]['content'] = chat_stream._final_user_content(
-            question_text, doc_text, partial_note, web, images, web_empty=body.web_search and not web,
+            question_text, doc_text, partial_note, web, images, web_empty=body.web_search and not sample and not web,
         )
         budget = MAX_TOTAL_TOOL_CHARS - len(doc_text) - len(web)
         from src.api.work_plan import plan_for, resolve_lot, resolve_materials
 
         plan = plan_for(body.question, allowed)
-        if plan:
-            async def dispatch(name, args):
-                call = SimpleNamespace(function=SimpleNamespace(
-                    name=name, arguments=json.dumps(args, ensure_ascii=False)))
-                return await _execute(call, ctx, body.research_topic, allowed)
 
+        async def dispatch(name, args):
+            call = SimpleNamespace(function=SimpleNamespace(
+                name=name, arguments=json.dumps(args, ensure_ascii=False)))
+            return await _execute(call, ctx, body.research_topic, allowed)
+
+        if sample:
+            yield _status('サンプルを照合しています…' if ja else 'Đang chọn Lot và đối chiếu các nguồn…')
+            web_requested = body.web_search or bool(
+                re.search(r'\bweb\b|ウェブ', body.question, re.I)
+                and not re.search(r'không (?:dùng|tìm|tra|sử dụng) (?:trên )?web|ウェブ検索不要', body.question, re.I)
+            )
+            steps = await work_sample.collect(body.question, allowed, dispatch, web_requested)
+            messages[0]['content'] += (
+                '\nĐã chọn mẫu theo yêu cầu. Lot và máy là hai mẫu độc lập. Dùng đúng nguồn đã tra; '
+                'phân biệt mốc nhập MES với ngày sản xuất. Thiếu nguồn nào thì nêu rõ, không yêu cầu '
+                'người dùng chọn lại mẫu. Nguồn web chỉ dùng giải thích phương pháp, dẫn URL đã nhận.'
+            )
+        elif plan:
             yield _tool_event("mes_data", "running")
             pending = [resolve_lot(plan.lot)]
             state_tool = "mms_get_machine_current_state"
@@ -539,7 +555,10 @@ async def _stream(body: WorkRequest, ctx: Context, files):
                     yield _tool_event("wms_inventory", "done")
             # Never let a second model call replace the server-resolved key.
             allowed.difference_update({"wms_inventory", "mes_data", "lookup_work_links"})
+        if sample or plan:
             evidence = []
+            if sample:
+                yield _status('照合結果をまとめています…' if ja else 'Đang tổng hợp kết quả đối chiếu…')
             step_limit = min(MAX_TOOL_CHARS, (budget - 600) // len(steps))
             for name, result in steps:
                 status = result.status
@@ -570,7 +589,7 @@ async def _stream(body: WorkRequest, ctx: Context, files):
                   .get(request[1].upper()) if request else None)
         retry_target = None
         # A completed inventory-only plan needs synthesis, not speculative extra calls.
-        force_text = bool(plan and not re.search(
+        force_text = sample or bool(plan and not re.search(
             r"\bhr\b|nhân sự|tài liệu|quy định|web|research|bảo trì|oee|dừng máy|資料|保全|人事",
             body.question, re.I,
         ) and ("mms" not in body.question.lower() or plan.needs_machine))
@@ -587,7 +606,7 @@ async def _stream(body: WorkRequest, ctx: Context, files):
             )
             message = response.choices[0].message
             calls = list(message.tool_calls or [])
-            if not calls and step == 0 and target in allowed:
+            if not final and not calls and step == 0 and target in allowed:
                 retry_target = target
                 continue
             if retry_target and not any(c.function.name == retry_target for c in calls):
@@ -762,7 +781,10 @@ async def work_stream(request: Request) -> StreamingResponse:
     if _rate_limiter is not None:
         await _rate_limiter(request, "work", QUERY_RATE_LIMIT, 60)
     files = _attachments(payload, Context(employee, payload.ui_language))
-    if payload.web_search:
+    from src.api.work_sample import requested
+    if payload.web_search and not requested(payload.question, {
+        t.name for t in TOOLS if employee.id != GUEST_EMPLOYEE_ID or t.guest_allowed
+    }):
         if not chat_stream.CHAT_WEB_SEARCH_ENABLED:
             raise HTTPException(
                 status_code=503,

@@ -108,6 +108,12 @@ def _run(name: str, args: dict[str, Any]) -> ToolResult:
         else "MMS · dữ liệu chưa xác định mốc"
     )
     payload = dict(data)
+    missing_state = (name == 'get_machine_current_state' and data.get('found') and not any(
+        row.get('state_code') is not None or row.get('state_name')
+        for row in data.get('rows') or [] if isinstance(row, dict)
+    ))
+    if missing_state:
+        payload['warning'] = 'Có máy nhưng thiếu trạng thái, không suy thành Offline.'
     if unavailable:
         payload["warning"] = (
             "MMS Views API không khả dụng; không có số liệu để trả lời. "
@@ -131,8 +137,11 @@ def _run(name: str, args: dict[str, Any]) -> ToolResult:
     return ToolResult(
         text=text,
         sources=[source],
+        material_ids=tuple(row['material_id'] for row in (data.get('rows') or [])
+                           if isinstance(row, dict) and isinstance(row.get('material_id'), str))
+        if name == 'get_material_usage' and not unavailable else (),
         status=("UNAVAILABLE" if unavailable else "NOT_FOUND" if data.get("found") is False
-                else "PARTIAL" if partial else "VERIFIED" if anchor else "UNVERIFIED"),
+                else "PARTIAL" if partial or missing_state else "VERIFIED" if anchor else "UNVERIFIED"),
         details={
             "data_as_of": anchor,
             "unavailable": bool(data.get("unavailable")),

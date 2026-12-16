@@ -436,3 +436,62 @@ def test_lot_no_audit_never_falls_back_to_product(harness, monkeypatch, audit):
     post(harness, question='Tra MES mã hàng Lot DEMO-X và WMS tồn kho')
     assert not harness['backend_calls']
     assert 'không đối chiếu' in str(client.calls[0]['messages']).lower()
+
+
+SAMPLE = ('Tôi cần đánh giá rủi ro gián đoạn sản xuất liên quan đến 1 lot bất kỳ và 1 mã máy bất kỳ. '
+          'MES: mã sản phẩm và công đoạn. WMS: tìm nhật ký giao dịch theo production_lot_id và tồn kho. '
+          'MMS: trạng thái, các lần dừng và vật tư bảo trì 7 ngày. Web: phân biệt dừng máy và tổn thất sản lượng.')
+
+
+@pytest.mark.parametrize('available', [True, False])
+def test_sample_preserves_independent_sources(harness, monkeypatch, available):
+    from src.api import work_sample, work_links, work_mms
+    from datetime import date
+    monkeypatch.setattr(work_sample, 'pick_lot', lambda: work_agent.ToolResult(
+        'lot sample', [{'title':'MES'}], details={'lot':'LOT-A'}))
+    monkeypatch.setattr(work_links, 'audit_for_lot', lambda lot: {'status':'ok','rows':1,'items':['MAT-01']} if available else {'status':'disabled'})
+    monkeypatch.setattr(work_sample, 'pick_machine', lambda days: ('MX-01', date(2026, 12, 3)))
+    monkeypatch.setattr(work_agent, 'TOOLS', (*work_agent.TOOLS, *work_mms.MMS_TOOLS))
+    calls = []
+    async def backend(args, ctx):
+        calls.append(args)
+        return work_agent.ToolResult('sample', [{'title':'MMS'}], material_ids=('MAT-01',) if 'month' in args else ())
+    for tool in work_mms.MMS_TOOLS:
+        monkeypatch.setitem(work_agent.TOOL_BY_NAME, tool.name, tool)
+        monkeypatch.setitem(work_agent._backends, tool.name, backend)
+    client = harness['use']([_reply('answer')])
+    events = post(harness, question=SAMPLE)
+    assert events[-1]['type'] == 'done' and len(client.calls) == 1
+    assert client.calls[0]['tool_choice'] == 'none'
+    assert {v.get('month') for v in calls if 'month' in v} == {'2026-11','2026-12'}
+    assert any(v.get('from_date')=='2026-11-27' and v['to_date']=='2026-12-03' for v in calls)
+    assert all(v['machine_id']=='MX-01' for v in calls)
+    names = [n for n, _, _ in harness['backend_calls']]
+    assert 'mes_data' not in names and ('wms_inventory' in names) == available
+    assert names.count('web_search') == 1
+    for n, args, _ in harness['backend_calls']:
+        if n == 'web_search':
+            assert all(k not in args['question'] for k in ('LOT-A','MAT-01','MX-01','production_lot_id'))
+    if available:
+        assert 'Trùng mã trong mẫu: MAT-01' in str(client.calls[0]['messages'])
+    if not available:
+        assert any(i['name']=='wms_inventory' and i['status']=='UNAVAILABLE' for e in events if e['type']=='work_tools' for i in e['items'])
+
+
+def test_sample_guest_never_runs_private_selection(harness, monkeypatch):
+    from src.api import work_sample
+    monkeypatch.setattr(work_sample,'pick_lot',lambda: pytest.fail('guest read'))
+    harness['use']([_reply('no access')])
+    post(harness, question=SAMPLE, employee_id=GUEST_EMPLOYEE_ID)
+    assert not harness['backend_calls']
+
+
+def test_sample_handles_web_unavailable_and_explicit_lookup(harness, monkeypatch):
+    from src.api import chat_stream, work_sample
+    monkeypatch.setattr(chat_stream, 'web_search_ready', lambda: False)
+    monkeypatch.setattr(work_sample, 'pick_lot', lambda: work_agent.ToolResult('missing', status='UNAVAILABLE'))
+    client = harness['use']([_reply('offline')])
+    events = post(harness, question='Tra MES chọn một Lot bất kỳ, WMS tồn kho và web về downtime', web_search=True)
+    assert events[-1]['type'] == 'done' and len(client.calls) == 1
+    assert not harness['backend_calls']
+    assert any(i['name']=='web_search' and i['status']=='UNAVAILABLE' for e in events if e['type']=='work_tools' for i in e['items'])

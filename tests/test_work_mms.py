@@ -287,3 +287,13 @@ def test_work_stream_calls_mms_tool_and_returns_views_provenance(registry, monke
         for tool in client.calls[0]["tools"]
     }
     assert "mms_search_machines" in offered
+
+
+@pytest.mark.parametrize('state,expected', [(None,'PARTIAL'), (0,'VERIFIED')])
+def test_state_null_is_not_offline(registry, monkeypatch, state, expected):
+    monkeypatch.setattr(work_mms, 'configured', lambda: True)
+    monkeypatch.setattr(work_mms, '_client', lambda: NS())
+    work_mms._MMS_TOOLS['get_machine_current_state']['fn'] = lambda *a, **kw: {
+        'found': True, 'total': 1, 'data_as_of':'2026-12-11',
+        'rows':[{'machine_id':'SYN-01','state_name':None,'state_code':state}]}
+    assert work_mms._run('get_machine_current_state', {'machine_id':'SYN-01'}).status == expected

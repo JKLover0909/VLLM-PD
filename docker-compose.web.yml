@@ -18,6 +18,7 @@ services:
       GPU_RESERVE_MB: "2048"
       CHAT_ENABLED: "true"
       CHAT_FILES_ENABLED: "true"
+      CHAT_WEB_SEARCH_ENABLED: "true"
       CHAT_VISION_ENABLED: "true"
       WORK_AGENT_ENABLED: "true"
       EMPLOYEE_PASSWORD_AUTH_ENABLED: "true"
@@ -47,6 +48,17 @@ services:
       EMPLOYEE_DIRECTORY_SUMMARY_PATH: "/app/documents/MKAC/0. Thong tin nhan su va lanh dao MKAC.html"
       MES_DATABASE_ENABLED: "true"
       MES_DATABASE_PATH: /app/data/mes.sqlite
+      # Separate Production snapshot; unavailable until an approved import.
+      MES_WMS_DATABASE_ENABLED: "true"
+      MES_WMS_DATABASE_PATH: /app/data/mes_wms.sqlite
+      WMS_SQL_AGENT_ENABLED: "true"
+      WMS_SEMANTIC_MODEL_PATH: /app/config/wms_semantic_model.json
+      WMS_SQL_AGENT_MAX_ROWS: "50"
+      WMS_SQL_AGENT_TIMEOUT: "2"
+      WMS_SQL_AGENT_MAX_ATTEMPTS: "2"
+      WMS_SQL_AGENT_MODEL: local-qwen-coder
+      WMS_SQL_PLANNER_MAX_TOKENS: "1200"
+      WMS_SQL_ANSWER_MAX_TOKENS: "384"
       MES_SQL_AGENT_ENABLED: "true"
       MES_SEMANTIC_MODEL_PATH: /app/config/mes_semantic_model.json
       MES_SQL_AGENT_MAX_ROWS: "100"
