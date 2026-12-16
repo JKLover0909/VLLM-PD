@@ -64,6 +64,12 @@ async def resolve_materials(lot: str) -> ToolResult:
     codes = [code for code in result['items'] if isinstance(code, str)
              and re.fullmatch(_CODE, code) and MesWmsDatabase._extract_code_after(
                  'item code ' + code, MesWmsDatabase.ITEM_LABEL) == code]
+    if result.get('origin') == 'D_MATERIAL':
+        return ToolResult('Đối chiếu một phần: mã vật tư ghi nhận trong MES trùng mã tồn WMS: '
+                          + (', '.join(codes) or 'không có mã dùng được')
+                          + '. Không có nhật ký giao dịch; không phải tồn riêng của Lot.',
+                          [{'title': 'MES · D_MATERIAL → WMS · ITEM_CODE', 'type': 'database',
+                            'data_as_of': result.get('data_as_of')}], status='PARTIAL', details={'items': codes})
     partial = result.get('incomplete') or len(codes) != len(result['items'])
     source = {'title': 'WMS · production_lot_id → trans_id → item_code',
               'type': 'database', 'data_as_of': result.get('data_as_of')}

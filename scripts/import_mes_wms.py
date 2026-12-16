@@ -745,6 +745,7 @@ def _write_metadata(
     source_path: Path,
     plan: ImportPlan,
     imported_at: str,
+    *, oracle_stage: bool = False,
 ) -> None:
     stats = plan.stats
     target.execute(
@@ -755,7 +756,7 @@ def _write_metadata(
         ) VALUES (?, ?, ?, ?, ?, ?)
         """,
         (
-            "MES_WMS_MKHC_PW",
+            "MES_WMS_PW" if oracle_stage else "MES_WMS_MKHC_PW",
             str(source_path),
             _sha256(source_path),
             source_path.stat().st_size,
@@ -790,9 +791,9 @@ def _write_metadata(
         "data_contract_version": DATA_CONTRACT_VERSION,
         "semantic_contract_version": SEMANTIC_CONTRACT_VERSION,
         "semantic_epoch": CURRENT_SEMANTIC_EPOCH,
-        "source_schema": SOURCE_SCHEMA,
-        "plant_id": PLANT_ID,
-        "source_export_date": _source_export_date(source_path),
+        "source_schema": "MES_WMS" if oracle_stage else SOURCE_SCHEMA,
+        "plant_id": "UNCONFIRMED" if oracle_stage else PLANT_ID,
+        "source_export_date": imported_at[:10] if oracle_stage else _source_export_date(source_path),
         "imported_at": imported_at,
         "current_row_count": quality[0],
         "valid_quantity_row_count": quality[1],
@@ -881,12 +882,17 @@ def _build_import_plan(
         raise FileNotFoundError(f"Không tìm thấy WMS export: {source_path}")
     schema_path.read_text(encoding="utf-8")
 
+    return plan_from_rows(iter_allowlisted_rows(source_path))
+
+
+def plan_from_rows(rows: Iterator[ParsedRow]) -> ImportPlan:
+    """Apply the same validation to dump rows and projected Oracle rows."""
     staged: dict[str, list[dict[str, Any]]] = {
         table: [] for table in RAW_TABLE_COLUMNS
     }
     candidate_rows = {table: 0 for table in RAW_TABLE_COLUMNS}
     invalid_quantity_rows = {table: 0 for table in RAW_TABLE_COLUMNS}
-    for parsed in iter_allowlisted_rows(source_path):
+    for parsed in rows:
         candidate_rows[parsed.table] += 1
         staged[parsed.table].append(parsed.values)
         valid_quantity = _validate_parsed_row(parsed)
@@ -927,6 +933,7 @@ def _populate_database(
     schema_path: Path,
     plan: ImportPlan,
     imported_at: str,
+    *, oracle_stage: bool = False,
 ) -> None:
     """Populate and validate one staged plan in the supplied SQLite connection."""
     stats = plan.stats
@@ -955,7 +962,7 @@ def _populate_database(
             valid = _insert_transaction_detail(target, row)
             stats.inserted_rows["PW_TRANS_DETAIL"] += 1
             assert bool(valid) == bool(_quantity(row["QTY"])[1])
-        _write_metadata(target, source_path, plan, imported_at)
+        _write_metadata(target, source_path, plan, imported_at, oracle_stage=oracle_stage)
 
     foreign_key_errors = target.execute("PRAGMA foreign_key_check").fetchall()
     if foreign_key_errors:
@@ -963,7 +970,7 @@ def _populate_database(
     integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
     if integrity != "ok":
         raise RuntimeError(f"SQLite integrity_check WMS thất bại: {integrity}")
-    compatibility = validate_snapshot_connection(target)
+    compatibility = validate_snapshot_connection(target, oracle_stage=oracle_stage)
     if not compatibility["compatible"]:
         raise RuntimeError(
             "WMS snapshot vừa build không tương thích: "

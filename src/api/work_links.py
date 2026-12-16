@@ -124,6 +124,28 @@ def _mes(key, value):
                     imported_at=stamp[0] if stamp else None)
 
 
+def matched_materials(db, lot=None):
+    """Exact material codes in the same approved Oracle batch, not a movement log."""
+    meta = dict(db.execute('SELECT key,value FROM schema_metadata'))
+    if meta.get('source_schema') != 'MES_WMS' or not meta.get('batch_id'):
+        return []
+    mes = MesDatabase.from_env()
+    if not mes or not mes.available:
+        return []
+    db.execute('ATTACH DATABASE ? AS production', (mes.db_path.resolve().as_uri() + '?mode=ro',))
+    other = dict(db.execute('SELECT key,value FROM production.schema_metadata'))
+    if any(other.get(k) != meta[k] for k in ('target', 'batch_id')):
+        return []
+    query = """SELECT DISTINCT l.lot_id, m.material_id
+        FROM production.lot_materials m JOIN production.lots l USING(lot_id,route_id)
+        JOIN production.v_lot_error_summary v ON v.lot_pk=l.lot_pk
+        JOIN main.v_wms_current_balance_by_process_item b ON b.item_code=m.material_id
+        WHERE b.quantity_valid=1"""
+    if lot is None:
+        return [r[0] for r in db.execute('SELECT DISTINCT lot_id FROM (' + query + ') ORDER BY lot_id LIMIT 500')]
+    return [r[1] for r in db.execute(query + ' AND l.lot_id=? ORDER BY m.material_id LIMIT 5', (lot,))]
+
+
 def audit_for_lot(lot):
     return _warehouse("lot_no", lot, include_items=True)
 
@@ -151,6 +173,13 @@ def _warehouse(key, value, *, include_items=False):
             (source["dataset"],),
         ).fetchone()
         if status == "SUPPRESSED" or state != "PRESENT_NONEMPTY":
+            if include_items:
+                codes = matched_materials(db, value)
+                if codes:
+                    current = db.execute("SELECT source_as_of FROM wms_dataset_evidence WHERE dataset=? AND status!='SUPPRESSED'", (wms.DATASET_CURRENT,)).fetchone()
+                    if current:
+                        return dict(status='ok', origin='D_MATERIAL', items=codes[:4], rows=len(codes),
+                                    incomplete=True, data_as_of=current[0])
             return dict(source, status="suppressed")
         rows = db.execute(sql, (value,)).fetchone()[0]
         if include_items:

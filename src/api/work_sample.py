@@ -39,7 +39,7 @@ def linked_lots():
             WHERE dataset IN (?, ?) AND status != 'SUPPRESSED'
             AND source_state='PRESENT_NONEMPTY'""", (wms.DATASET_AUDIT, wms.DATASET_CURRENT)).fetchone()[0]
         if ready != 2:
-            return set()
+            return set(links.matched_materials(db))
         return {row[0] for row in db.execute("""SELECT DISTINCT d.production_lot_id
             FROM wms_raw_transaction_details d JOIN wms_raw_transaction_headers h USING(trans_id)
             JOIN v_wms_current_balance_by_process_item b ON b.item_code=h.item_code
@@ -126,7 +126,7 @@ async def collect(question, allowed, dispatch, web_requested):
         if audit.status == 'UNAVAILABLE':
             return steps + [('wms_inventory', audit)]
         if audit.sources:
-            audit.text += f" Mốc nhật ký WMS: {audit.sources[0].get('data_as_of') or 'chưa rõ'}."
+            audit.text += f" Mốc nguồn WMS: {audit.sources[0].get('data_as_of') or 'chưa rõ'}."
         steps.append(('lookup_work_links', audit))
         codes = audit.details.get('items', [])[:4]
         inventory = await asyncio.gather(*(dispatch('wms_inventory', {

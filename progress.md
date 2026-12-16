@@ -8,6 +8,8 @@
 
 ## Current state
 
+- **Oracle MKHC (2026-12-16):** Đã chuyển Dev sang cặp snapshot mới sau kiểm tra staging và backup. Work chọn mẫu nối vật tư MES với WMS cùng batch khi không có audit. MMS vẫn lấy máy độc lập qua Views API. Chưa chuyển dữ liệu Production; phải xuất riêng `--target prod`.
+
 - **Work chọn mẫu (2026-12-16):** `work_sample.py` chọn Lot MES ưu tiên có tham chiếu WMS và máy MMS riêng theo mốc nguồn. Nếu thiếu WMS hay view công đoạn thì trả kết quả từng phần. Production Compose bật web và khai báo WMS, cần bản xuất gốc đã duyệt, không copy dữ liệu Dev.
 
 - **UI Dev 2026-12-16:** Chỉ còn Chat và Work hợp nhất, không còn giao diện dự phòng Work cũ. Cần `CHAT_ENABLED` và `EMPLOYEE_PASSWORD_AUTH_ENABLED`; `WORK_AGENT_ENABLED` cho Work/khách. Cấu hình công khai qua `/ui/config`. Bản frontend mới đã build; backend Dev đã restart. Các API nghiệp vụ cũ còn nguyên. Chưa commit, chưa đụng Production.
@@ -36,6 +38,18 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 - **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-16 — Áp dụng snapshot Oracle trên Dev
+
+- Chủ dự án xác nhận owner WMS thuộc MKHC. `oracle_stage.py --prepare-mkhc` tạo bản sao sau verify, giữ nguyên staging; với job mới đặt `MES_ORACLE_DSN` trên máy AI. Áp dụng cặp mới khi app Dev dừng, giữ backup cục bộ. Không thay Production bằng dữ liệu Dev.
+- Full harness: 1340 backend, 176 frontend. Smoke Dev sau khi app healthy: MES đọc được, WMS trả dòng tồn theo mã vật tư cùng batch. Smoke đầu gọi `_run` sai tiền tố, chạy lại qua registry MMS: trạng thái máy PARTIAL, lịch sử dừng NOT_FOUND, không diễn giải thành không dừng. Chưa gọi LLM.
+
+### 2026-12-16 — Khảo sát Oracle vòng 2 và công cụ staging (chưa commit)
+
+- Kết quả tổng hợp và thiết kế: `Markdowns/ORACLE_MES_HANDOFF.md` mục 11. Đọc được 6 bảng WMS; Lot duy nhất; nhật ký giao dịch WMS timeout; chưa có số giao mã Oracle.
+- Mới: `scripts/oracle_stage.py` + `tests/test_oracle_stage.py`; `import_mes_wms.py` tách `plan_from_rows`, thêm cờ `oracle_stage` (mặc định giữ hành vi cũ); validator WMS từ chối bộ `plant_id=UNCONFIRMED` nếu không bật cờ.
+- Kiểm chứng: 10 test staging, vòng SSH dữ liệu tổng hợp, `harness-check.sh full` (1.339 backend, 176 frontend). Chưa chạy trích xuất Oracle thật (cần người vận hành đăng nhập); không thay DB Dev/Production, không restart, không commit.
+- Dev runtime cùng thời điểm: MES đọc được, WMS tương thích, MMS mốc 2026-12-11. Production không kiểm tra trong phiên này (hook chặn cổng 8001).
 
 ### 2026-12-16 — Chọn mẫu Work liên hệ thống và chuẩn bị Production
 

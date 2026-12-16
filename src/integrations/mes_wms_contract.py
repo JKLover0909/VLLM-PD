@@ -345,7 +345,9 @@ def _expected_capabilities_from_evidence(
     )
 
 
-def validate_snapshot_connection(connection: sqlite3.Connection) -> dict[str, Any]:
+def validate_snapshot_connection(
+    connection: sqlite3.Connection, *, oracle_stage: bool = False,
+) -> dict[str, Any]:
     """Return a non-throwing structural and semantic compatibility report."""
     try:
         object_rows = connection.execute(
@@ -566,8 +568,10 @@ def validate_snapshot_connection(connection: sqlite3.Connection) -> dict[str, An
             or metadata.get("semantic_contract_version")
             != SEMANTIC_CONTRACT_VERSION
             or metadata.get("semantic_epoch") != CURRENT_SEMANTIC_EPOCH
-            or metadata.get("source_schema") != SOURCE_SCHEMA
-            or metadata.get("plant_id") != PLANT_ID
+            or metadata.get("source_schema") not in (
+                ("MES_WMS",) if oracle_stage else (SOURCE_SCHEMA, "MES_WMS")
+            )
+            or metadata.get("plant_id") != ("UNCONFIRMED" if oracle_stage else PLANT_ID)
         )
         foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
         integrity = connection.execute("PRAGMA integrity_check").fetchone()

@@ -82,8 +82,8 @@
         "tests/test_import_mes_database.py"
       ],
       "verified": {
-        "date": "2026-10-31",
-        "level": "unit"
+        "date": "2026-12-16",
+        "level": "smoke"
       },
       "notes": "Uncommitted edits in mes_config.py, mes_prompts.py and mes_query_service.py. tests/test_mes_integration.py is excluded from the default suite.",
       "git_state": "modified"
@@ -103,19 +103,21 @@
         "src/integrations/mes_wms_database.py",
         "src/integrations/mes_wms_contract.py",
         "src/integrations/wms_sql_agent.py",
-        "scripts/import_mes_wms.py"
+        "scripts/import_mes_wms.py",
+        "scripts/oracle_stage.py"
       ],
       "tests": [
         "tests/test_mes_wms_database.py",
         "tests/test_wms_sql_agent.py",
         "tests/test_wms_api.py",
-        "tests/test_import_mes_wms.py"
+        "tests/test_import_mes_wms.py",
+        "tests/test_oracle_stage.py"
       ],
       "verified": {
-        "date": "2026-10-31",
-        "level": "unit"
+        "date": "2026-12-16",
+        "level": "smoke"
       },
-      "notes": "Dev only. Production stays disabled until a separate release/data lifecycle is approved (AGENTS.md 4.2b, DEPLOY.md 8).",
+      "notes": "Dev Oracle snapshot verified; Production flag enabled but requires a separate production batch.",
       "git_state": "committed"
     },
     {
