@@ -35,6 +35,11 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-16 — Giữ trước GPU cho embedding/OCR (main 888dba0)
+
+- `src/rag/gpu_reserve.py` + `GPU_RESERVE_MB` (Production 2048 trong `docker-compose.web.yml`, mặc định tắt): sau khi nạp mô hình, cấp phát rồi thả một khối để PyTorch giữ trong cache của tiến trình. Lùi nửa kích thước nếu không đủ, không làm app lỗi. Production: tiến trình Meibook từ ~1,8 GiB lên ~3,7 GiB GPU, giữ ổn sau 2 truy vấn, 0 OOM, 0 lần khởi động lại.
+- **Giới hạn:** chỉ giữ được phần đã cấp phát trong tiến trình; không chặn tiến trình khác chiếm phần còn trống trước khi app khởi động, và mất khi container dừng. Docling VLM (không dùng) có gọi `empty_cache`. Chưa thử OCR PDF scan lớn. Muốn đảm bảo thật thì giảm `gpu_memory_utilization` của vLLM.
+
 ### 2026-12-16 — Đổi tên model và khóa LLM (main 27b622b)
 
 - `hingon` → `vtea-1.2-mini` (gateway + nhãn); giữ id `hingon`/alias `chat-hingon`. Dev và Production đã pull/triển khai: LiteLLM và app recreate; Chat/Work với cả hai model `fallback:false`. Khóa API do người vận hành tự đặt trong `.env.docker` (không ghi vào repo).
