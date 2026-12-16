@@ -203,6 +203,7 @@ from src.api.account_auth import create_account_router
 from src.api.google_auth import create_google_auth_router
 from src.api import chat_stream, work_agent
 from src.api import work_links, work_mms
+from src.rag import gpu_reserve
 from src.api.work_tools import build_backends
 from src.api.chat_stream import router as chat_router
 from src.api.qa_survey import QaSurveyStore, create_qa_survey_router
@@ -464,6 +465,8 @@ async def lifespan(app: FastAPI):
     
     # Khởi tạo bộ phân tích tài liệu Docling
     doc_parser = DocumentParser()
+    # Keep a slice of the shared GPU for embedding/OCR (off unless GPU_RESERVE_MB is set).
+    gpu_reserve.reserve_gpu_memory(gpu_reserve.configured_reserve_mb())
     web_searcher = WebSearcher()
     
     # Khởi tạo RAG Pipeline kết nối với LiteLLM

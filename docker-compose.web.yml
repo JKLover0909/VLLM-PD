@@ -12,6 +12,10 @@ services:
       ENABLE_AGENT: "false"
       # Unified Chat/Work with employee sign-in. MMS_VIEW_API_URL/KEY and the
       # Gmail sender come from env_file; they are intentionally not set here.
+      # Shared GPU: keep this much allocator cache for embedding/OCR after the
+      # models load (MiB). 0 disables. It does not stop other processes from
+      # taking memory that is still free when the container starts.
+      GPU_RESERVE_MB: "2048"
       CHAT_ENABLED: "true"
       CHAT_FILES_ENABLED: "true"
       CHAT_VISION_ENABLED: "true"
