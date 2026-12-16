@@ -39,7 +39,7 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 - `hingon` → `vtea-1.2-mini` (gateway + nhãn); giữ id `hingon`/alias `chat-hingon`. Dev và Production đã pull/triển khai: LiteLLM và app recreate; Chat/Work với cả hai model `fallback:false`. Khóa API do người vận hành tự đặt trong `.env.docker` (không ghi vào repo).
 - **Cổng LiteLLM Production:** host port lấy từ biến shell `LITELLM_PROXY_PORT` (mặc định 4000), không từ `.env.docker`. Production dùng 4002, nên mọi lần recreate LiteLLM phải chạy `LITELLM_PROXY_PORT=4002 docker compose -f docker-compose.web.yml up -d --force-recreate --no-deps litellm`. Lần recreate đầu bị lộ cổng 4000 và đã sửa lại.
-- App Production vẫn cần cả hai `-f` (`docker-compose.web.yml` và `~/meibook-prod-cpu-override.yml`) vì GPU gần đầy.
+- App Production đã quay lại GPU (2026-12-16, GPU còn ~5,7 GiB trống): recreate chỉ với `docker-compose.web.yml`. Nếu app lại OOM khi nạp BGE-M3 (vLLM giữ ~90 GB, tiến trình khác dao động), recreate lại với `-f ~/meibook-prod-cpu-override.yml` (tệp vẫn còn trên server, ngoài Git).
 
 ### 2026-12-16 — Triển khai Production (main 18c0c3d)
 
