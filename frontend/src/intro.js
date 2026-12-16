@@ -6,8 +6,8 @@
 // app; reduced-motion users get the short variant. "?intro=0" turns it off
 // for a single load (kiosk screens, demos, automated tests).
 
-export const INTRO_DURATION_MS = 2600;
-export const INTRO_REDUCED_MS = 600;
+export const INTRO_DURATION_MS = 1150;
+export const INTRO_REDUCED_MS = 300;
 
 export function shouldPlayIntro({ search = "" } = {}) {
   try {

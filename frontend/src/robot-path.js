@@ -42,15 +42,23 @@ export function robotAnchorSelectors(target) {
     case "home":
       return [".agent-presence.stage [data-robot-anchor]"];
     case "corner":
-      return [".conversation-scroll"];
+      return [".conversation-scroll", ".chat-scroll"];
     case "preview":
       return [".task-preview"];
     case "composer":
-      return [".composer"];
+      return [".composer", ".chat-composer-box"];
     case "error":
-      return [".error-banner", '.message[data-latest="true"] .msm-error[role="alert"]'];
+      return [
+        ".error-banner",
+        '.message[data-latest="true"] .msm-error[role="alert"]',
+        '.chat-msg-ai[data-latest="true"] .chat-flag.is-error[role="alert"]',
+        ".chat-composer .chat-flag.is-error[role=\"alert\"]",
+      ];
     case "message":
-      return ['.message[data-latest="true"] .message-avatar'];
+      return [
+        '.message[data-latest="true"] .message-avatar',
+        '.chat-msg-ai[data-latest="true"] .message-avatar',
+      ];
     default:
       return typeof target === "string" && target.startsWith("card:")
         ? [`.task-card[data-task-index="${target.slice(5)}"]`]

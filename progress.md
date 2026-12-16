@@ -8,17 +8,340 @@
 
 ## Current state
 
-_Cập nhật: 2026-12-02 (nâng cấp giao diện 3D Neural Core + telemetry sống theo sự kiện thật trên Dev; stack Docker máy cũ đã dừng sau khi chuyển Production sang server mới)_
+- **UI Dev 2026-12-16:** Chỉ còn Chat và Work hợp nhất, không còn giao diện dự phòng Work cũ. Cần `CHAT_ENABLED` và `EMPLOYEE_PASSWORD_AUTH_ENABLED`; `WORK_AGENT_ENABLED` cho Work/khách. Cấu hình công khai qua `/ui/config`. Bản frontend mới đã build; backend Dev đã restart. Các API nghiệp vụ cũ còn nguyên. Chưa commit, chưa đụng Production.
 
-- **Checkout:** `/home/jkl/Code/VLLM-PD-dev`, nhánh `dev` @ `4b956b9` (khớp `origin/dev`; `main` @ `f02fdde` chứa toàn bộ lịch sử `dev`).
-- **Working tree Dev:** thay đổi chưa commit của phiên 2026-12-02 cho `frontend.living_ui` (`neural-core.js`, `live-telemetry.js`, `NeuralCore.jsx`, cập nhật `IntroSplash.jsx`, `AgentPresence.jsx`, `MessageList.jsx`, `ChatInput.jsx`, `main.jsx`, `MsmMode.jsx`, `Fivem1eMode.jsx`, `AbnormalMode.jsx`, `intro.js`, `agent-presence.js`, `intro.css`, `styles.css`, `Markdowns/AI_INTERFACE_MOTION.md` và bộ test tương ứng).
-- **Kiểm thử đã chạy (2026-12-02, Dev):**
-  - `npm --prefix frontend test`: **195/195** pass.
-  - `npm --prefix frontend run build`: sạch (`~157,4 KB` gzip JS, `~25,2 KB` gzip CSS, 0 dependency mới).
-  - Playwright Chromium headless trên bundle đã build: **897/897** phép kiểm tra qua 3 vòng liên tiếp + vòng kiểm tra bổ sung sau tinh chỉnh (24 tổ hợp viewport/theme/ngôn ngữ, chuyển nhanh mọi chế độ, `prefers-reduced-motion`, nút tắt chuyển động, dòng thời gian SSE nhiều bước, huy hiệu thời gian đo thật).
-  - `git diff --check`: sạch.
+- **Liên kết Work (2026-12-16):** không dùng mã sản phẩm MES để tra vật tư. Một Lot MES → `production_lot_id` → `trans_id` → mã vật tư trên header WMS → tồn theo công đoạn. `lookup_work_links` thêm `material_id` + tháng MMS. Chỉ đối chiếu tạm, không suy tồn riêng Lot hoặc giao dịch đã hoàn thành.
+
+- **Email/mật khẩu nhân viên — đã bật trên Dev, chưa commit:** đăng nhập email công ty + mật khẩu; lần đầu dùng mã nhân viên rồi bắt buộc đặt mật khẩu mới (≥12 ký tự). Truy cập: `http://localhost:8002` hoặc **`https://192.168.10.20:8443`** (proxy TLS `meibook-tls-dev`, chứng chỉ tự ký trong `data/tls/`, trình duyệt sẽ cảnh báo một lần). Mật khẩu/mã khôi phục bị từ chối nếu Origin không nằm trong `EMPLOYEE_AUTH_ORIGIN`; HTTP qua IP LAN không dùng được (UI hiện liên kết HTTPS). Phiên SQLite (`data/employee_auth.sqlite`), cookie HttpOnly; `verify_mkac_employee` từ chối ID không khớp phiên khi `EMPLOYEE_AUTH_ENFORCED=true`; `/auth/employee` chỉ nhận khách. **Quên mật khẩu:** `/auth/password/reset/{request,confirm}` gửi mã 6 số (HMAC, 10 phút, một lần, 5 lần thử) qua `GmailSender` sẵn có của Meibook (tài khoản Gmail/token Dev; NemoClaw cũng gọi Gmail theo đường này qua `lab-ssh`, không có dịch vụ gửi thư riêng); chỉ gửi tới địa chỉ `@meiko.vn` trong danh bạ; đổi mật khẩu + thu hồi mọi phiên cùng một giao dịch; chỉ từ origin HTTPS. **Chưa làm/rủi ro:** chưa gửi thư thật để thử (cần người dùng đồng ý); email suy ra từ tên chưa được xác minh từng hòm thư; rate limit trong bộ nhớ; chứng chỉ tự ký.
+- **Danh bạ:** đã bổ sung 5 nhân sự AI/AGV bằng `scripts/upsert_employee_directory.py` (dry-run mặc định, backup `.bak-*`, không drop bảng); tổng 159. Dữ liệu đầu vào chỉ ở `/tmp`, không nằm trong repo.
+
+- **Google login Dev — đang triển khai, chưa sẵn sàng sử dụng:** đã thêm router, UI và kiểm thử offline; chưa xác minh Google thật và còn cần xử lý lifecycle phiên/logout, nhiều tab và GIS trên hai giao diện. Không coi cookie là lớp bảo vệ các API Work/Chat hiện tại. Bản build/runtime đang chạy chưa chứa các chỉnh sửa cuối; chưa triển khai lại sau sửa nonce.
+
+_Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`main`, triển khai Production `3b9d62c`, và chuyển LLM chính cả Dev lẫn Production sang `vtea-1.2`)_
+
+- **Checkout:** `/home/jkl/Code/VLLM-PD`, nhánh `dev` @ `f4e7acf` (khớp `origin/dev`; `main` @ `3b9d62c` khớp `origin/main` và Production).
+- **Working tree Dev (chưa commit, giữ nội bộ):** `progress.md`, `Markdowns/Compare_UI.md`, `eval/`, `scripts/run_local_modes_benchmark.py`, `tests/test_local_modes_benchmark.py`, và script mới `scripts/switch-llm-upstream.sh`.
+- **LLM runtime đã xác minh (2026-12-10):** cả Dev (`:4001`) và Production (`:4002`) đã chuyển `REMOTE_LLM_MODEL=vtea-1.2` trên API LAN mới qua LiteLLM (tắt fallback cho request thử, nhận HTTP 200 `"OK"` từ đúng upstream mới). Azure `gpt-5.4-mini` vẫn giữ làm fallback.
+
+- **Giao diện Dev:** Chat dùng chung nền sáng/tối, cụm nút đổi sáng/tối + Chat/Work cố định góc trên phải ở cả hai chế độ (desktop lẫn mobile), cùng RoamingRobot, 3D NeuralCore dock, thẻ gợi ý tilt 3D, LivePresencePill và MotionToggle với Work. Đã build, chưa commit.
+
+- **Theme Dev:** mặc định Tối. Chat, Work và khảo sát QA chỉ cho chọn Sáng/Tối, không theo giao diện hệ điều hành.
+
+- **Work β (Dev):** giao diện Work duy nhất khi bật, API cũ còn nguyên. Web tự động qua từ khóa do model chọn (không coi là bộ lọc thông tin nhạy cảm). Research là ưu tiên. Dùng upload Chat + ID, truyền text/ảnh. 6 bước, 12k ký tự/tool, 36k tổng bằng chứng, 3200 token trả lời. `lookup_work_links` đối chiếu mã tạm, không chứng minh quan hệ. Xem `config/work_links.json`.
+
+- **Agent platform snapshot:** `agents/agent-platform/` chứa bản sao nguyên vẹn `agent/` và `knowledge/` từ upstream commit `790bffd60f35856533204bf41e5e4dd95a8f1441`; không chứa runtime hoặc Git lồng. Xem `VENDOR.md` về trạng thái test, nguồn và cập nhật.
+- **MMS Work tools (Dev):** đã bật và xác thực Views API từ app Dev. Cả 11 tool chỉ đọc cho guest/nhân viên trả được mốc dữ liệu (2026-12-08). Không thay đổi quyền HR/MES/WMS.
+- **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-16 — Hoàn thiện đăng ký, đăng nhập và quên mật khẩu
+
+- Backend dùng một kho `EmployeePasswordStore`; nhận email công ty hoặc mã 6 số (`identifier`, vẫn tương thích `email`). Chưa có tài khoản hoặc còn cờ lần đầu thì đặt mật khẩu mới và vào ngay; reset đúng mã cũng tạo/cập nhật tài khoản và vào ngay. `/auth/register` cũ trả 410 khi bật đăng nhập nhân viên. Đổi mật khẩu có CSRF, không cần email, giữ phiên hiện tại và thu hồi phiên khác.
+- Reset không thay mã hiệu lực khi thư chưa được nhà cung cấp chấp nhận; phản hồi gồm `retry_after`/`expires_in`; mã sai, hết hạn, hết lượt, đã dùng, gửi lỗi có mã riêng. Chỉ lần đăng nhập/kích hoạt/đổi mật khẩu thất bại bị tính; có `Retry-After`. Frontend có nút gửi lại và đếm ngược, đổi định danh, dán mã có khoảng trắng, khôi phục bản nháp văn bản cùng tài khoản khi 401.
+- Kiểm chứng: backend 1317 đạt, frontend 176 đạt, build, restart app Dev; Chrome desktop/mobile với phản hồi xác thực giả, không gửi email thật. Chưa thử Gmail thật, tài khoản thật, nhiều tab thật hoặc dữ liệu cũ ở `accounts.sqlite` (không tự chuyển).
+
+### 2026-12-16 — Tối giản Meibook, loại giao diện Work cũ
+
+- Thay app shell, bỏ các tab nghiệp vụ cũ, CSS và test chỉ dành cho chúng. Giữ API nghiệp vụ, không khẳng định Work agent thay thế đủ các hành động cũ. Không đổi phân quyền. Tách CSS robot và đăng nhập, giữ 3D + giảm chuyển động; menu tài khoản, đổi mật khẩu qua OTP, toolbar gọn, composer giữa trang, tách lịch sử Work theo người dùng, menu xuất tệp, giữ cảnh báo chưa xác minh. Khảo sát tải riêng, sửa tràn ngang mobile. Dữ liệu hồ sơ trả về chỉ còn các trường cho menu và điền khảo sát.
+- Dev: frontend build, backend restart, `/ui/config` trả cả ba cờ bật. Chromium với fixture login/OTP/stream, không gửi mail hoặc hỏi dữ liệu thật: 1440×900, 390×844, 768×1024 đăng nhập, Chat/Work, trả lời, menu tải xuống, menu cá nhân, dialog, QA không tràn ngang; đã thử đổi theme, JA, quyền guest, Escape, F5 và xóa lịch sử khi đăng xuất. 172 test frontend và 1310 test backend mặc định đạt. Số test frontend giảm do loại bỏ các test của module Work đã bỏ. Bản lưu trước thay đổi ở `/tmp/meibook-ui-before-ZZxL77/frontend.tar.gz` (tạm thời).
+
+### 2026-12-16 — Sửa liên kết MES/WMS và bổ sung MMS/WMS
+
+- Đổi planner, thêm tra cứu theo tháng và đối chiếu chính xác. Không suy từ mã thành phẩm; giới hạn 4 mã vật tư và báo thiếu nếu cắt. Bổ sung test mã khác nhau, không có header phù hợp, lặp từ Lot và kiểm soát guest. Cập nhật khảo sát `Markdowns/MMS_SCHEMA_SURVEY.md` và benchmark giả.
+- Kiểm tra chỉ đọc với dữ liệu Dev qua helper, không gửi bản ghi vào model. Work + SSE 69 đạt; harness full 1307 backend, 295 frontend đạt. App Dev đã restart, healthy. Benchmark model thật trên dữ liệu giả 8/9; offline không đạt khi chạy chung nhưng đạt khi thử riêng, chưa kết luận ổn định.
+
+### 2026-12-15 — Điều phối Work và khảo sát schema MMS
+
+- Khảo sát 16 view + anchor MMS (chỉ tên cột/kiểu) → `Markdowns/MMS_SCHEMA_SURVEY.md`. `machine_id` là khóa nội bộ MMS; không có khóa Lot/product/process/line nối MES; `material_id`↔WMS chưa kiểm chứng.
+- `src/api/work_plan.py`: một Lot rõ ràng → tra `product_id` MES có cấu trúc → mới gọi WMS; MMS chạy song song chỉ khi người dùng nêu mã máy; không suy máy từ Lot. Test Work 46 đạt.
+- Model thật + dữ liệu giả 5 câu: 4/5 theo bộ chấm; câu “máy xử lý lot đó” bị chấm sai kỳ vọng — hành vi đúng (tra WMS, báo MMS chưa thể xác định máy).
+
+### 2026-12-15 — Sửa lỗi đăng nhập lần đầu qua địa chỉ khác, ẩn sidebar, ignore CSV
+
+- Nguyên nhân người dùng không vào được: log cho thấy các lần đăng nhập từ `100.98.113.112` (Tailscale) bị 403 vì origin không có trong danh sách; UI gộp mọi lỗi thành "Email hoặc mật khẩu không đúng". Ở chế độ test `EMPLOYEE_AUTH_ALLOW_HTTP`, router nay chấp nhận origin `http://<Host header>` (cùng host với trang), vẫn từ chối origin lạ và `https://` hạ cấp; mặc định (cờ tắt) vẫn nghiêm ngặt. Mã nhân viên đúng nay đưa tới bước đặt mật khẩu mới.
+- `listnhansu.csv` đã thêm vào `.gitignore`. Màn hình đăng nhập Chat ẩn sidebar và nút menu (`.is-signed-out`).
+- Kiểm chứng: test router/store đạt; frontend 295 đạt; smoke Dev qua `192.168.10.20:8002` và `100.98.27.114:8002` → 403 PASSWORD_CHANGE_REQUIRED, origin lạ 403; Chrome headless: sidebar ẩn, mã nhân viên → bước mật khẩu mới → vào (bước lưu được giả lập, không đổi mật khẩu thật).
+
+### 2026-12-15 — Kích hoạt hàng loạt tài khoản và CSV nhân sự
+
+- `EmployeePasswordStore.provision()` + cột `must_change`: đã tạo 159/159 tài khoản trên Dev (email công ty + mật khẩu ban đầu là mã nhân viên). Tài khoản cấp sẵn **không đăng nhập thẳng được**: đăng nhập đúng mã nhân viên trả 403 `PASSWORD_CHANGE_REQUIRED` (không cấp phiên) và UI chuyển sang đặt mật khẩu mới; `activate` hoặc reset xóa cờ. Mật khẩu ban đầu vẫn dễ đoán và danh sách mã nằm trong `listnhansu.csv`, nên người khác có thể đổi mật khẩu trước chủ tài khoản.
+- `listnhansu.csv` (gốc repo, chưa bị `.gitignore`, quyền 600): `employee_id,full_name,email`, 159 dòng; là dữ liệu HR thật, không được commit.
+- Kiểm chứng: test store/router/reset/session/ownership đạt; frontend 295 đạt; smoke Dev qua `http://192.168.10.20:8002`: mã nhân viên → 403 PASSWORD_CHANGE_REQUIRED không cookie, mật khẩu sai 401, activate với mã sai 400. Chưa đăng nhập thật bằng tài khoản nhân sự.
+
+### 2026-12-15 — Kích hoạt MMS Views trên Dev
+
+- Recreate riêng app sau khi người dùng cấp cấu hình. Health healthy, mms_tools=true. 11/11 tool có anchor: 3 VERIFIED, 7 NOT_FOUND theo bộ lọc, 1 PARTIAL. Test MMS + links 14 đạt. Guest mã giả: lần đầu SSE error, hai lần sau done, NOT_FOUND đúng.
+- Model thật, dữ liệu giả: thử nghiệm chéo MMS/MES/WMS đầu thiếu mock liên kết; chạy lại với đủ mock, 1/2 đúng đủ, một trường hợp không thử lại WMS sau khi lấy mã hàng từ MES. Chưa kiểm chứng JOIN thật.
+
+### 2026-12-15 — Cho phép HTTP qua IP LAN khi test
+
+- Theo yêu cầu (đang test): `EMPLOYEE_AUTH_ALLOW_HTTP=true` trong `docker-compose.dev.yml`, origin `http://192.168.10.20:8002` được thêm; đăng nhập, kích hoạt và quên mật khẩu chạy được qua HTTP thường (cookie không `Secure`). Mặc định code/env example vẫn là `false` (HTTP ngoài localhost bị từ chối). Proxy HTTPS `:8443` vẫn còn nhưng không bắt buộc. Mật khẩu và mã khôi phục đi không mã hóa trên LAN: chỉ chấp nhận khi test, phải tắt cờ trước khi dùng thật.
+- Kiểm chứng: 9 test router đạt (có test chế độ HTTP LAN và test mặc định vẫn nghiêm ngặt); frontend 294 đạt; smoke Dev qua `http://192.168.10.20:8002`: config báo `insecure_http_allowed`, creds sai 401, reset email lạ 200 chung, origin lạ 403.
+
+### 2026-12-15 — Ownership của session, upload và report
+
+- `src/api/session_ownership.py`: bảng `session_owners` (SQLite `data/session_owners.sqlite`); lần đầu dùng session UUID sẽ gán chủ sở hữu (principal, khách = `guest`), mọi người khác nhận 403 `SESSION_NOT_OWNED`. Áp dụng khi `EMPLOYEE_AUTH_ENFORCED`: tạo/đọc/xóa session, upload, xóa tệp, `/sources/preview` (upload), `/query`, `/query/stream`. `/reports/{id}` trả 404 nếu artifact thuộc nhân viên khác. Ba proxy MSM/5M1E/Abnormal tách map session→thread theo principal (`scoped_session_key`).
+- Kiểm chứng: 8 test mới (store, đóng lại/khởi động lại, release, guest, agent threads); backend 1285 đạt (bỏ qua `tests/test_work_links.py` của phiên khác — import module `work_links` chưa tồn tại làm lỗi collection); smoke Dev với owner giả: GET/upload/DELETE/query vào session của người khác đều 403, khách tự tạo session dùng bình thường, report ID lạ 404; đã dọn dòng thử.
+- Giới hạn: khách dùng chung một owner `guest` (không có danh tính) nên khách có UUID của khách khác vẫn truy cập được; session tạo trước đây (chưa có chủ) sẽ do người dùng đầu tiên chạm vào nhận; chat attachments đã khóa theo employee_id qua verifier; chưa kiểm thử với hai nhân viên thật đăng nhập đồng thời.
+
+### 2026-12-15 — Hợp nhất Work Dev
+
+- Baseline: Work 28 đạt, frontend 292 đạt, backend 1265 đạt / 2 lỗi `test_compose_ollama_routing` (vẫn giả định Dev dùng chung bridge Production). Tái hiện multipart 422, form có body bỏ qua file, 11 schema MMS trùng ở phạm vi tổng hợp.
+- Work β duy nhất trên Dev, giao diện nguồn và trạng thái VI/JA, bỏ nút web, dùng chung upload Chat. Recreate app và build; Chrome guest đọc tệp giả, hỏi tiếp, mở nguồn, không lỗi JS, mobile 390px không tràn. API đọc đúng mã ảnh và trả mã trong tệp cùng 4 nguồn web. Backend Work + SSE 57 đạt. Điều chỉnh kiểm thử bridge cho hai máy độc lập, không đổi routing.
+- Benchmark `scripts/benchmark_work_synthetic.py` qua model thật với backend giả: 8/9 hai lần, không bịa số nhưng bỏ qua yêu cầu WMS. Sau retry một lần khi bỏ qua lệnh tra cứu đích danh, đạt 9/9 một lần. Chưa đại diện dữ liệu thật. Không benchmark HR thật hay MMS live.
+- `lookup_work_links` chỉ đếm khớp chính xác, không kết luận cùng thực thể; mã máy/chuyền cần map sang danh sách process_id, mã phòng ban sang nhãn HR. Cấu hình trống đến khi có bảng đối chiếu. Không thay đổi Production.
+
+### 2026-12-15 — LAN HTTPS và quên mật khẩu
+
+- SSH tới NemoClaw (`100.101.211.84`, chỉ đọc `docs/meibook-office.md`): luồng Gmail của NemoClaw gọi ngược về Meibook (`lab-ssh` → `scripts/meibook-office`), nên dùng trực tiếp `GmailSender`; không sao chép token, không sửa server. Container Dev có `GMAIL_SEND_ENABLED` và token tồn tại; chưa gửi thư thử.
+- Thêm `tls-proxy` (alpine/socat) vào `docker-compose.dev.yml`, router nhận nhiều origin, quyết định HTTPS/cookie theo scheme của `Origin` (không phụ thuộc header proxy), `PasswordResetService.consume(..., apply=)` cập nhật mật khẩu và thu hồi phiên trong cùng giao dịch; khóa HMAC tự sinh `data/employee_reset.key` (0600, trong container). Frontend: bước quên mật khẩu, cảnh báo HTTP qua IP LAN.
+- Kiểm chứng: 28 test xác thực backend đạt; frontend 294 chạy, trong đó 1 test Work β của phiên khác đang fail; smoke Dev qua `https://192.168.10.20:8443`: health 200, Origin HTTP 403, creds sai 401, reset email lạ 200 generic không gửi thư, reset từ HTTP 403, mã sai 400, ID giả 401; Chrome headless (mô phỏng) chạy được luồng reset và liên kết HTTPS. Harness full: backend có 10 lỗi — 2 Compose/Ollama cũ + 8 trong `test_work_agent.py`/`test_work_mms.py` do phiên khác vừa sửa các test đó lúc 19:09 (không thuộc phần đăng nhập).
+
+### 2026-12-15 — Hoàn thiện đăng nhập email/mật khẩu (Dev)
+
+- Thêm `src/api/principal.py`, middleware đọc phiên trong `main.py`, router `/auth/password`, form `PasswordLogin.jsx`, `password-login.js`; Compose Dev bật `EMPLOYEE_PASSWORD_AUTH_ENABLED/ENFORCED` (mặc định tắt ở code/env example).
+- Kiểm chứng: smoke Dev — `/auth/employee` ID thường 403, khách 200, `/query` với ID giả không phiên 401, activate sai mã 400, sai Origin 403; Chrome headless (phản hồi mô phỏng): form mật khẩu → bước đặt mật khẩu lần đầu → báo lỗi ngắn → vào hệ thống, không JS error. Frontend 292 đạt; backend 1265 đạt, 2 lỗi Compose/Ollama có sẵn từ trước.
+- Chưa chạy đăng nhập thật bằng tài khoản nhân sự thật (để không tạo mật khẩu cho người thật). Quên mật khẩu qua email chưa làm: chưa có kênh gửi thư an toàn.
+
+### 2026-12-15 — Tích hợp thử nghiệm phiên và mã khôi phục
+
+- Router password độc lập nay sử dụng kho phiên SQLite, kiểm tra lại liên kết email/danh bạ, khôi phục CSRF bằng POST có kiểm tra origin; test xác nhận phiên tồn tại sau khởi tạo lại router và đăng xuất. Chưa nối router vào app.
+- Thêm primitive mã khôi phục HMAC, hết hạn, giới hạn lượt thử và tiêu thụ một lần; sender được mock. Chưa nối gửi mail hay thao tác đổi mật khẩu có giao dịch; chưa kiểm tra server ngoài hoặc gửi thư.
+- Audit read-only cho thấy query, chat/work, proxy, upload/preview, report và conversation session vẫn tin employee ID hoặc thiếu kiểm tra owner. Chưa bật tính năng để tránh tạo cảm giác an toàn giả; cần chuyển toàn bộ ranh giới quyền và cô lập guest trước rollout.
+- Test router/store/reset: 16 đạt; harness quick đạt, frontend 286 đạt. Không thay đổi danh bạ thật, build, restart hoặc deploy.
+
+### 2026-12-15 — Tiếp tục router và kho phiên
+
+- Router thử nghiệm chấp nhận kích hoạt bằng mã nhân viên như yêu cầu và cho phép HTTP localhost chỉ khi cấu hình tường minh; chưa nối vào app. Cách kích hoạt này có nguy cơ chiếm tài khoản trước chủ sở hữu.
+- Thêm kho phiên SQLite độc lập, lưu hash session/CSRF, hỗ trợ hết hạn, thu hồi và kiểm tra lại danh bạ. Chưa tích hợp kho phiên vào router hoặc các API; router hiện vẫn dùng phiên process-local. Không thay đổi dữ liệu thật, gửi mail, build hay restart.
+- Test router/store/kho phiên: 9 đạt; harness quick trước khi thêm kho phiên đạt (286 frontend tests). Google và cơ chế đăng nhập runtime không đổi.
+
+### 2026-12-15 — Tiếp tục nền đăng nhập email
+
+- `lookup_by_email` nay từ chối email trùng thay vì chọn một nhân viên bất kỳ; test tái hiện thất bại trước sửa và đạt sau sửa.
+- Thêm router thử nghiệm độc lập `src/api/employee_password_auth.py` và test. Router chưa nối vào app: hiện yêu cầu proof kích hoạt riêng, chỉ hỗ trợ origin HTTPS, và lưu phiên trong bộ nhớ process; các lựa chọn này chưa khớp luồng đã chốt (mã nhân viên lần đầu, Dev localhost, phiên bền vững) nên phải sửa trước khi tích hợp. Các API hiện tại vẫn tin employee ID.
+- Test router/store/lookup: 8 đạt; các test lookup/directory/Google/store trước đó: 17 đạt; harness quick đạt với 286 frontend tests. Không thay dữ liệu, cấu hình gửi mail, build, restart hay kết nối server bên ngoài.
+
+### 2026-12-15 — Khởi đầu chuyển sang email/mật khẩu
+
+- Người dùng tạm hoãn Google; yêu cầu dùng email và mã nhân viên ban đầu, bắt buộc đổi mật khẩu, giữ guest, khôi phục qua email. Đã chấp nhận rủi ro mã ban đầu dễ đoán.
+- Thêm `src/auth/employee_password_store.py` và test synthetic: hash PBKDF2, khóa trùng email/ID, không kích hoạt lại, không nhận guest. Module chưa nối vào API; caller phải xác minh danh bạ và rate limit. Chưa cập nhật danh bạ, chưa gửi thư, chưa chạm server bên ngoài, chưa build hoặc restart.
+- Test baseline trước sửa: 14 đạt; sau sửa: 16 đạt. `scripts/harness-check.sh quick` đạt, gồm 286 frontend tests. Việc xác thực session, ràng buộc endpoint, UI và reset email còn chưa làm.
+
+### 2026-12-15 — Sửa Work β không mở được
+
+- Nhấn Work β làm trắng trang: `ChatWorkspace.jsx` tham chiếu `workBetaModels` chưa được khai báo. Dùng catalog `workModels` sẵn có; sau đăng nhập phát hiện thêm `Globe2` và `ExternalLink` thiếu import, đã bổ sung.
+- Xác minh Chrome headless trên Dev `:8002`: phiên sạch → nhấn Work β → đăng nhập guest → gửi câu chào tổng hợp → nhận câu trả lời, không có JS exception. Regression `frontend/test/work-beta-render.test.js`: 2/2; frontend 286/286; Vite build đạt (warning bundle >500 kB). UI đã build vào `frontend/dist` mount Dev; không restart backend. MMS Work vẫn chưa cấu hình key, QA chưa thuộc Work β.
+- Lưu ý: build frontend theo source working tree hiện tại cũng đưa phần UI Google login đang phát triển vào bundle Dev; backend Google login chưa được xác minh end-to-end, xem entry bên dưới.
+
+### 2026-12-15 — Google login Dev (chưa hoàn tất)
+
+- Thêm router Google, ánh xạ danh bạ, phiên cookie và UI thử nghiệm; bổ sung kiểm tra nonce trong claim có chữ ký. Google Client ID chưa cấu hình, chưa đăng nhập Google thật. API nghiệp vụ vẫn tin `employee_id` do client cung cấp; mã nhập tay có thể thuộc người khác.
+- Kiểm chứng offline: 11 test backend Google/danh bạ đạt; 284 frontend test đạt; `scripts/harness-check.sh quick` đạt. Full harness: 1242 backend test đạt, 2 test Compose/Ollama thất bại do kỳ vọng route bridge không khớp cấu hình Dev hiện tại; frontend, pyflakes, whitespace, JSON, Compose đạt.
+- Đã build frontend và restart app Dev trước các chỉnh sửa cuối; `GET /auth/google/config` trả disabled. Playwright thử mock chưa hoàn thành (timeout), không có bằng chứng luồng Google end-to-end. Cần hoàn thiện, kiểm tra lifecycle logout/khôi phục phiên và GIS đa giao diện, build lại và xác minh runtime sau đó.
+
+### 2026-12-15 — Dừng trước khi bật các agent QA/MMS trên Dev
+
+- Người dùng yêu cầu chạy toàn bộ module QA và MMS đã vendored trên Dev. Khởi động lại từ preflight: branch `dev`; Compose Dev hợp lệ; health Dev 200.
+- Đã xác minh container `meibook-web-dev` tới các health endpoint agent ở `192.84.106.81:{8700,8701,8703,8704}` đều trả 200. Frontend đã có các tab MSM/5M1E/Abnormal/MMS. `main.py` ở checkout Dev hiện chưa mount MMS proxy; QA tab riêng đang `OFFLINE`.
+- **Chặn bảo mật cần owner quyết định:** upstream MMS ghi rõ `no auth`, nhưng proxy MMS mới (đang sửa dở) chỉ gọi `verify_mkac_employee(employee_id)` rồi gửi câu hỏi tới upstream không xác thực; employee id không được truyền/ủy quyền ở upstream. Như vậy chỉ cần nhân viên được xác minh là mọi truy vấn MMS sẽ dùng cùng quyền endpoint unauthenticated. Upstream QA-Agent có thể phơi dữ liệu/báo cáo sản xuất; chưa có hợp đồng RBAC hoặc user-scoped access được xác minh. Không được bật endpoint hoặc gọi truy vấn nghiệp vụ trước khi xác nhận chủ đích và ranh giới quyền.
+- MSM/5M1E/Abnormal cũng dùng shared service credentials trong các proxy Meibook; hiện chưa xác minh scope quyền của tài khoản dịch vụ và bảo đảm nó không cho vượt quyền từng nhân viên. Chỉ health probe đã chạy, chưa gửi câu hỏi nghiệp vụ.
+- QA riêng Meibook dùng `/v1/jobs`, trong khi QA-Agent snapshot không có API đó; QA functionality chưa thể triển khai chỉ bằng cách mở các app hiện có.
+- **Code chưa hoàn tất/kiểm thử:** `src/api/main.py` đã có các import và health-loop MMS dở dang; phải hoàn tất hoặc hoàn nguyên sau khi chốt bảo mật. `src/api/mms_agent.py` chưa tồn tại trong Dev. Không recreate app, không stage/commit/push. Không tuyên bố các module đã chạy.
+- Đề nghị owner quyết định: (a) giữ shared service identity và chấp nhận rõ việc người dùng đăng nhập có thể truy cập theo scope tài khoản dịch vụ, hay (b) yêu cầu upstream xác thực/ủy quyền theo user hoặc cấp endpoint read-only, user-scoped trước khi tích hợp. Với QA jobs, cần xác định implementation/URL/API contract tương thích riêng.
+
+### 2026-12-15 — Nhập snapshot agent platform vào Dev
+
+- Xuất bằng `git archive` từ commit `790bffd` trên server, chỉ `agent/` và `knowledge/` (671 file), không mang thay đổi chưa commit, `.env`, dữ liệu, log hay Git lồng. Đặt dưới `agents/agent-platform/`; ghi nguồn, tree hash và cách cập nhật trong `VENDOR.md`. `.gitignore` con chỉ mở lại fixture upstream bị root bỏ qua; `.gitattributes` con giữ nguyên whitespace upstream.
+- Module tests trên server **chưa chạy**: hook an toàn Meibook chặn lệnh Python qua SSH; không tìm cách né. Không chạy live eval hay thay đổi dịch vụ Production.
+- Harness full trước commit: backend 1224 passed, 2 failed (`tests/test_compose_ollama_routing.py`, kỳ vọng host bridge/proxy không khớp Compose Dev có sẵn); frontend, pyflakes, JSON và Compose config pass. Whitespace upstream được xử lý bằng thuộc tính giới hạn trong vendor; chạy lại quick trước commit.
+
+### 2026-12-15 — Cho phép tìm web cùng tệp đính kèm
+
+- **Chat và Work:** bỏ quy tắc bỏ qua tìm web khi có tệp. Tìm kiếm chỉ gửi câu hỏi hiện tại do người dùng nhập (qua `clean_query`); không gửi văn bản/ảnh trong tệp hay lịch sử hội thoại. Kết quả web và nội dung tệp cùng vào context model để tổng hợp; có nguồn và `meta.web` bình thường. Work kiểm tra web disabled/unavailable trước khi đọc tệp/chạy model; khi tìm web bật, tắt tool `web_search` trong lượt đó để tránh tìm trùng.
+- **UI:** bỏ trạng thái “tạm dừng vì có tệp”; ghi chú khẳng định chỉ câu hỏi, không gồm nội dung tệp/lịch sử, được gửi tới dịch vụ web.
+- **Kiểm chứng:** `tests/test_chat_stream.py` + `tests/test_work_agent.py`: 111 passed; `scripts/harness-check.sh quick` PASS (whitespace, pyflakes, frontend, JSON). Compose `config -q` chưa chạy sau sửa app; chưa recreate Dev app/build frontend hoặc test trình duyệt; chưa commit.
+
+### 2026-12-14 — Work Agent β: sửa khung, đo benchmark song song với đường cũ
+
+- **Quyết định của chủ dự án:** chạy song song (không thay thế); khách được dùng Work nhưng chỉ có web + tài liệu public; dữ liệu qua alias `auto-model` (có fallback Azure đã được chủ dự án chấp thuận); làm trước khung agent + benchmark chéo miền.
+- **Sửa lỗi khung đã có (`src/api/work_agent.py`, `work_tools.py`):** `research_docs` thiếu tham số `topic` trong schema; cờ `public_only` giờ do máy chủ đặt, mọi giá trị model gửi bị bỏ; khách dùng được `research_docs` nhưng chỉ `general_affairs` public; backend `chat_attachments` gọi sai `doc.used`; công cụ tệp chỉ xuất hiện khi có tệp.
+- **Nguyên nhân MKAC kém (29→37/40):** công cụ tài liệu cắt chunk ở 800 ký tự và 2400 ký tự/kết quả, trong khi trung vị chunk là ~1070 và đáp án nằm ở vị trí 700–900. Nâng lên 1600/chunk, 5600/kết quả, 9000 tổng.
+- **Các sửa khác:** câu hỏi tiếng Nhật được nhắc trả lời tiếng Nhật; `hr_directory` dự phòng bằng hồ sơ phòng ban (không có ID, chỉ liệt kê tên khi người dùng yêu cầu danh sách); model thỉnh thoảng trả nội dung rỗng (`finish=stop`) ⇒ thử lại tối đa 2 lần, sau đó trả lỗi trung tính `WORK_EMPTY_ANSWER` thay vì câu từ chối rò rỉ prompt (trước đây bị hiểu nhầm là từ chối).
+- **Benchmark (Dev, `vtea-1.2`, `--endpoint work`, báo cáo `--omit-answers` vì câu trả lời HR có tên người):** 38/40 câu đơn miền (đường cũ 40/40; mọi lỗi của Work thay đổi giữa các lần chạy: ABS-05 trả lời thay vì từ chối, MES-SQL-04 rỗng trước khi sửa lần cuối), **7/8 chéo miền** (`eval/benchmark_work_crossdomain.json`; XD-07 tiếng Nhật trượt ở lần cuối, đạt ở lần trước). Trung vị ~2,5 s so với ~1,5 s của đường cũ. Mẫu nhỏ và không tất định ⇒ chưa đủ để thay đường cũ.
+- **Kiểm chứng:** `tests/test_work_agent.py` + `test_work_tools.py` 20/20; `harness-check.sh full` PASS trừ **2 test cũ** `tests/test_compose_ollama_routing.py` (kỳ vọng Compose Dev khác với diff chưa commit của `docker-compose.dev.yml` — có service `ollama-proxy` và `172.17.0.1`; không phải thay đổi của phiên này). Dev: recreate riêng `app` để nạp `WORK_AGENT_ENABLED`, `/work/models` 200.
+- **Việc còn lại:** chạy lặp benchmark (nhiều lần/câu) để đo độ dao động; kiểm tra khách bằng phiên thật; so sánh quyền theo phòng ban; kiểm tra UI Work β; xác nhận lại việc dữ liệu HR/MES/WMS đi qua fallback Azure; thêm test cho `work_tools` WMS/MES với dữ liệu giả. Chưa commit. Hai file kết quả benchmark mới nằm ở `eval/results/work_*.json` (không chứa nội dung câu trả lời).
+
+### 2026-12-11 — Mặc định tối, bỏ chế độ theo hệ thống
+
+- Áp dụng ngay từ HTML trước khi React chạy. Lựa chọn Sáng/Tối đã lưu được giữ nguyên; giá trị cũ `system`, không hợp lệ hoặc chưa lưu đều chuyển về Tối.
+- Build Dev và `scripts/harness-check.sh full` đạt. Kiểm tra Chromium trên Dev: mở mới, chuyển từ `system`, giữ lựa chọn Sáng, đổi theme máy, chuyển qua lại Chat/Work và tải lại trang. Không commit hoặc triển khai Production.
+
+### 2026-12-10 — Cố định nút đổi sáng/tối ngay bên cạnh Chat/Work
+
+- Gom nút chuyển giao diện sáng/tối và bộ chuyển `Chat / Work` vào cùng một `.surface-dock` cố định ở góc trên bên phải trên cả hai chế độ (`frontend/src/main.jsx`, `frontend/src/chat/ChatWorkspace.jsx`, `frontend/src/chat/chat.css`); bỏ nút đổi theme trùng ở chân thanh bên Chat. Khi `CHAT_ENABLED=false`, nút đổi theme ở Work giữ nguyên vị trí cũ.
+- Kiểm chứng: `scripts/harness-check.sh quick` PASS (273 frontend tests); mock Playwright 119/119; đo trên Dev thật qua 7 chiều rộng (320, 390, 700, 800, 900, 1024, 1440 px) xác nhận cả nút đổi theme lẫn nút Chat/Work trùng tọa độ và kích thước giữa hai chế độ, không chồng lấn; kiểm tra ảnh chụp desktop sáng/tối và điện thoại 390 px. Chưa commit.
+
+### 2026-12-10 — Đưa RoamingRobot và hiệu ứng 3D của Work sang Chat
+
+- **Dùng chung thành phần & trạng thái:** `frontend/src/chat/chat-presence.js` (thuần, có test) ánh xạ trạng thái thật của Chat (`ready`/`composing`/`working`/`answering`/`stopped`/`error`) sang cùng state machine của Work. `frontend/src/main.jsx` truyền `health`, `motion` và `onMotionChange` xuống `ChatWorkspace` để nút tắt/bật chuyển động đồng bộ giữa hai chế độ.
+- **Robot & 3D trong Chat:** `ChatWorkspace.jsx` gắn `RoamingRobot` (chỉ mount khi `active`), `NeuralCore` (`kind="dock"` WebGL2/CSS 3D) ở màn chào, 4 thẻ gợi ý đổi sang `.task-card` với spotlight + 3D tilt (`spotlightVars`), thanh đỉnh thêm `LivePresencePill` + `MotionToggle` + đường viền năng lượng phản ứng trạng thái, ô nhập thêm vầng sáng gradient theo độ dài nháp và tia quét khi đang stream, mỗi tin nhắn trợ lý có `.message-avatar` để robot đậu vào.
+- **Tương thích Work:** mở rộng `robotAnchorSelectors` trong `frontend/src/robot-path.js`, `RoamingRobot.jsx` và `AgentRobot.jsx` bằng fallback selector cho Chat (giữ nguyên thứ tự ưu tiên Work).
+- **Kiểm chứng:** `scripts/harness-check.sh quick` PASS (273 frontend tests); mock Playwright 118/118 (thêm kiểm tra NeuralCore dock, robot đậu home/card/composer/message, 3D tilt, đồng bộ `motion=false` giữa Chat và Work, chỉ 1 robot hoạt động); chụp ảnh Dev thật sáng/tối + mobile 390px và kiểm tra nút Chat/Work trùng tọa độ (390/800/1024/1440 px, 0 chồng lấn). Chưa commit.
+
+### 2026-12-10 — Đồng bộ nền và vị trí chuyển Chat/Work
+
+- Chat dùng các biến màu nền, chữ và bề mặt của Work. Trên điện thoại, thanh công cụ Work có hàng riêng để bộ chọn module không bị ép hẹp.
+- Đã so sánh hai giao diện sáng/tối trên Dev. Với bản build cuối, đo bằng Chromium ở chiều rộng 320, 390, 700, 800, 900, 1024 và 1440 px: nút trùng tọa độ giữa hai chế độ, không phát hiện chồng lên điều khiển Work trong bài đo.
+
+### 2026-12-10 (đêm muộn) — Chat xuất Word / Excel / PDF / PowerPoint
+
+- **Nguyên nhân gốc:** system prompt không nói cho model biết giao diện có nút xuất file nên model hay đáp "không tạo được file"; PDF và PowerPoint thì chưa có.
+- **Backend:** `POST /chat/export` nhận thêm `format: pdf | pptx` (`src/api/chat_export.py`, `chat_stream.py`). PDF: PyMuPDF `Story` (A4, số trang, nhúng chỉ glyph dùng tới bằng `subset_fonts` ⇒ ~80 KB thay vì ~3 MB); chữ Việt dùng font DejaVu đi kèm trong `src/api/export_fonts/` (kèm giấy phép), tiếng Nhật rơi về font CJK dựng sẵn của MuPDF. PowerPoint: python-pptx 16:9, slide bìa = tiêu đề cuộc trò chuyện, mỗi `#`/`##` là một slide, nội dung dài tự chia "(2)", bảng thành bảng thật (≤9 dòng/slide, lặp tiêu đề), code là khung đơn cách. Không có link/ảnh/macro/công thức; HTML được escape.
+- **System prompt:** khi `CHAT_EXPORT_ENABLED` có `EXPORT_RULES` — nói về các nút Tải Word/PDF/PowerPoint/Excel, bảo model soạn đủ nội dung rồi nhắc bấm nút, không nói "không tạo được tệp".
+- **Frontend:** `ChatWorkspace.jsx` có thêm nút Tải PDF và Tải PowerPoint (Excel vẫn chỉ khi có bảng); hàng nút tự xuống dòng trên màn hình hẹp.
+- **Kiểm chứng:** harness full PASS (backend 1202, frontend 270); mock Playwright 107/107; Dev thật: cả 4 định dạng tải về hợp lệ (`file` nhận đúng Word/Excel/PDF/PowerPoint), hỏi Hingon/dự phòng "xuất PowerPoint/PDF" ⇒ model soạn nội dung và nhắc bấm đúng nút. **Chưa render được PPTX bằng PowerPoint/LibreOffice** (máy không có) — mới kiểm bằng python-pptx; nên mở thử 1 file thật. Chưa commit.
+
+### 2026-12-10 (đêm muộn) — Phím ↑/↓ gọi lại prompt cũ trong ô nhập Chat
+
+- `frontend/src/chat/prompt-history.js` (thuần, có test) + `ChatWorkspace.jsx`: ↑ gọi lại prompt đã gửi (mới nhất trước, gộp mọi cuộc trò chuyện của tab này, tối đa 100, bỏ trùng liên tiếp), ↓ đi tiếp và trả lại bản nháp đang gõ. ↑ chỉ bắt đầu khi ô trống hoặc con trỏ ở đầu; khi đang duyệt prompt nhiều dòng, ↑/↓ chỉ chạy ở dòng đầu/cuối. Gõ chữ, gửi, đổi người dùng ⇒ thoát chế độ duyệt; bỏ qua khi đang gõ IME; không đụng tới Shift/Alt/Ctrl/Cmd+mũi tên.
+- Kiểm chứng: frontend 270 test; mock Playwright 104/104 (gồm duyệt qua nhiều chat, giữ bản nháp, không chiếm phím khi con trỏ ở cuối nháp, gửi lại prompt đã gọi, gõ để thoát duyệt); `frontend/dist` Dev đã build lại. Chưa commit.
+
+### 2026-12-10 (đêm muộn) — Bỏ nút bật/tắt Tìm web
+
+- **Hành vi mới:** Chat luôn gửi `web_search=true` khi máy chủ báo `web_search` sẵn sàng; **không còn nút/tuỳ chọn** và `web-pref.js` (+ test) đã xóa. Có tệp đính kèm ⇒ máy chủ vẫn bỏ qua tìm web (ghi chú tạm dừng giữ nguyên). Lỗi tìm web (kể cả exception bất ngờ) ⇒ `src/api/chat_stream.py` bắt lỗi, trả lời không có kết quả web (model được báo "không có kết quả", không bịa nguồn); không lộ chi tiết lỗi.
+- **Kiểm chứng:** harness full PASS (backend 1184, frontend 263); mock Playwright 93/93; Dev thật: Hingon + web ⇒ meta.web.results=4, có sources, done; E2E thật 9/10 (chỉ lệch câu ghi chú "đọc một phần" của file dài, phụ thuộc cách model diễn đạt). Chưa commit.
+
+### 2026-12-10 (đêm muộn) — Bộ chọn model cho Chat
+
+- **Yêu cầu:** chọn model trên trang Chat, tên rõ ràng; riêng fallback chỉ hiện nhãn `81-CuoiVoiDiHoc` (cả khi tự rơi fallback lẫn khi chọn thẳng; không có biểu tượng/ghi chú "đám mây").
+- **Backend:** `src/api/chat_stream.py` + `src/api/config.py` — allowlist `CHAT_MODELS` (`vtea`→`chat-vtea`, `hingon`→`chat-hingon`, `fallback`→`azure-chat-fallback`); `model_id` ngoài danh sách → 422; `/health.chat.models` chỉ có id+nhãn; SSE thêm `{"type":"model","model","model_id","fallback"}`. Phát hiện fallback bằng header `x-litellm-model-id` đối chiếu id deployment của `azure-chat-fallback` lấy từ LiteLLM `/model/info` (cache 300 s); thiếu dữ liệu ⇒ không bao giờ khẳng định fallback. Không lộ tên Azure/alias/endpoint ở SSE, lỗi, `/health`.
+- **LiteLLM:** `general-chat` → `chat-vtea` + `chat-hingon` (tên model là literal, cùng gateway/khóa); fallback Azure **vẫn TẠM THỜI** (xóa 2 dòng `chat-*` trong `router_settings.fallbacks` để trở lại local-only).
+- **Frontend:** `frontend/src/chat/model-pref.js` (+ test), `ChatWorkspace.jsx` (`<select>` cạnh ô nhập, lưu theo tab, reset khi đổi người dùng, khóa khi đang stream, ẩn nếu ≤1 mục, thẻ nhãn model ở hàng nút của câu trả lời), `chat.css`. Chân trang đổi thành "Chat · Không dùng dữ liệu công ty" (VI/JA) vì "Model nội bộ" sai khi rơi fallback.
+- **Kiểm chứng:** `scripts/harness-check.sh full` PASS (backend 1183 passed, frontend 267); mock Playwright 97/97; Dev thật (restart `litellm`+`app`, build `dist`): chọn Hingon → nhãn `Hingon 0.1 Free`, `fallback:false`; chọn vtea (LAN đang tắt) → `81-CuoiVoiDiHoc`, `fallback:true`; chọn `fallback` → nhãn `81-CuoiVoiDiHoc`, `fallback:false`; `model_id` lạ → 422; quét SSE không có chuỗi azure/gpt-5/litellm/alias. E2E thật 9/10 (chỉ lệch ở câu ghi chú "đọc một phần" của file dài — phụ thuộc cách model diễn đạt).
+- **Rủi ro còn lại:** nhãn trung tính không báo người dùng rằng lịch sử/tệp có thể đi tới dịch vụ ngoài khi dùng `81-CuoiVoiDiHoc` (quyết định của chủ sở hữu). Chưa commit.
+
+### 2026-12-10 (đêm) — Bỏ qua tìm web khi có tệp đính kèm
+
+- **Quy tắc riêng tư (máy chủ quyết định):** `src/api/chat_stream.py` — nếu yêu cầu có tệp đính kèm (tài liệu hoặc ảnh) thì **không** tìm web dù `web_search=true`: không gọi Tavily, không có sự kiện `sources`, không có kết quả/ghi chú web trong prompt; `meta.web = {"skipped": "attachments"}`. Lý do: câu hỏi về tệp thường chứa nội dung riêng tư (đã thấy câu hỏi về "mật khẩu phòng họp" bị gửi ra ngoài trước đó).
+- **Giao diện:** nút Tìm web hiện trạng thái tạm dừng (viền đứt) và ghi chú "Tạm bỏ qua tìm web vì cuộc trò chuyện có tệp đính kèm… Bắt đầu Chat mới để tìm web"; dưới câu trả lời có dòng "Đã bỏ qua tìm web vì có tệp đính kèm". Tệp ở lại cả thread nên cả thread tạm dừng tìm web; Chat mới không tệp thì tìm web lại.
+- **Xác minh:** TDD (đỏ trước); `harness-check.sh full` backend **1160**, frontend **262**; Playwright mock **83/83**. Thật trên Dev, đếm log `api.tavily.com`: yêu cầu có tệp → **0 lượt gọi** (meta skipped, không nguồn, vẫn trả lời đúng "ZEBRA-9042"); yêu cầu không tệp → 1 lượt, 4 kết quả, có nguồn.
+
+### 2026-12-10 (tối) — Tavily hoạt động, Chat tạm dùng Azure vì model LAN đã tắt
+
+- **Tavily:** khóa đặt trong `.env.docker` (không commit), `/health.chat.web_search=true`. Thử thật 4 câu (VI/JA, giá vàng, Python 3.13, thời tiết, tin AI): mỗi lượt 4 kết quả web, ~1 giây, có nguồn. Khóa từng dán vào chat nên **cần thu hồi và tạo khóa mới** ở app.tavily.com.
+- **Model LAN đã tắt theo yêu cầu** (`vllm-qwen` exited 09:45 UTC; gateway `:8080` liệt kê `vtea-1.2` và `Hingon 0.1 Free` đều `unreachable`) nên Chat báo `CHAT_MODEL_UNAVAILABLE`.
+- **TẠM THỜI theo quyết định chủ sở hữu:** `litellm_config.yaml` thêm `general-chat -> azure-chat-fallback` (có chú thích TEMPORARY). **Hệ quả riêng tư: lịch sử Chat và nội dung tệp đính kèm đi tới Azure khi đường dây này còn.** Muốn khôi phục chính sách chỉ-nội-bộ: xóa đúng một dòng đó rồi `docker compose -f docker-compose.dev.yml restart litellm`. Test chính sách đổi thành `test_general_chat_fallback_is_at_most_the_azure_chat_fallback`.
+- **Sửa chất lượng:** kết quả web tiếng Nhật làm câu trả lời bị đổi sang tiếng Nhật; thêm quy tắc trong system prompt và `WEB_LANGUAGE_REMINDER` ở cuối tin nhắn (test trước). Đã kiểm tra lại: câu hỏi tiếng Việt trả lời tiếng Việt, có nguồn.
+- **Xác minh:** backend chat 137/137 test; end-to-end thật Chat + Tìm web qua Azure, 0 lỗi.
+- **IPv4 forwarding (chưa sửa được, cần root):** host đang `ip_forward=1` nhưng **không có cấu hình bền** (`/etc/sysctl.conf` chỉ có dòng comment), Docker vẫn báo "IPv4 forwarding is disabled"; mạng container hiện vẫn thông (container ra được Internet). Lệnh khắc phục dành cho người có sudo: ghi `net.ipv4.ip_forward=1` vào `/etc/sysctl.d/99-docker-ip-forward.conf`, chạy `sysctl --system`, rồi khởi động lại Docker trong giờ thấp điểm (restart làm Docker tính lại cảnh báo; Dev dùng `-dev` nên chỉ ảnh hưởng stack Dev).
+
+### 2026-12-10 — Chat: OCR PDF quét, xuất Word/Excel, tìm web bằng API có khóa (Dev)
+
+- **OCR PDF quét:** `scan_pdf`/`finalize_pdf` trong `src/api/chat_files.py` tách trang có chữ và trang ảnh (<20 ký tự); trang ảnh được OCR bằng bộ OCR của Work (`DocumentParser.ocr_pdf_pages`, ảnh trang là tệp tạm luôn bị xóa) qua `upload_processing_slot` của Work (hàng đợi/GPU dùng chung, quá tải trả 503). Tối đa `CHAT_OCR_MAX_PAGES=30` trang, phần bị cắt được báo `truncated`; thẻ tệp hiện "OCR". Thử thật: PDF quét 2 trang (có tiếng Việt có dấu) ~4 giây, hỏi đáp đúng.
+- **Xuất Word/Excel:** `src/api/chat_export.py` + `POST /chat/export` (python-docx/openpyxl; tiêu đề, đoạn, **đậm/nghiêng/code**, danh sách lồng, bảng, khối code, trích dẫn; Excel mỗi bảng một sheet, tiêu đề đậm, đóng băng, bộ lọc, số rõ ràng mới chuyển thành số; ô luôn là chuỗi nên `=HYPERLINK(...)` không thành công thức; không macro, không liên kết ngoài). Nút **Tải Word** dưới mọi câu trả lời, **Tải Excel** chỉ khi có bảng. Bucket rate-limit riêng `chat_export`.
+- **Tìm web có khóa:** `chat_web.py` thêm Tavily (`POST api.tavily.com/search`, `Authorization: Bearer`) và Brave (`GET /res/v1/web/search`, `X-Subscription-Token`) theo tài liệu chính thức; mặc định `CHAT_WEB_PROVIDER=tavily`, khóa `CHAT_WEB_API_KEY`. Khóa chỉ nằm trong header, không vào log/URL/body; lỗi 401/429/5xx/timeout/JSON hỏng đều trả rỗng và log mã trạng thái. Chưa có khóa thì `/health.chat.web_search=false` và nút Tìm web **ẩn** (bật `ddgs` bằng `CHAT_WEB_PROVIDER=ddgs`, không khuyến nghị). Bỏ bước viết lại truy vấn bằng model: truy vấn web chỉ là câu hỏi vừa gửi (lịch sử có thể chứa nguyên văn nội dung tệp riêng tư).
+- **Xác minh:** TDD; `harness-check.sh full`: backend **1152**, frontend **253**. Playwright mock **76/76**. Đầu-cuối thật trên Dev: chuỗi PDF quét → OCR → model lập bảng → tải Word và Excel, mở lại bằng python-docx/openpyxl thấy đúng dữ liệu (11/11).
+- **Tìm web mặc định BẬT (cập nhật cuối ngày):** `frontend/src/chat/web-pref.js` — mỗi tab mặc định bật Tìm web, chỉ lựa chọn **tắt** được nhớ trong tab (`sessionStorage`), đăng nhập người khác đặt lại về bật; ghi chú riêng tư luôn hiện khi đang bật. Chỉ có tác dụng khi máy chủ báo `web_search=true` (có khóa API); chưa có khóa thì nút vẫn ẩn. Playwright mock **80/80**, frontend **261**. Lưu ý: bật mặc định nghĩa là mọi câu hỏi (kể cả hỏi về tệp đính kèm) đều được gửi tới dịch vụ tìm kiếm ngoài và thêm độ trễ một lượt tìm.
+- **Chưa kiểm chứng / việc cần làm:** (1) chưa gọi thử Tavily/Brave thật vì chưa có khóa; cần đặt `CHAT_WEB_API_KEY` trong `.env.docker` (không commit) rồi `docker compose -f docker-compose.dev.yml up -d app` (restart không nạp lại env_file). (2) Chưa mở tệp Word/Excel xuất ra bằng Microsoft Office để xem trực quan. Chưa commit; Production chưa đổi.
+
+### 2026-12-10 — Chat: đính kèm tệp (Word/Excel/PDF/PowerPoint), đọc ảnh, tìm web (Dev)
+
+- **Yêu cầu:** làm mục 1, 2, 3 trong danh sách bổ sung giống ChatGPT web: đính kèm tệp, tìm web, đọc ảnh.
+- **Backend:** `src/api/chat_files.py` (trích xuất từ bytes bằng PyMuPDF/python-docx/openpyxl/python-pptx, giới hạn kích thước, trang, dòng, pixel và chặn zip-bomb; kho TTL trong bộ nhớ gắn chủ sở hữu, không ghi đĩa/Qdrant; chọn đoạn liên quan bằng embedding BGE-M3 có cache, dự phòng từ vựng), `src/api/chat_web.py` (ddgs, thử lại đổi vùng), `src/api/chat_stream.py` (thêm `POST /chat/attachments`, `DELETE /chat/attachments/{id}`, `attachment_ids`/`web_search` trong `/chat/stream`, sự kiện `sources`, `meta.attachments`/`meta.web`). Mỗi tính năng có công tắc riêng (`CHAT_FILES_ENABLED`, `CHAT_WEB_SEARCH_ENABLED`, `CHAT_VISION_ENABLED`) và `/health.chat` báo đủ khả năng. Nội dung tệp/kết quả web luôn nằm ở tin nhắn người dùng như dữ liệu không tin cậy, không vào system prompt. Truy vấn web chỉ là câu hỏi người dùng vừa gửi (không dùng nội dung tệp hay lịch sử). Excel ghi sẵn số dòng/cột vì model đếm sai (40 dòng → 38 trước khi sửa).
+- **Frontend:** `chat/chat-files.js` + `ChatWorkspace.jsx`: nút đính kèm, kéo thả, dán ảnh, chip trạng thái, tối đa 5 tệp, tệp ở lại trong cả hội thoại, nút **Tìm web** có ghi chú riêng tư, danh sách nguồn, ghi chú "đã đọc X/Y đoạn" và "không tìm được kết quả web", xử lý tệp hết hạn. Đăng xuất/đổi người dùng/xóa hội thoại gọi DELETE dọn bản sao trên máy chủ và đặt lại Tìm web.
+- **Xác minh:** TDD; `scripts/harness-check.sh full`: backend **1093**, frontend **248**. Playwright mock **67/67**. Đầu-cuối thật trên Dev (trình duyệt + model thật, tệp tổng hợp): Word, Excel, PowerPoint, PDF, PNG, tệp 246 nghìn ký tự (rút 9/298 đoạn, tìm đúng chi tiết ẩn) và câu hỏi tiếp theo đều đúng, **10/10**. `vtea-1.2` đọc được ảnh (`MEIBOOK 4821`).
+- **Giới hạn đã biết:** tìm web **không đáng tin** từ máy này — các công cụ tìm kiếm trả 403/429/trang chống bot (DuckDuckGo 202, Brave 429, Google 403) nên thường trả 0 kết quả; Chat khi đó nói rõ chưa kiểm chứng được. Muốn ổn định cần API tìm kiếm có khóa hoặc SearXNG tự host. PDF dạng ảnh quét chưa hỗ trợ; model chỉ nhận ~9.000 ký tự ngữ cảnh tệp nên bảng/tệp rất dài chỉ đọc phần liên quan (không tổng hợp toàn bảng). Chưa commit; Production chưa đổi.
+
+### 2026-12-10 — Tách Chat phổ thông và Work (toàn bộ module) trên Dev
+
+- **Yêu cầu:** biến toàn bộ module hiện có thành chế độ **Work** (không phải "Cowork") và thêm **Chat phổ thông** dùng model vLLM hiện hành. Người dùng chọn: Chat cho nhân viên và khách; lịch sử Chat chỉ trong tab.
+- **Backend (mới, cô lập với Work):** `src/api/chat_stream.py` — `POST /chat/stream`, schema `extra="forbid"` (không `mode`/`tools`/`system`), cổng nhân viên/khách qua `verify_mkac_employee`, rate-limit bucket riêng `chat`, giới hạn song song, từ chối câu đòi lộ prompt mà không gọi model (`prompt_guard`), lịch sử client bọc như dữ liệu không tin cậy. Gọi alias LiteLLM mới `general-chat` (`litellm_config.yaml`) với `max_retries=0`, không tools/RAG/DB/cache; alias **không có fallback Azure** (vLLM lỗi thì Chat báo lỗi chung chung, không lộ chi tiết upstream). Stream token trực tiếp (không qua `guarded_sse` vì buffer và chặn code/SQL), loại `<think>` an toàn qua ranh giới chunk. `CHAT_ENABLED` mặc định tắt; chỉ `docker-compose.dev.yml` bật. `/health` thêm `chat.enabled`.
+- **Frontend:** `surface.js`, `chat/{chat-store,chat-stream}.js`, `chat/ChatWorkspace.jsx`, `chat/chat.css`; `main.jsx` bọc render: Chat mặc định khi `chat.enabled`, Work giữ mounted nhưng ẩn (không mất hội thoại MSM/MMS/5M1E/Abnormal), công tắc **Chat | Work** ở cả hai header, danh sách module Work trong sidebar Chat, logout xóa lịch sử Chat. Sidebar kiểu ChatGPT: Chat mới, tìm (Ctrl K), nhóm Hôm nay/7 ngày/30 ngày, đổi tên/xóa, thu gọn rail, drawer trên mobile; composer tự giãn, Enter gửi (an toàn IME), Dừng, Tạo lại, Sao chép, cuộn bám đáy. `/qa-survey*` vẫn đi trước shell.
+- **Xác minh:** TDD (đỏ trước) — `tests/test_chat_stream.py` 18, thêm test alias không fallback; backend `scripts/harness-check.sh full` **1033/1033**, frontend **233/233**, pyflakes/JSON/whitespace/Compose đạt. Playwright mock không proxy **31/31** (mặc định Chat, đăng nhập, stream + bảng/code, F5 giữ lịch sử, tìm/đổi tên/tạo lại, Dừng, 429, Chat↔Work giữ state, logout xóa lịch sử, phone drawer, sáng/tối, tắt Chat, /qa-survey). Dev: preflight đúng (`meibook-dev`, `-dev`, 4001/8002, bind `frontend/dist`); restart `litellm`, `up -d app`; `/health` 200 có `chat.enabled=true`; smoke câu hỏi thật bằng mã khách nhận `status→meta→token…→done` từ `vtea-1.2`, câu đòi lộ prompt bị từ chối, mã sai 403, field lạ 422; build vào `dist`, cổng 8002 phục vụ `index-ZPvej_V3.js` (có `/chat/stream`), `/qa-survey` 200.
+- **Rủi ro còn lại:** chưa kiểm tra fallback bằng cách chủ động làm hỏng upstream (chỉ có test cấu hình + test client giả); mã nhân viên chỉ là cổng truy cập; rate limit trong bộ nhớ theo IP; bootstrap Work vẫn tạo session khi mở trang. Chưa commit, Production chưa đổi (`CHAT_ENABLED` mặc định tắt).
+
+### 2026-12-10 — Sửa 3 lỗi regex MES/WMS + prompt Research tiếng Nhật và benchmark lại `vtea-1.2` (Dev)
+
+- **MES ([src/integrations/mes_database.py](src/integrations/mes_database.py)):** thêm `_has_additional_count_filter` để các câu đếm Lot/bản ghi lỗi có điều kiện lọc (`status`, thời gian, so sánh, nhóm) hoặc hỏi thêm tổng số lượng lỗi nhường về `mes_sql_agent` thay vì bị deterministic counter chặn sớm.
+- **WMS ([src/integrations/mes_wms_database.py](src/integrations/mes_wms_database.py)):** thêm biên định danh cho `PROCESS_LABEL` / `ITEM_LOT_LABEL` / `TRANSACTION_LABEL` và loại bỏ token bắt đầu bằng `_`/`-` trong `_extract_code_after`, tránh tách nhầm `process_id` thành `_id`.
+- **Research tiếng Nhật ([src/rag/prompts.py](src/rag/prompts.py), [src/rag/rag_pipeline.py](src/rag/rag_pipeline.py)):** thêm `RESEARCH_SYSTEM_PROMPT_JA` và khung prompt/chỉ thị tiếng Nhật khi câu hỏi Research là tiếng Nhật; sửa lỗi regex raw-string trong `_is_japanese_text` và trả câu không tìm thấy thông tin bằng tiếng Nhật (`RESEARCH_NO_INFORMATION_ANSWER_JA`).
+- **Xác minh:** thêm 9 test mới (đỏ trước sửa, xanh sau sửa) trong `tests/test_mes_database.py`, `tests/test_mes_wms_database.py`, `tests/test_rag_no_information.py`; bộ test liên quan đạt **239/239**, `scripts/harness-check.sh quick` đạt. Benchmark 40 câu cô lập (`fallbacks: []`) với `vtea-1.2` trên Dev tăng từ **35/40 (87,5%)** lên **40/40 (100,0%)**, median `1,49 s`, p95 `4,84 s`, `0` lỗi / `0` drift / `0` meta-leak; đã khôi phục stack Dev về `docker-compose.dev.yml` chuẩn. Chưa commit.
+
+### 2026-12-10 — Chuyển API LLM chính sang `vtea-1.2` cho cả Dev và Production
+
+- Thêm `scripts/switch-llm-upstream.sh` (hỗ trợ kiểm tra target/endpoint, sao lưu env, cập nhật 4 biến `REMOTE_LLM_*`, recreate riêng LiteLLM, `--smoke-only` gửi `LITELLM_MASTER_KEY` qua stdin và `--rollback`).
+- Đã chạy cho cả Dev (`meibook-litellm-dev`, cổng `4001`) và Production (`meibook-litellm`, cổng `4002`): kiểm tra `/v1/models` trả `vtea-1.2` và `Hingon 0.1 Free`; recreate riêng LiteLLM; gọi thử `auto-model` với `fallbacks: []` đều trả HTTP 200 (`OK`) đúng upstream mới; `/health` web trên cả hai máy trả 200.
+
+### 2026-12-10 — Smoke test và triển khai QA Survey / MMS preview
+
+- Dev: build frontend và restart riêng app; `/health`, `/qa-survey`, `/qa-survey/results`, `/api/surveys/qa/meta` trả 200; results API trả 503 khi chưa cấu hình admin, không gửi phiếu.
+- Production: fast-forward main tới `3b9d62c`, frontend test 212/212 và build đạt, restart riêng app; health, trang survey, metadata và bundle trả 200; results API trả 503 khi chưa cấu hình admin. Chưa kiểm tra trình duyệt hay luồng gửi phiếu end-to-end.
+
+### 2026-12-10 — Khắc phục lỗi test trước phát hành
+
+- Harness full ban đầu: frontend 212/212; backend 999 đạt, 6 lỗi. Bốn test async thiếu `pytest-asyncio`; hai test 503 phụ thuộc verifier toàn cục sau khi import API chính.
+- Khai báo `pytest-asyncio` trong dependency host và cài vào môi trường Dev; cô lập verifier bằng monkeypatch trong hai test, không thay đổi xác thực runtime.
+- Kiểm tra tái hiện theo thứ tự cùng bốn test async: 8/8 đạt. Harness full chạy lại thành công: backend 1005/1005, frontend 212/212; whitespace, pyflakes, JSON và Compose Dev đều đạt.
+
+### 2026-12-10 — Thêm khung giao diện cho chế độ hỏi đáp MMS (frontend, Dev)
+
+- **Yêu cầu:** thêm giao diện cho module mới **MMS** (khác MSM), chỉ làm khung UI + mock endpoint, chưa đụng backend.
+- **Thêm mới:**
+  - `frontend/src/mms-mode.js`: `MMS_ENDPOINTS` (`/mms/query/stream`, `/mms/query/stop`), `buildMmsPayload`, `canSubmitMmsQuestion`, `reduceMmsEvent`, `resolveMmsPresence`, `formatMmsErrorMessage` (dịch 404/501/503/MMS_NOT_CONFIGURED sang thông báo VI/JA rõ ràng thay vì `Not Found`), `streamMmsQuery`, `stopMmsQuery`.
+  - `frontend/src/components/MmsMode.jsx`: màn hình chào + robot + 4 thẻ tác vụ mẫu VI/JA (Bảo trì tuần này, Sự cố đang mở, Lịch định kỳ, Lịch sử sửa chữa) có bước preview câu hỏi trước khi gửi; banner báo đang chờ kết nối API khi `/health` chưa trả `mms.available=true`; luồng stream SSE, markdown table, gợi ý tiếp theo, nút Dừng, và trạng thái đồng bộ với `RoamingRobot`.
+  - `frontend/test/mms-mode.test.js`: 7 unit test (đỏ trước khi viết module).
+- **Cập nhật:** `frontend/src/mode-tabs.js` (thêm `mms` vào `EMPLOYEE_PROTECTED_MODES` và `visibleModeKeys`), `frontend/src/task-launcher.js` (nhãn ngắn + icon VI/JA cho 4 thẻ MMS), `frontend/src/components/TaskLauncher.jsx` (`MODE_ICONS.mms`), `frontend/src/main.jsx` (đăng ký mode `mms`, icon `Wrench`, state `mmsStatus`/`mmsTurnCount`/streaming, clear/switch/logout guard, nhánh render `MmsMode`), `frontend/test/mode-tabs.test.js`, `frontend/test/abnormal-mode.test.js`.
+- **Xác minh:** `npm --prefix frontend test` **212/212** pass; Playwright mock không proxy (`/tmp/ui-bench/mms-check.mjs`) **13/13** pass (desktop sáng chưa có backend → banner + preview không gửi + 404 hiện thông báo rõ; desktop tối mock SSE → bảng markdown + pills; phone sáng không tràn ngang, 0 pageerror); `git diff --check` sạch; build vào `frontend/dist` Dev, cổng `8002` phục vụ đúng bundle mới (`index-CYdM8thM.js`, `index-Dg_haznZ.css`) và `/health` trả `200`. Không sửa backend, không restart container, chưa commit.
+
+### 2026-12-10 — Kéo QA Survey về Dev và dọn `VLLM-PD-dev` trên server Production
+
+- **Kéo code về `/home/jkl/Code/VLLM-PD`:** chép 8 file mới và gộp chỉnh sửa 8 file còn lại của `survey.qa_needs` từ `/home/mkacai/Code/VLLM-PD-dev` trên `mkacai-prod`, giữ nguyên các thay đổi MMS mode và `scroll-follow` đang có trên Dev.
+- **Dọn `mkacai-prod`:** chạy `docker compose -f docker-compose.dev.yml down` (không `-v`), `git worktree remove --force /home/mkacai/Code/VLLM-PD-dev`, `git worktree prune`, `git branch -D dev` và xóa các file thuộc `mkacai`; stack Production `vllm-pd` (`:8001`) tiếp tục healthy, giải phóng ~1,64 GiB VRAM + ~2,8 GiB RAM. Còn lại 86 MB `qdrant_storage/` thuộc `root` cần `sudo rm -rf` trên `mkacai-prod`.
+
+### 2026-12-08 — So sánh hiệu năng Meibook vs Open WebUI + tối ưu layout Meibook (frontend, Dev)
+
+- **Báo cáo so sánh:** ghi vào `Markdowns/Compare_UI.md` (số đo 1× CPU và 6× CPU throttle GPU/SwiftShader trên cùng luồng
+  158 mảnh × 30 ms, phân tích nguyên nhân, kết quả trước/sau tối ưu và 8 mẫu thiết kế quen thuộc kiểu ChatGPT).
+- **Tối ưu layout Meibook:**
+  - Chuyển hoạt ảnh `robot-hover` từ `<g class="robot-floating">` trong SVG sang `.agent-robot` (HTML, `will-change: transform`)
+    để Chromium composite trên GPU (idle layouts giảm **180 → 15**, `layoutMs` **4 → 0 ms**; máy yếu SW **22,5 → 0 ms**).
+  - Đổi `@keyframes presence-eq` (`styles.css`) và `@keyframes waiting-bar` (`intro.css`) từ `height` sang `transform: scaleY`.
+  - Tạm dừng `MutationObserver` subtree của `RoamingRobot` khi đang `answering` (`frontend/src/scroll-follow.js`).
+  - Cuộn bám đáy thông minh kiểu ChatGPT (`scroll-follow.js`, `main.jsx`): dùng `behavior: "auto"` lúc stream, dừng kéo khi người
+    dùng cuộn lên đọc, hiện nút nổi `.scroll-to-bottom-btn`; thêm `content-visibility: auto` cho `.message`.
+- **Kết quả đo sau tối ưu (stream 158 mảnh):** số lần layout giảm **475 → 251** (-47%), `layoutMs` **98 → 44 ms** (-55%),
+  `scriptMs` **236 → 182 ms** (-23%); dưới 6× CPU throttle: `layoutMs` **360 → 201 ms** (GPU) và **456 → 257 ms** (SW),
+  đều thấp hơn Open WebUI (331–338 ms, 297–299 layouts).
+- **Xác minh:** `npm --prefix frontend test` **199/199** pass (4 test mới trong `test/scroll-follow.test.js` đỏ trước khi viết module);
+  Playwright kiểm tra cuộn bám đáy + nút cuộn xuống 10/10 (desktop + phone, 0 lỗi, 0 tràn ngang); `git diff --check` sạch;
+  build vào `frontend/dist` Dev, cổng 8002 khớp asset, `/health` 200. Không restart, không commit.
+
+### 2026-12-08 — Thử Open WebUI làm giao diện cho Meibook (Dev, không sửa code Meibook)
+
+- **Kiến trúc:** Open WebUI v0.14.0 làm UI; Meibook giữ nguyên logic. Một Pipe Function
+  (`integrations/openwebui/meibook_pipe.py`) gọi `POST /query/stream` và map SSE `token`/`status`/`sources`/
+  `replace`/`error` sang sự kiện Open WebUI. Mỗi mode là một model (`meibook.mkac|mes|wms|cctvai|qa`) +
+  mỗi chủ đề Research sẵn sàng (`meibook.research__<topic>`). Mã nhân viên/ngôn ngữ là User Valves. Tác vụ
+  nền (title/tags) bị chặn ở pipe và tắt bằng env để không tốn rate-limit per-IP của Meibook.
+- **File mới:** `integrations/openwebui/{meibook_pipe.py,docker-compose.openwebui.yml,README.md}`,
+  `tests/test_openwebui_pipe.py`. Không sửa file Meibook hiện có.
+- **Runtime:** container `meibook-openwebui-dev` (project `meibook-openwebui-dev`, volume
+  `meibook-openwebui-dev-data`) ở `0.0.0.0:3000` theo yêu cầu (mở LAN), nối mạng `meibook-dev_default`.
+  Đăng ký mới mặc định `pending`; admin trial lưu ở `~/.config/meibook-openwebui/admin.env` (600, ngoài Git).
+  Gợi ý mặc định thay bằng 4 câu Meibook.
+- **Xác minh:** `tests/test_openwebui_pipe.py` 11/11 (offline, mock HTTP); pyflakes sạch; compose `config -q`.
+  Live qua `/api/chat/completions` của Open WebUI → Meibook: MKAC 200 (~11 s), MES 200 (~2 s), Research
+  CNTT 200 (~11 s), WMS 200 (~2 s); QA với guest bị Meibook trả 403 và hiển thị lỗi rõ (đúng thiết kế).
+  Log Meibook `query_complete error=False` cho cả 4. Playwright: đăng nhập, chọn model MES, gửi câu → câu trả lời
+  hiển thị. LAN `http://<ip>:3000` HTTP 200.
+- **Nghiên cứu giấy phép UI chat (GitHub API, 2026-12-08):** MIT — LibreChat, assistant-ui, AnythingLLM, NextChat,
+  Big-AGI; Apache-2.0 — HF chat-ui, Vercel chatbot, Jan; AGPL — Cherry Studio, textgen; giấy phép riêng có giới hạn
+  thương hiệu/thương mại — Open WebUI (cấm gỡ branding > 50 user/30 ngày), Dify, LobeHub.
+- **Còn lại / rủi ro:** chưa liên kết tài khoản Open WebUI với danh bạ nhân viên; mọi request chung một IP container
+  (rate-limit 15/phút chia sẻ); Research upload, preview trang, artifact báo cáo chưa có qua Open WebUI; ổ đĩa còn
+  ~18 GB (image 5,75 GB). Chưa commit.
 
 ### 2026-12-02 — Lõi cầu thần kinh 3D WebGL2 & giao diện sống theo sự kiện thật (frontend, Dev)
 

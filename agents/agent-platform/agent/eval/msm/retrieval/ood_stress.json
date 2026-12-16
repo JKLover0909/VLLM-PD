@@ -1,0 +1,82 @@
+[
+ {
+  "q": "quản lý nhà ăn ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "quản lý kho ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "quản lý kho vật tư ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "kho vật tư của nhà máy ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "quản lý kho hàng ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "kho dầu của công ty ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "quản lý bãi đỗ xe ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "quản lý phòng họp ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "danh sách nhân viên nhà ăn",
+  "kind": "stress"
+ },
+ {
+  "q": "quản lý tài sản công ty ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "xem lương ở menu nào",
+  "kind": "stress"
+ },
+ {
+  "q": "kế hoạch bảo trì xe nâng",
+  "kind": "stress"
+ },
+ {
+  "q": "báo cáo tồn kho vật tư",
+  "kind": "stress"
+ },
+ {
+  "q": "lịch họp tuần này",
+  "kind": "stress"
+ },
+ {
+  "q": "quản lý hợp đồng nhà cung cấp ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "đăng ký suất ăn ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "kho dầu nhớt",
+  "kind": "stress"
+ },
+ {
+  "q": "bảng chấm công xem ở đâu",
+  "kind": "stress"
+ },
+ {
+  "q": "quy trình nhập kho nguyên liệu",
+  "kind": "stress"
+ },
+ {
+  "q": "danh sách nhà cung cấp linh kiện",
+  "kind": "stress"
+ }
+]

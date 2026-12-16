@@ -1,0 +1,15 @@
+[
+  {"id": "group-waiting", "class": "group_filter", "q": "Bộ phận nào có nhiều báo cáo đang chờ nhất",
+   "gold": {"group_by": "department", "waiting": true}},
+  {"id": "ket-folded", "class": "ket", "q": "bo phan nao dang co bao cao bi ket",
+   "gold": {"group_by": "department", "waiting": true}, "ket": true},
+  {"id": "ket-accented", "class": "ket", "q": "Bộ phận nào đang có báo cáo bị kẹt",
+   "gold": {"group_by": "department", "waiting": true}, "ket": true},
+  {"id": "list-rank-a", "class": "filtered_list", "q": "Liệt kê báo cáo hạng A",
+   "gold_list": {"rank": "A"}, "label": "hạng A"},
+  {"id": "group-second-filter", "class": "group_second_filter", "q": "Thống kê báo cáo hạng B theo bộ phận",
+   "gold": {"group_by": "department", "rank": "B"}},
+  {"id": "unrouted", "class": "unrouted", "q": "Phòng ban nào đang ôm nhiều hồ sơ chờ duyệt nhất",
+   "gold": {"group_by": "department", "waiting": true}},
+  {"id": "control-detail", "class": "control", "q": "Chi tiết báo cáo {first_report_id}"}
+]

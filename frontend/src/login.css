@@ -1,0 +1,41 @@
+.login-panel {
+  width: min(368px, calc(100% - 32px)); margin: auto; padding: 24px 0;
+  color: var(--text-strong); text-align: center; flex: none;
+}
+.login-panel .agent-presence.stage .agent-stage-visual { width: 104px; isolation: isolate; }
+.login-panel h1 { margin: 10px 0 4px; font-size: 28px; letter-spacing: -.04em; line-height: 1.25; }
+.login-panel > p { color: var(--muted); font-size: 14px; margin: 4px 0 24px; line-height: 1.6; }
+.password-login fieldset { min-width: 0; padding: 0; margin: 0; border: 0; display: grid; gap: 16px; }
+.login-field { display: grid; gap: 7px; text-align: left; font-size: 14px; font-weight: 500; }
+.login-field input {
+  width: 100%; min-width: 0; height: 48px; padding: 0 14px; background: var(--surface);
+  border: 1px solid var(--surface-line); border-radius: 12px; font-size: 16px; font-weight: 400;
+}
+.login-field input:read-only { color: var(--muted); }
+.login-field input:focus { border-color: var(--accent); outline-offset: 1px; }
+.login-secret { position: relative; }
+.login-secret input { padding-right: 48px; }
+.password-login button { background: transparent; border: 0; border-radius: 10px; min-height: 40px; color: var(--muted); font-size: 14px; font-weight: 500; }
+.password-login button:hover { background: var(--surface); color: var(--text-strong); }
+.login-secret button { position: absolute; right: 3px; top: 3px; height: 42px; width: 42px; display: grid; place-items: center; }
+.password-login .login-primary { display: flex; align-items: center; justify-content: center; gap: 8px; background: #2563eb; color: white; min-height: 46px; font-weight: 600; font-size: 15px; }
+.password-login .login-primary:hover { background: #1d4ed8; color: white; }
+.password-login .login-forgot { color: var(--accent); justify-self: end; margin: -12px 0 -7px; padding-inline: 0; }
+.password-login .login-forgot:hover { background: none; text-decoration: underline; }
+.password-login small { font-size: 12px; margin-top: -8px; text-align: left; color: var(--muted); }
+.password-login [role] { font-size: 14px; text-align: left; color: var(--accent); }
+.password-login [role=alert] { color: var(--danger); }
+.login-wordmark { display: block; width: 156px; height: 25px; object-fit: contain; padding: 4px 8px; background: white; border-radius: 5px; margin: 30px auto 0; }
+.password-dialog { background: var(--body-bg); color: var(--text-strong); padding: 12px; border: 1px solid var(--surface-line); border-radius: 20px; width: min(440px, calc(100% - 24px)); max-height: 95dvh; }
+.password-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.password-dialog h1 { font-size: 22px; }
+@media (max-height: 740px) {
+  .login-panel { padding: 12px 0; }
+  .login-panel .agent-presence.stage .agent-stage-visual { width: 74px; }
+  .login-wordmark { margin-top: 12px; }
+}
+
+.login-code-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+.login-code-actions small { margin: 0; font-variant-numeric: tabular-nums; }
+.login-code-actions button { color: var(--accent); }
+.password-login button:disabled { opacity: .6; cursor: not-allowed; }

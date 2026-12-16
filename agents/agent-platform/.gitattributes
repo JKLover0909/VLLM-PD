@@ -1,0 +1,2 @@
+# Preserve upstream bytes; do not rewrite imported whitespace during updates.
+agent/** whitespace=-blank-at-eol,-blank-at-eof

@@ -95,8 +95,8 @@ export default function RoamingRobot({ state, motion, hasConversation, hasError,
 
     const compute = () => {
       frame = 0;
-      const scroller = root.querySelector(".conversation-scroll");
-      const latest = root.querySelector('.message[data-latest="true"] .message-avatar');
+      const scroller = root.querySelector(".conversation-scroll, .chat-scroll");
+      const latest = root.querySelector('.message[data-latest="true"] .message-avatar, .chat-msg-ai[data-latest="true"] .message-avatar');
       const resting = hasConversation ? "corner" : "home";
       let target = animate
         ? chooseRobotTarget({

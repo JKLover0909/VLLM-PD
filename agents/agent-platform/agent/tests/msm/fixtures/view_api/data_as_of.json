@@ -1,0 +1,17 @@
+{
+  "view": "V_MSM_DATA_AS_OF",
+  "as_of_date": "2026-11-04",
+  "data_status": "LOADED",
+  "page": 1,
+  "page_size": 1,
+  "total": 1,
+  "items": [
+    {
+      "as_of_date": "2026-11-04",
+      "run_id": "run-20261104-001",
+      "finished_at": "2026-11-04T05:32:10",
+      "status": "LOADED",
+      "source_scn": 9829527
+    }
+  ]
+}

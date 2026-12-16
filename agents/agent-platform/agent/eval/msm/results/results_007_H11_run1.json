@@ -1,0 +1,42 @@
+{
+ "run_at": "2026-11-07T13:42:16",
+ "model": "Qwen3.5-9B-Q4_K_M",
+ "engine": "graph",
+ "passed": 1,
+ "total": 1,
+ "cleanup": null,
+ "results": [
+  {
+   "id": "H11",
+   "user": "admin",
+   "question": "kho dầu ở đâu",
+   "seconds": 2.2,
+   "tools": [],
+   "answer": "Tôi không tìm thấy thông tin về vị trí kho dầu trong hệ thống quản lý thiết bị đo (MSM). Hệ thống này chuyên quản lý hiệu chuẩn thiết bị đo và MSA, không phải quản lý kho vật tư.\n\nNếu bạn đang tìm kiếm thông tin về kho dầu, bạn có thể:\n- Kiểm tra hệ thống quản lý kho vật tư riêng của nhà máy\n- Tham khảo các tài liệu hướng dẫn nội bộ về vị trí kho vật tư\n- Liên hệ bộ phận quản lý kho để được hướng dẫn\n\nNguồn: Tài liệu hệ thống MSM",
+   "confirm_answer": null,
+   "write_result": null,
+   "gate": [
+    {
+     "ts": "2026-11-07T13:42:14.538",
+     "event": "kb.gate",
+     "layer": "L1",
+     "query": "kho dầu ở đâu",
+     "accented": true,
+     "mode": "hybrid",
+     "top1_dense": 0.3726,
+     "top2_dense": 0.3071,
+     "gap": 0.0655,
+     "top1_matched": 1,
+     "top1_coverage": 0.6441,
+     "kept": 0,
+     "delivered": 0,
+     "decision": "skip"
+    }
+   ],
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  }
+ ]
+}

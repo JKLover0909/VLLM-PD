@@ -1,0 +1,97 @@
+{
+ "model": "Qwen3.5-9B-Q4_K_M",
+ "summary": {
+  "A": {
+   "n": 2,
+   "ok": 2,
+   "acc": 1.0,
+   "wilson_lo": 0.342,
+   "errors": 0,
+   "p50_s": 5.9,
+   "p95_s": 7.0,
+   "avg_tools": 2.0
+  },
+  "B": {
+   "n": 2,
+   "ok": 2,
+   "acc": 1.0,
+   "wilson_lo": 0.342,
+   "errors": 0,
+   "p50_s": 1.2,
+   "p95_s": 5.5,
+   "avg_tools": 1.0
+  }
+ },
+ "records": [
+  {
+   "branch": "A",
+   "qid": "total.0",
+   "q": "Hiện có tổng cộng bao nhiêu thiết bị đo trong hệ thống?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện hệ thống quản lý tổng cộng **32 thiết bị đo**.\n\nChi tiết theo trạng thái hiển thị:\n- Đang hiệu chuẩn (In progress): 7 máy\n- Quá hạn (Overdue): 12 máy\n- Không cần hiệu chuẩn (No need calibration): 9 máy\n- Còn hạn (Start calibration): 4 máy\n\nChi tiết theo trạng thái máy:\n- Hoạt động (Active): 29 máy\n- Chưa sử dụng (Unused): 1 máy\n- Đã loại (Scrap): 2 máy\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 5.93,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "total.0",
+   "q": "Hiện có tổng cộng bao nhiêu thiết bị đo trong hệ thống?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hệ thống hiện có tổng cộng **32** thiết bị đo.\n\nChi tiết phân loại theo trạng thái hiển thị:\n- Đang hiệu chuẩn: 7 máy\n- Quá hạn: 12 máy\n- Chưa cần hiệu chuẩn: 9 máy\n- Bắt đầu hiệu chuẩn: 4 máy\n\nChi tiết phân loại theo trạng thái máy:\n- Hoạt động (Active): 29 máy\n- Chưa sử dụng (Unused): 1 máy\n- Đã loại (Scrap): 2 máy",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 5.49,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "total.1",
+   "q": "Tổng số máy đang quản lý là bao nhiêu?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Tổng số máy đang quản lý là **32 máy**.\n\nChi tiết theo trạng thái hiển thị:\n- Đang hiệu chuẩn (In progress): 7 máy\n- Quá hạn (Overdue): 12 máy\n- Chưa hiệu chuẩn (Start calibration): 4 máy\n- Không cần hiệu chuẩn (No need calibration): 9 máy\n\nChi tiết theo trạng thái máy:\n- Hoạt động (Active): 29 máy\n- Chưa sử dụng (Unused): 1 máy\n- Đã loại (Scrap): 2 máy\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 7.05,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "total.1",
+   "q": "Tổng số máy đang quản lý là bao nhiêu?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Tổng số máy đang quản lý là 32 máy.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 1.16,
+   "error": null,
+   "ok": true
+  }
+ ]
+}

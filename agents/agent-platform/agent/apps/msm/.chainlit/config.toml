@@ -1,0 +1,44 @@
+[project]
+# Chainlit 2.12 không có công tắc telemetry trong config/source; không có gì để tắt.
+session_timeout = 3600          # giữ phiên khi mất kết nối 1 giờ
+user_session_timeout = 28800    # 8 giờ ≈ thời hạn JWT MSM
+cache = false
+persist_user_env = false
+mask_user_env = false
+allow_origins = ["*"]
+
+[features]
+unsafe_allow_html = false
+latex = false
+user_message_markdown = true
+user_message_autoscroll = true
+assistant_message_autoscroll = true
+auto_tag_thread = true
+edit_message = false   # tắt sửa tin nhắn (002 R2 P5): sửa tin không còn làm treo thẻ xác nhận
+allow_thread_sharing = false
+favorites = false
+
+[features.spontaneous_file_upload]
+enabled = true
+accept = ["application/pdf", "image/png", "image/jpeg", "image/webp"]
+max_files = 3
+max_size_mb = 20
+
+[features.audio]
+enabled = false
+
+[features.mcp]
+enabled = false
+
+[UI]
+name = "MSM Agent"
+description = "Trang dùng thử MSM Agent (môi trường thử nghiệm — DB test)"
+default_theme = "light"
+cot = "tool_call"
+confirm_new_chat = true
+alert_style = "modern"
+# Ép tiếng Việt cho mọi người dùng (002 E1); bản dịch: .chainlit/translations/vi-VN.json
+language = "vi-VN"
+
+[meta]
+generated_by = "2.12.0"

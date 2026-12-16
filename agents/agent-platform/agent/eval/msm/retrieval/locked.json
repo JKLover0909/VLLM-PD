@@ -1,0 +1,115 @@
+[
+ {
+  "q": "cho mình xem phòng hiệu chuẩn bên ngoài có giấy chứng nhận gì",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "muon them don vi calib moi kem file pdf",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "sửa PIC của máy đo",
+  "gold": [
+   "machine-list"
+  ]
+ },
+ {
+  "q": "máy hỏng rồi đổi status thế nào",
+  "gold": [
+   "machine-list"
+  ]
+ },
+ {
+  "q": "cột calibration status tính ra sao",
+  "gold": [
+   "machine-list",
+   "expiring-soon-rule"
+  ]
+ },
+ {
+  "q": "next due date phải lớn hơn gì",
+  "gold": [
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "record sheet bắt buộc khi nào",
+  "gold": [
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "bổ sung file cho lần hiệu chuẩn cũ",
+  "gold": [
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "mấy máy cất kho rồi giờ dùng lại",
+  "gold": [
+   "machine-archive"
+  ]
+ },
+ {
+  "q": "tháng này có những máy nào phải đi calib, xem trên lịch",
+  "gold": [
+   "calibration-plan"
+  ]
+ },
+ {
+  "q": "bias linearity cài ở đâu",
+  "gold": [
+   "msa-machine"
+  ]
+ },
+ {
+  "q": "chu kỳ msa 6 tháng thì mấy kỳ",
+  "gold": [
+   "msa-machine",
+   "msa-plan-judgement"
+  ]
+ },
+ {
+  "q": "msa ky 2 bi fail",
+  "gold": [
+   "msa-plan-judgement"
+  ]
+ },
+ {
+  "q": "thêm phòng ban mới",
+  "gold": [
+   "system-admin-department"
+  ]
+ },
+ {
+  "q": "người mới vào không bấm được nút lưu",
+  "gold": [
+   "permissions-matrix",
+   "system-admin-permission"
+  ]
+ },
+ {
+  "q": "tổng số máy đang hỏng xem ở màn nào",
+  "gold": [
+   "dashboard",
+   "machine-list"
+  ]
+ },
+ {
+  "q": "how to judge calibration result",
+  "gold": [
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "mail nhắc lịch không tới",
+  "gold": [
+   "alert-emails",
+   "alert-email-timing"
+  ]
+ }
+]

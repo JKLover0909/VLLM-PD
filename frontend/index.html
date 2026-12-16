@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#f7f9fc" />
+    <meta name="theme-color" content="#101114" />
     <meta
       name="description"
       content="Không gian hỏi đáp và nghiên cứu tài liệu Meibook"
@@ -17,29 +17,18 @@
     <title>Meibook Research</title>
     <script>
       (() => {
-        // Mirrors src/theme-preference.js: light by default, a stored "system"
-        // from older builds counts as light until the one-time migration runs.
-        let preference = "light";
+        // Match resolveStoredTheme before React mounts to avoid a light flash.
+        let resolved = "dark";
         try {
-          const stored = localStorage.getItem("meibook-theme");
-          const migrated = localStorage.getItem("meibook-theme-light-default") === "1";
-          if (stored === "light" || stored === "dark" || (stored === "system" && migrated)) {
-            preference = stored;
-          }
+          if (localStorage.getItem("meibook-theme") === "light") resolved = "light";
         } catch {
-          // Storage unavailable: keep the light default.
+          // Keep dark if storage is unavailable.
         }
-        const resolved =
-          preference === "system"
-            ? window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light"
-            : preference;
         document.documentElement.dataset.theme = resolved;
         document.documentElement.style.colorScheme = resolved;
         document
           .querySelector('meta[name="theme-color"]')
-          .setAttribute("content", resolved === "dark" ? "#0b1220" : "#f7f9fc");
+          .setAttribute("content", resolved === "dark" ? "#101114" : "#ffffff");
       })();
     </script>
   </head>

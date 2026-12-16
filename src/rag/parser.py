@@ -575,6 +575,31 @@ class DocumentParser:
         pixmap.save(target)
         return target
 
+    def ocr_pdf_pages(self, data: bytes, pages: List[int]) -> Dict[int, str]:
+        """OCR selected 1-based PDF pages from bytes with the Work OCR engine.
+
+        Used by Chat attachments. Page images are transient temp files that are
+        always deleted; nothing is indexed or kept. Honors the same processing
+        timeout as document uploads.
+        """
+        deadline = (
+            time.monotonic() + self.processing_timeout
+            if self.processing_timeout > 0
+            else None
+        )
+        recognised: Dict[int, str] = {}
+        with fitz.open(stream=data, filetype="pdf") as pdf:
+            for number in pages:
+                self._check_deadline(deadline, "attachment")
+                if number < 1 or number > pdf.page_count:
+                    continue
+                image = self._render_pdf_page(pdf[number - 1], None)
+                try:
+                    recognised[number] = self._ocr_image(image)
+                finally:
+                    image.unlink(missing_ok=True)
+        return recognised
+
     def _ocr_image(self, image_path: Path) -> str:
         try:
             result = self.converter.convert(image_path)

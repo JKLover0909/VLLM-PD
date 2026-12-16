@@ -1,9 +1,4 @@
-"""Every LLM alias routes to host Ollama, so each LiteLLM service must reach it.
-
-Production owns the socat bridge (`ollama-proxy`); Dev reuses it. Dropping the
-bridge or `host.docker.internal` silently sends every request to the Azure
-fallback, which is what this guards against.
-"""
+"""Dev and Production now run on separate hosts, each owning its own bridge."""
 
 from pathlib import Path
 
@@ -22,12 +17,14 @@ def _services(name):
 @pytest.mark.parametrize("compose", ["docker-compose.web.yml", "docker-compose.dev.yml"])
 def test_litellm_can_reach_host_ollama(compose):
     litellm = _services(compose)["litellm"]
-    assert litellm["environment"]["OLLAMA_API_BASE"] == OLLAMA_BASE
+    expected = "http://172.17.0.1:11435" if compose == "docker-compose.dev.yml" else OLLAMA_BASE
+    assert litellm["environment"]["OLLAMA_API_BASE"] == expected
     assert "host.docker.internal:host-gateway" in litellm["extra_hosts"]
 
 
-def test_production_runs_the_shared_ollama_bridge():
-    services = _services("docker-compose.web.yml")
+@pytest.mark.parametrize("compose", ["docker-compose.web.yml", "docker-compose.dev.yml"])
+def test_each_host_runs_its_own_bridge(compose):
+    services = _services(compose)
     proxy = services["ollama-proxy"]
     assert proxy["network_mode"] == "host"
     assert "TCP-LISTEN:11435,bind=172.17.0.1,fork,reuseaddr" in proxy["command"]
@@ -35,6 +32,7 @@ def test_production_runs_the_shared_ollama_bridge():
     assert "ollama-proxy" in services["litellm"]["depends_on"]
 
 
-def test_dev_does_not_start_a_second_bridge():
-    # A second socat on 11435 would collide with Production's bridge.
-    assert "ollama-proxy" not in _services("docker-compose.dev.yml")
+def test_dev_mms_credentials_inherited_from_service_env_file():
+    app = _services("docker-compose.dev.yml")["app"]
+    assert app["env_file"]
+    assert not {"MMS_VIEW_API_URL", "MMS_VIEW_API_KEY"}.intersection(app["environment"])

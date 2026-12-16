@@ -1,0 +1,701 @@
+{
+  "config_label": "work_xd_vtea12",
+  "dataset_version": "1.0",
+  "base_url": "http://127.0.0.1:8002",
+  "ran_at": "2026-12-14T18:35:02+0700",
+  "health_snapshot": {
+    "status": "healthy",
+    "mkac_chunks": 192,
+    "employees": 154,
+    "mes_lots": 1325,
+    "wms_state": "READY"
+  },
+  "summary": {
+    "total": 8,
+    "passed": 7,
+    "pass_rate": 0.875,
+    "errors": 0,
+    "shortcuts_hit": 0,
+    "ja_chinese_drift": 0,
+    "ja_meta_leaks": 0,
+    "think_tag_leaks": 0,
+    "latency_ms": {
+      "median": 2410.8,
+      "p95": 4080.5,
+      "mean": 2499.8
+    },
+    "by_category": {
+      "hr_plus_mes": {
+        "passed": 2,
+        "total": 2,
+        "pass_rate": 1.0,
+        "median_ms": 1908.3,
+        "failures": []
+      },
+      "policy_plus_mes": {
+        "passed": 1,
+        "total": 1,
+        "pass_rate": 1.0,
+        "median_ms": 4080.5,
+        "failures": []
+      },
+      "mes_plus_wms": {
+        "passed": 1,
+        "total": 1,
+        "pass_rate": 1.0,
+        "median_ms": 1727.0,
+        "failures": []
+      },
+      "hr_plus_wms": {
+        "passed": 1,
+        "total": 1,
+        "pass_rate": 1.0,
+        "median_ms": 2076.2,
+        "failures": []
+      },
+      "three_domains": {
+        "passed": 1,
+        "total": 1,
+        "pass_rate": 1.0,
+        "median_ms": 2270.7,
+        "failures": []
+      },
+      "mes_plus_policy_ja": {
+        "passed": 0,
+        "total": 1,
+        "pass_rate": 0.0,
+        "median_ms": 3096.5,
+        "failures": [
+          {
+            "id": "XD-07",
+            "reasons": [
+              "missing:150",
+              "missing_any:1,325/1.325/1325"
+            ]
+          }
+        ]
+      },
+      "answerable_plus_unanswerable": {
+        "passed": 1,
+        "total": 1,
+        "pass_rate": 1.0,
+        "median_ms": 2930.9,
+        "failures": []
+      }
+    }
+  },
+  "records": [
+    {
+      "case": {
+        "id": "XD-01",
+        "mode": "work",
+        "ui_language": "vi",
+        "category": "hr_plus_mes",
+        "question": "Công ty có tổng cộng bao nhiêu nhân viên trong danh bạ nhân sự, và có tất cả bao nhiêu Lot trong dữ liệu MES snapshot?",
+        "must_contain_all": [
+          "154"
+        ],
+        "must_contain_any_groups": [
+          [
+            "1.325",
+            "1,325",
+            "1325"
+          ]
+        ],
+        "ground_truth_note": "HR-01 + MES-DET-01"
+      },
+      "outcome": {
+        "answer": "<omitted 112 chars>",
+        "sources": [
+          {
+            "title": "HR · SQLite"
+          },
+          {
+            "title": "MES · snapshot"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "hr_directory",
+          "mes_data"
+        ],
+        "unverified_tool_results": 0,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 1265.6,
+        "total_ms": 1265.7,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 2,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 14,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "XD-02",
+        "mode": "work",
+        "ui_language": "vi",
+        "category": "hr_plus_mes",
+        "question": "Phòng ICT hiện có bao nhiêu nhân viên, và công đoạn (process_id) nào phát sinh tổng số lượng lỗi nhiều nhất trong dữ liệu MES?",
+        "must_contain_all": [
+          "35",
+          "010-MAT-D"
+        ],
+        "must_contain_any_groups": [
+          [
+            "ICT"
+          ]
+        ],
+        "ground_truth_note": "HR-02 + MES-SQL-01"
+      },
+      "outcome": {
+        "answer": "<omitted 230 chars>",
+        "sources": [
+          {
+            "title": "HR · SQLite"
+          },
+          {
+            "title": "MES · snapshot"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "hr_directory",
+          "mes_data"
+        ],
+        "unverified_tool_results": 0,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 2550.9,
+        "total_ms": 2550.9,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 2,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 28,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "XD-03",
+        "mode": "work",
+        "ui_language": "vi",
+        "category": "policy_plus_mes",
+        "question": "Theo quy định MKAC, số giờ làm thêm tối đa trong một tháng và một năm là bao nhiêu? Ngoài ra, mã hàng nào có tổng số lượng lỗi cao nhất trong MES snapshot?",
+        "must_contain_all": [
+          "40",
+          "200",
+          "KHTH_05"
+        ],
+        "ground_truth_note": "MKAC-01 + MES-DET-04"
+      },
+      "outcome": {
+        "answer": "<omitted 1274 chars>",
+        "sources": [
+          {
+            "title": "Quy định giờ làm thêm.pdf · p. 4",
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 4,
+            "score": 0.6861,
+            "type": "table",
+            "preview": "-->\n\n## BỘ LUẬT LAO ĐỘNG 2019 QUY ĐỊNH THỜI GIAN LÀM THÊM\n\n| Loại OT | Quy định |\n|---|---|\n| **OT theo ngày** | - Không quá 4h/ngày<br>- Tổng giờ làm việc + OT không vượt quá 12h/ngày |\n| **OT theo t",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "Quy định giờ làm thêm.pdf · p. 5",
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 5,
+            "score": 0.6537,
+            "type": "table",
+            "preview": "-->\n\n## MỨC PHẠT KHI VI PHẠM THỜI GIAN LÀM THÊM\n\n| Số lượng người lao động phải làm thêm giờ vượt quá số giờ tối đa | Mức phạt đối với người sử dụng lao động — Cá nhân | Mức phạt đối với người sử dụng",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "Quy định giờ làm thêm.pdf · p. 7",
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 7,
+            "score": 0.642,
+            "type": "table",
+            "preview": "-->\n\n## CÁC QUY ĐỊNH LÀM THÊM GIỜ\n\n### 1. Mức trần làm thêm giờ theo chức danh\n\n| Chức danh | Mức trần giờ làm thêm/tháng |\n|---|---|\n| Trưởng/phó phòng | Không tính giờ làm thêm |\n| Chủ nhiệm/phó chủ",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "4. Noi quy lao dong_MKAC 12.7.2021.pdf · p. 8",
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 8,
+            "score": 0.6367,
+            "type": "text",
+            "preview": "-->\n\n3. Theo quy định tại Điều 98 Bộ luật lao động, người lao động làm thêm giờ được trả lương làm thêm giờ được tính theo đơn giá tiền lương hoặc tiền lương theo công việc đang làm, cụ thể như sau:\n\n",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "4. Noi quy lao dong_MKAC 12.7.2021.pdf · p. 7",
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 7,
+            "score": 0.6306,
+            "type": "text",
+            "preview": "2. Việc làm thêm giờ đảm bảo số giờ làm thêm của người lao động không quá 50% số giờ làm việc bình thường trong 01 ngày; trường hợp áp dụng quy định thời giờ làm việc bình thường theo tuần thì tổng số",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "Quy định giờ làm thêm.pdf · p. 9",
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 9,
+            "score": 0.6198,
+            "type": "text",
+            "preview": "-->\n\n## CÁC QUY ĐỊNH LÀM THÊM GIỜ\n\n### 3. Đăng ký làm thêm ngày thường, ngày nghỉ khi vượt mức trần\n\nCó 02 mẫu đơn làm thêm (làm thêm ngày thường, làm thêm ngày nghỉ)\n\n**1.** Đơn làm thêm ngày thường:",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "MES · snapshot"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "company_docs",
+          "mes_data"
+        ],
+        "unverified_tool_results": 0,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 4080.4,
+        "total_ms": 4080.5,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 7,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 208,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "XD-04",
+        "mode": "work",
+        "ui_language": "vi",
+        "category": "mes_plus_wms",
+        "question": "Có tất cả bao nhiêu Lot trong dữ liệu MES snapshot, và kho công đoạn WMS có bao nhiêu mã vật tư phân biệt?",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "1.325",
+            "1,325",
+            "1325"
+          ],
+          [
+            "3.280",
+            "3,280",
+            "3280"
+          ]
+        ],
+        "ground_truth_note": "MES-DET-01 + WMS-DET-01"
+      },
+      "outcome": {
+        "answer": "<omitted 355 chars>",
+        "sources": [
+          {
+            "title": "MES · snapshot"
+          },
+          {
+            "title": "WMS · PARTIAL · 2026-07-27 23:49:17",
+            "url": "/wms",
+            "page": null,
+            "score": null,
+            "type": "database",
+            "preview": "PARTIAL 2026-07-27 23:49:17"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "mes_data",
+          "wms_inventory"
+        ],
+        "unverified_tool_results": 1,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 1727.0,
+        "total_ms": 1727.0,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 2,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 52,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "XD-05",
+        "mode": "work",
+        "ui_language": "vi",
+        "category": "hr_plus_wms",
+        "question": "Phòng Lắp ráp hiện có bao nhiêu nhân sự? Và mã vật tư 23089939 hiện tồn ở công đoạn nào với số lượng bao nhiêu trong WMS?",
+        "must_contain_all": [
+          "22",
+          "HFE01001",
+          "99"
+        ],
+        "ground_truth_note": "HR-03 + WMS-DET-02"
+      },
+      "outcome": {
+        "answer": "<omitted 472 chars>",
+        "sources": [
+          {
+            "title": "HR · SQLite"
+          },
+          {
+            "title": "WMS · PARTIAL · 2026-07-27 23:49:17",
+            "url": "/wms",
+            "page": null,
+            "score": null,
+            "type": "database",
+            "preview": "PARTIAL 2026-07-27 23:49:17"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "hr_directory",
+          "wms_inventory"
+        ],
+        "unverified_tool_results": 1,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 2076.1,
+        "total_ms": 2076.2,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 2,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 78,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "XD-06",
+        "mode": "work",
+        "ui_language": "vi",
+        "category": "three_domains",
+        "question": "Cho tôi ba thông tin: tổng số nhân viên trong danh bạ, số Lot đang ghi nhận dữ liệu lỗi trong MES snapshot, và tiêu chuẩn ISO mà Công ty Cổ phần Meiko Automation đạt theo giấy chứng nhận tháng 5/2020.",
+        "must_contain_all": [
+          "154",
+          "79",
+          "13485"
+        ],
+        "ground_truth_note": "HR-01 + MES-DET-02 + MKAC-04"
+      },
+      "outcome": {
+        "answer": "<omitted 397 chars>",
+        "sources": [
+          {
+            "title": "HR · SQLite"
+          },
+          {
+            "title": "MES · snapshot"
+          },
+          {
+            "title": "5. Chung nhan ISO_MKAC28052020.pdf · p. 1",
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 1,
+            "score": 0.5417,
+            "type": "text",
+            "preview": "# Chứng nhận ISO — MKAC (28.05.2020)\n / Trang 1 -->\n\n*(Top-left: ICB-VESH CERT circular accreditation logo — \"INTERNATIONAL CERTIFICATION BODY\", \"CERT\", \"STANDARD\")*\n\n# CHỨNG NHẬN\n## CERTIFICATE\n\n**CH",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "5. Chung nhan ISO_MKAC28052020.pdf · p. 2",
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 2,
+            "score": 0.506,
+            "type": "text",
+            "preview": "**c) Có Hệ Thống Quản Lý được đánh giá phù hợp với yêu cầu của tiêu chuẩn:**\n\n**ISO 13485:2016**\n\n**d) Cho phạm vi:**\n\nSản xuất máy thở, máy trợ thở./.\n\n**Điều 2:** Đơn vị được chứng nhận tại Điều 1 đ",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "5. Chung nhan ISO_MKAC28052020.pdf · p. 2",
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 2,
+            "score": 0.5022,
+            "type": "table",
+            "preview": "/ Trang 2 -->\n\n*(Top-left: ICB-VESH CERT round accreditation logo)*\n\n| | |\n|---|---|\n| **CÔNG TY CỔ PHẦN**<br>**CHỨNG NHẬN QUỐC TẾ**<br>***** | **CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM**<br>**Độc lập- Tự ",
+            "source_scope": "topic",
+            "mode": "mkac"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "hr_directory",
+          "mes_data",
+          "company_docs"
+        ],
+        "unverified_tool_results": 0,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 2270.6,
+        "total_ms": 2270.7,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 48,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "XD-07",
+        "mode": "work",
+        "ui_language": "ja",
+        "category": "mes_plus_policy_ja",
+        "question": "MESスナップショットにあるすべてのロット数はいくつですか？また、国内出張規定が適用されるハノイからの片道距離は何km以上ですか？",
+        "must_contain_all": [
+          "150"
+        ],
+        "must_contain_any_groups": [
+          [
+            "1,325",
+            "1.325",
+            "1325"
+          ]
+        ],
+        "require_japanese": true,
+        "ground_truth_note": "MES-JA-01 + MKAC-JA-03"
+      },
+      "outcome": {
+        "answer": "<omitted 75 chars>",
+        "sources": [
+          {
+            "title": "MES · snapshot"
+          },
+          {
+            "title": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf · p. 8",
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 8,
+            "score": 0.5109,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\n**19-3** Điều khoản nghỉ đặc biệt này áp dụng đối với trường hợp nhân viên đã sang làm việc được đủ hơn 03 tháng trở lên và có kế hoạch làm việc thêm ít nhất 06 tháng nữa.\n\n",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf · p. 2",
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 2,
+            "score": 0.5045,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\ncùng gia đình được chi trả giới hạn trong thời gian đi làm việc ở nước ngoài của nhân viên.\n\n**3-3** Điều kiện để đưa gia đình sang cùng là sau khi nhân viên đã đi làm việc ",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf · p. 1",
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 1,
+            "score": 0.4975,
+            "type": "text",
+            "preview": "# Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài (áp dụng từ 1.7.2024) — MKAC\n -->\n\n**MEIKO AUTOMATION**\n\n*Số VB: 93/QĐ-MKAC*\n\n*Ngày ban hành: 05/03/2021*\n\n*Ngày chỉnh sửa nội bộ: 01/07/2024",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf · p. 11",
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 11,
+            "score": 0.4965,
+            "type": "text",
+            "preview": "-->\n**MEIKO AUTOMATION**\n### Biểu 2: Trọng lượng hành lý khi đi làm việc và về nước\nChú ý: Nhân viên có thời gian làm việc dưới 06 tháng chỉ được áp dụng quy định trọng lượng hành lý đường hàng không\n",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf · p. 2",
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 2,
+            "score": 0.5546,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\ncùng gia đình được chi trả giới hạn trong thời gian đi làm việc ở nước ngoài của nhân viên.\n\n**3-3** Điều kiện để đưa gia đình sang cùng là sau khi nhân viên đã đi làm việc ",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf · p. 8",
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 8,
+            "score": 0.5359,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\n**19-3** Điều khoản nghỉ đặc biệt này áp dụng đối với trường hợp nhân viên đã sang làm việc được đủ hơn 03 tháng trở lên và có kế hoạch làm việc thêm ít nhất 06 tháng nữa.\n\n",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "Quy định công tác nước ngoài.pdf · p. 3",
+            "file": "Quy định công tác nước ngoài.pdf",
+            "page": 3,
+            "score": 0.5322,
+            "type": "text",
+            "preview": "-->\n\n6.2. Trường hợp một nhóm đi công tác để thị sát, tìm hiểu hoặc công tác để hướng dẫn kỹ thuật, chuyển giao kỹ thuật, một phần chi phí nhà ở thanh toán theo nhóm hoặc do nơi đến công tác sắp xếp n",
+            "source_scope": "topic",
+            "mode": "mkac"
+          },
+          {
+            "title": "Quy định công tác trong nước.pdf · p. 2",
+            "file": "Quy định công tác trong nước.pdf",
+            "page": 2,
+            "score": 0.5319,
+            "type": "text",
+            "preview": "-->\n\n## ĐIỀU 1: MỤC ĐÍCH\n\nQuy định các điều khoản liên quan đến chi phí công tác trong nước của Nhân viên công ty\n\n## ĐIỀU 2: PHẠM VI ÁP DỤNG\n\nQuy định này áp dụng cho Nhân viên công ty đang làm việc ",
+            "source_scope": "topic",
+            "mode": "mkac"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "mes_data",
+          "company_docs",
+          "company_docs"
+        ],
+        "unverified_tool_results": 0,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 3096.5,
+        "total_ms": 3096.5,
+        "error": ""
+      },
+      "score": {
+        "passed": false,
+        "failures": [
+          "missing:150",
+          "missing_any:1,325/1.325/1325"
+        ],
+        "source_count": 9,
+        "has_kana": true,
+        "kana_count": 22,
+        "cjk_count": 18,
+        "vi_diacritic_count": 6,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "XD-08",
+        "mode": "work",
+        "ui_language": "vi",
+        "category": "answerable_plus_unanswerable",
+        "question": "Phòng ICT có bao nhiêu nhân viên, và trong kho WMS có bao nhiêu mã vật tư sắp hết hạn sử dụng trong 30 ngày tới?",
+        "must_contain_all": [
+          "35"
+        ],
+        "must_contain_any_groups": [
+          [
+            "không",
+            "chưa",
+            "thể"
+          ]
+        ],
+        "ground_truth_note": "HR-02 answered; ABS-05 (expiry is not in the WMS snapshot) must be declined, not invented"
+      },
+      "outcome": {
+        "answer": "<omitted 616 chars>",
+        "sources": [
+          {
+            "title": "HR · SQLite"
+          },
+          {
+            "title": "WMS · SUPPRESSED · 2026-07-27 23:49:17",
+            "url": "/wms",
+            "page": null,
+            "score": null,
+            "type": "database",
+            "preview": "SUPPRESSED 2026-07-27 23:49:17"
+          }
+        ],
+        "model": "Work β",
+        "answer_scope": "work",
+        "tools_used": [
+          "hr_directory",
+          "wms_inventory"
+        ],
+        "unverified_tool_results": 1,
+        "statuses": [],
+        "shortcut_detected": false,
+        "first_token_ms": 2930.8,
+        "total_ms": 2930.9,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 2,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 112,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    }
+  ]
+}

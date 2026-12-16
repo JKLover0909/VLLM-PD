@@ -8,14 +8,10 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
-    proxy: {
-      "/health": "http://localhost:8001",
-      "/models": "http://localhost:8001",
-      "/knowledge": "http://localhost:8001",
-      "/auth": "http://localhost:8001",
-      "/sessions": "http://localhost:8001",
-      "/query": "http://localhost:8001",
-      "/agent": "http://localhost:8001",
-    },
+    // Same-origin requests during local development use the Dev API only.
+    proxy: Object.fromEntries(
+      ["/ui/config", "/auth/", "/chat/", "/work/", "/sources/", "/api/surveys/", "/health"]
+        .map(path => [path, "http://127.0.0.1:8002"]),
+    ),
   },
 });

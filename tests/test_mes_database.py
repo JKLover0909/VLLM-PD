@@ -520,3 +520,29 @@ def test_status_reads_snapshot_metadata(mes_database):
     assert status["excluded_test_error_events"] == 2
     assert status["process_steps"] == 3
     assert status["orphan_process_steps"] == 0
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Trong bảng thống kê Lot của MES, có bao nhiêu Lot có trạng thái status bằng 1?",
+        "Có bao nhiêu Lot có trạng thái bằng 2 trong MES?",
+        "Có bao nhiêu Lot sản xuất trong tháng 6 năm 2026?",
+    ],
+)
+def test_filtered_lot_count_hands_off_to_sql_agent(mes_database, question):
+    assert mes_database.query_question(question) is None
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Trong tháng 6 năm 2026 có bao nhiêu sự kiện lỗi và tổng số lượng lỗi là bao nhiêu trong MES?",
+        "Trong tháng 6 năm 2026 có bao nhiêu sự kiện lỗi trong MES?",
+        "Có bao nhiêu sự kiện lỗi và tổng số lượng lỗi là bao nhiêu trong MES?",
+    ],
+)
+def test_time_filtered_or_compound_error_event_count_hands_off_to_sql_agent(
+    mes_database, question
+):
+    assert mes_database.query_question(question) is None

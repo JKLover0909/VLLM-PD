@@ -13,6 +13,7 @@ import os
 import re
 import secrets
 import shutil
+import threading
 import time
 import uuid
 from collections import OrderedDict, defaultdict, deque
@@ -55,6 +56,18 @@ from src.rag.web_search import WebSearcher
 from src.rag.media_paths import resolve_processed_image_path
 from src.auth.employee_directory import GUEST_EMPLOYEE_ID, EmployeeDirectory
 from src.auth.employee_intent import normalize_text
+from src.auth.employee_password_store import EmployeePasswordStore
+from src.auth.employee_session_store import EmployeeSessionStore
+from src.api.employee_password_auth import create_employee_password_router
+from src.auth.employee_password_reset import PasswordResetService
+from src.api.session_ownership import SessionOwnerStore
+from src.api.principal import (
+    current_principal,
+    require_matching_principal,
+    session_owner,
+    reset_principal,
+    set_principal,
+)
 from src.integrations.mes_database import MesDatabase
 from src.integrations.mes_query_service import (
     MesQueryOutcome,
@@ -90,7 +103,17 @@ from src.api.prompt_guard import (
 )
 from src.api.query_guard import guarded_query, guard_query_response, guardrail_response
 from src.api.config import (
+    ACCOUNT_DB_PATH,
+    EMPLOYEE_AUTH_ALLOW_HTTP,
+    EMPLOYEE_AUTH_DB_PATH,
+    EMPLOYEE_AUTH_ENFORCED,
+    EMPLOYEE_AUTH_ORIGIN,
+    EMPLOYEE_PASSWORD_AUTH_ENABLED,
     AGENT_API_KEY,
+    AUTH_SESSION_SECURE_COOKIE,
+    AUTH_SESSION_TTL_HOURS,
+    GOOGLE_ALLOWED_DOMAIN,
+    GOOGLE_CLIENT_ID,
     DOCJP_COLLECTION_NAME,
     DOCJP_PAGE_IMAGE_DIR,
     DOCJP_SESSION_ID,
@@ -176,6 +199,12 @@ from src.api import fivem1e_agent
 from src.api.fivem1e_agent import router as fivem1e_router
 from src.api import abnormal_agent
 from src.api.abnormal_agent import router as abnormal_router
+from src.api.account_auth import create_account_router
+from src.api.google_auth import create_google_auth_router
+from src.api import chat_stream, work_agent
+from src.api import work_links, work_mms
+from src.api.work_tools import build_backends
+from src.api.chat_stream import router as chat_router
 from src.api.qa_survey import QaSurveyStore, create_qa_survey_router
 
 ENABLE_AGENT = config.ENABLE_AGENT
@@ -206,6 +235,36 @@ calendar_action_service: Optional[CalendarActionService] = None
 artifact_store = ArtifactStore()
 web_searcher: Optional[WebSearcher] = None
 employee_directory = EmployeeDirectory(EMPLOYEE_DIRECTORY_DB_PATH)
+# Created only when password login is enabled so imports never touch the disk.
+employee_password_store = (
+    EmployeePasswordStore(EMPLOYEE_AUTH_DB_PATH)
+    if EMPLOYEE_PASSWORD_AUTH_ENABLED else None
+)
+employee_session_store = (
+    EmployeeSessionStore(EMPLOYEE_AUTH_DB_PATH)
+    if EMPLOYEE_PASSWORD_AUTH_ENABLED else None
+)
+session_owner_store = (
+    SessionOwnerStore(EMPLOYEE_AUTH_DB_PATH.with_name("session_owners.sqlite"))
+    if EMPLOYEE_PASSWORD_AUTH_ENABLED else None
+)
+
+
+def authorize_session(session_id: str) -> None:
+    """Bind a session UUID to its first owner and refuse every other caller."""
+    if not EMPLOYEE_AUTH_ENFORCED or session_owner_store is None:
+        return
+    if not session_owner_store.authorize(session_id, session_owner()):
+        raise HTTPException(status_code=403, detail={
+            "code": "SESSION_NOT_OWNED",
+            "message": "Phiên làm việc này thuộc về người dùng khác.",
+        })
+
+
+def _revalidate_employee_session(employee_id: str) -> bool:
+    email = employee_password_store.email_for_employee(employee_id)
+    record = employee_directory.lookup_by_email(email) if email else None
+    return bool(record and record["id"] == employee_id)
 mes_database = MesDatabase.from_env()
 mes_wms_database = MesWmsDatabase.from_env()
 cctvai_query_service: Optional[CctvaiQueryService] = CctvaiQueryService.from_env()
@@ -277,6 +336,34 @@ upload_admission_lock = asyncio.Lock()
 upload_active = 0
 upload_waiting = 0
 
+
+_password_auth_events: dict = defaultdict(deque)
+_password_auth_lock = threading.Lock()
+
+
+def _password_auth_rate_limit(request: Request, action: str, email: str) -> None:
+    """Bounded limits. Login/activation count failed attempts only; others count calls."""
+    now = time.monotonic()
+    count_now = not action.endswith(":failed") and action not in {"login", "activate", "change"}
+    base = action.removesuffix(":failed")
+    with _password_auth_lock:
+        for stale in [k for k, v in _password_auth_events.items() if not v or now - v[-1] >= 600]:
+            del _password_auth_events[stale]
+        retry = 0
+        for key, limit in (
+            (f"{base}:ip:{client_ip(request)}", 60 if base in {"login", "activate"} else 20),
+            (f"{base}:acct:{email}", 8),
+        ):
+            events = _password_auth_events[key]
+            while events and now - events[0] >= 600:
+                events.popleft()
+            if len(events) >= limit:
+                retry = max(retry, int(600 - (now - events[0])) + 1)
+            elif action.endswith(":failed") or count_now:
+                events.append(now)
+        if retry:
+            raise HTTPException(429, detail={"code": "RATE_LIMITED", "retry_after": retry},
+                                headers={"Retry-After": str(retry)})
 
 async def enforce_rate_limit(
     request: Request,
@@ -453,7 +540,8 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         background_tasks = [
-            task for task in (hardware_task, qa_health_task) if task is not None
+            task for task in (hardware_task, qa_health_task)
+            if task is not None
         ]
         for task in background_tasks:
             task.cancel()
@@ -473,6 +561,32 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+_EMPLOYEE_SESSION_COOKIES = ("__Host-employee_session", "employee_session_dev")
+
+
+@app.middleware("http")
+async def bind_employee_principal(request: Request, call_next):
+    """Resolve the password-session cookie into the request principal."""
+    token = None
+    if EMPLOYEE_PASSWORD_AUTH_ENABLED:
+        raw = next(
+            (request.cookies[name] for name in _EMPLOYEE_SESSION_COOKIES
+             if name in request.cookies),
+            "",
+        )
+        if raw:
+            session = employee_session_store.get(
+                raw, revalidate=_revalidate_employee_session
+            )
+            if session:
+                token = set_principal(session.employee_id)
+    try:
+        return await call_next(request)
+    finally:
+        if token is not None:
+            reset_principal(token)
+
 
 # CORS middleware
 app.add_middleware(
@@ -880,6 +994,7 @@ async def wait_for_min_query_latency(started_at: float) -> None:
 
 def verify_mkac_employee(employee_id: Optional[str]) -> EmployeeResponse:
     """Return the employee record or reject MKAC access."""
+    require_matching_principal(employee_id, EMPLOYEE_AUTH_ENFORCED)
     employee = employee_directory.profile(employee_id or "")
     if not employee:
         raise HTTPException(
@@ -2228,6 +2343,10 @@ async def download_report(report_id: str):
     artifact = await artifact_store.get(normalized_id)
     if artifact is None or artifact.kind != "report_html":
         raise HTTPException(status_code=404, detail="Report not found or expired.")
+    if (EMPLOYEE_AUTH_ENFORCED and artifact.employee_id
+            and artifact.employee_id != current_principal()):
+        # Same answer as a missing report so IDs cannot be probed.
+        raise HTTPException(status_code=404, detail="Report not found or expired.")
     if payload_has_disclosure([artifact.content, artifact.filename, artifact.meta]):
         raise HTTPException(status_code=404, detail="Report not found or expired.")
     return Response(
@@ -2329,6 +2448,29 @@ async def metrics():
     return payload
 
 
+def workspace_capabilities() -> dict:
+    return {
+        "chat": chat_stream.capabilities(),
+        "work_agent": {
+            "enabled": config.WORK_AGENT_ENABLED,
+            "models": (
+                work_agent.WORK_MODELS
+                if config.WORK_AGENT_ENABLED
+                else []
+            ),
+            "mms_tools": bool(
+                config.WORK_AGENT_ENABLED and work_mms.configured()
+            ),
+        },
+    }
+
+
+@app.get("/ui/config")
+def ui_config() -> dict:
+    """Public workspace flags only; no health probes or session creation."""
+    return {**workspace_capabilities(), "password_auth": EMPLOYEE_PASSWORD_AUTH_ENABLED}
+
+
 @app.get("/health")
 async def health():
     """Health check endpoint."""
@@ -2380,6 +2522,8 @@ async def health():
         # Snapshot of the background liveness probe only; it does not prove
         # the agent's key, LLM or Oracle access works. Never exposes URL/key.
         "qa": qa_agent_service.status(),
+        # Capability flag only; never exposes the model endpoint or key.
+        **workspace_capabilities(),
         "gmail_send": (
             gmail_sender.status()
             if gmail_sender is not None
@@ -2404,6 +2548,10 @@ async def health():
 @app.post("/auth/employee", response_model=EmployeeAuthResponse)
 async def authenticate_employee(req: EmployeeAuthRequest):
     """Check whether a MKAC employee ID exists in the local directory."""
+    if EMPLOYEE_AUTH_ENFORCED and (req.employee_id or "").strip() != GUEST_EMPLOYEE_ID:
+        raise HTTPException(status_code=403, detail={
+            "code": "PASSWORD_LOGIN_REQUIRED",
+            "message": "Vui lòng đăng nhập bằng email và mật khẩu."})
     employee = verify_mkac_employee(req.employee_id)
     return EmployeeAuthResponse(employee=employee)
 
@@ -2528,6 +2676,7 @@ async def source_page_preview(
     elif source_scope == "upload":
         store = vector_store
         lookup_session_id = normalize_session_id(session_id)
+        authorize_session(lookup_session_id)
     else:
         store = docjp_vector_store
         lookup_session_id = DOCJP_SESSION_ID
@@ -2931,6 +3080,7 @@ async def quick_answers(mode: str = "mkac", language: Literal["vi", "ja"] = "vi"
 async def create_session():
     """Tạo session mới."""
     session_id = str(uuid.uuid4())
+    authorize_session(session_id)
     vector_store.create_session(session_id)
     return SessionResponse(
         session_id=session_id,
@@ -2942,6 +3092,7 @@ async def create_session():
 async def get_session(session_id: str):
     """Lấy thông tin chi tiết về session (số lượng files, chunks)."""
     session_id = normalize_session_id(session_id)
+    authorize_session(session_id)
     info = vector_store.get_session_info(session_id)
     if not info:
         raise HTTPException(status_code=404, detail="Session not found or empty.")
@@ -2952,8 +3103,11 @@ async def get_session(session_id: str):
 async def delete_session(session_id: str):
     """Xóa session và mọi tài liệu liên quan."""
     session_id = normalize_session_id(session_id)
+    authorize_session(session_id)
     session_dir = session_upload_dir(session_id)
     vector_store.delete_session(session_id)
+    if session_owner_store is not None and EMPLOYEE_AUTH_ENFORCED:
+        session_owner_store.release(session_id, session_owner())
     
     # Xóa file vật lý lưu trên server
     if session_dir.exists():
@@ -2974,6 +3128,7 @@ async def upload_document(
     """
     await enforce_rate_limit(request, "upload", UPLOAD_RATE_LIMIT, 3600)
     session_id = normalize_session_id(session_id)
+    authorize_session(session_id)
     filename = safe_upload_filename(file.filename)
     session_dir = session_upload_dir(session_id)
     session_dir.mkdir(parents=True, exist_ok=True)
@@ -3052,6 +3207,7 @@ async def query_documents(req: QueryRequest, request: Request):
     request_started_at = time.monotonic()
     await enforce_rate_limit(request, "query", QUERY_RATE_LIMIT, 60)
     normalize_session_id(req.session_id)
+    authorize_session(req.session_id)
     req = normalize_research_request(req)
     current_employee = await asyncio.to_thread(authorize_query, req)
     guard_response = safety_guard_response(req)
@@ -3292,6 +3448,7 @@ async def query_stream(req: QueryRequest, request: Request):
     request_started_at = time.monotonic()
     await enforce_rate_limit(request, "query", QUERY_RATE_LIMIT, 60)
     normalize_session_id(req.session_id)
+    authorize_session(req.session_id)
     req = normalize_research_request(req)
     current_employee = await asyncio.to_thread(authorize_query, req)
     guard_response = safety_guard_response(req)
@@ -4187,6 +4344,7 @@ async def query_stream(req: QueryRequest, request: Request):
 async def remove_file(session_id: str, filename: str):
     """Xóa file khỏi session và database."""
     session_id = normalize_session_id(session_id)
+    authorize_session(session_id)
     safe_filename = safe_upload_filename(filename)
     removed_chunks = vector_store.remove_file(session_id, safe_filename)
 
@@ -4281,6 +4439,119 @@ app.include_router(fivem1e_router)
 
 abnormal_agent.set_employee_verifier(verify_mkac_employee)
 app.include_router(abnormal_router)
+app.include_router(create_account_router(
+    ACCOUNT_DB_PATH, employee_mode=EMPLOYEE_PASSWORD_AUTH_ENABLED
+))
+
+
+def _workspace_employee(employee_id: str) -> dict:
+    """Only expose the fields needed by the account menu and survey prefill."""
+    person = employee_directory.lookup(employee_id)
+    if not person:
+        raise HTTPException(401, "Authentication required")
+    return {field: person.get(field, "") for field in ("id", "name", "company_email", "department")}
+
+
+def _load_reset_key(path: Path) -> bytes:
+    """Persistent HMAC key for reset codes; created once, never in Git."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.is_file():
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(secrets.token_bytes(48))
+    return path.read_bytes()
+
+
+def _send_reset_code(recipient: str, code: str) -> None:
+    gmail_sender.send_email(
+        recipient,
+        "Meibook - Mã đặt lại mật khẩu",
+        (
+            f"Mã xác thực đặt lại mật khẩu Meibook của bạn là: {code}\n"
+            "Mã có hiệu lực 10 phút và chỉ dùng được một lần. "
+            "Nếu bạn không yêu cầu, hãy bỏ qua email này."
+        ),
+    )
+
+
+if EMPLOYEE_PASSWORD_AUTH_ENABLED:
+    _reset_service = (
+        PasswordResetService(
+            EMPLOYEE_AUTH_DB_PATH,
+            _load_reset_key(EMPLOYEE_AUTH_DB_PATH.with_name("employee_reset.key")),
+            _send_reset_code,
+        )
+        if gmail_sender and gmail_sender.available and gmail_sender.token_path.is_file() else None
+    )
+    app.include_router(create_employee_password_router(
+        employee_password_store,
+        lookup_employee_id=lambda email: (
+            (employee_directory.lookup_by_email(email) or {}).get("id")
+        ),
+        lookup_email=lambda employee_id: (
+            (employee_directory.lookup(employee_id) or {}).get("company_email")
+        ),
+        rate_limit=_password_auth_rate_limit,
+        allowed_origin=EMPLOYEE_AUTH_ORIGIN,
+        session_ttl=AUTH_SESSION_TTL_HOURS * 3600,
+        allow_insecure_localhost=True,
+        allow_insecure_http=EMPLOYEE_AUTH_ALLOW_HTTP,
+        session_store=employee_session_store,
+        profile=_workspace_employee,
+        reset_service=_reset_service,
+        # Codes go only to the directory's company address on the allowed domain.
+        verified_reset_recipient=lambda email: email.endswith("@meiko.vn"),
+    ))
+google_auth_router = create_google_auth_router(
+    db_path=ACCOUNT_DB_PATH,
+    client_id=GOOGLE_CLIENT_ID,
+    allowed_domain=GOOGLE_ALLOWED_DOMAIN,
+    session_ttl_hours=AUTH_SESSION_TTL_HOURS,
+    directory=employee_directory,
+    rate_limiter=enforce_rate_limit,
+    secure_cookie=AUTH_SESSION_SECURE_COOKIE,
+)
+app.include_router(google_auth_router)
+
+# General Chat (/chat/stream): employee or guest gate, own rate-limit bucket,
+# no Work data. Registered before the static SPA mount so it is not shadowed.
+chat_stream.set_employee_verifier(verify_mkac_employee)
+chat_stream.set_rate_limiter(enforce_rate_limit)
+# Long attachments are ranked with the same local embedder Work already loads.
+chat_stream.set_embedder_getter(lambda: embedder)
+
+
+async def _chat_ocr_runner(data: bytes, pages: list) -> dict:
+    """Scanned PDF pages for Chat share Work's bounded OCR queue (GPU safety)."""
+    async with upload_processing_slot():
+        return await asyncio.to_thread(doc_parser.ocr_pdf_pages, data, pages)
+
+
+chat_stream.set_ocr_runner(_chat_ocr_runner)
+app.include_router(chat_router)
+
+if config.WORK_AGENT_ENABLED:
+    if work_mms.configured():
+        work_agent.register_tools(work_mms.MMS_TOOLS)
+    work_agent.register_tools(work_links.LINKS_TOOLS)
+    work_agent.configure(
+        verify_employee=verify_mkac_employee,
+        rate_limiter=enforce_rate_limit,
+        backends={
+            **build_backends(
+                lambda: employee_directory,
+                lambda: mes_query_service,
+                lambda: rag_pipeline,
+            ),
+            **work_links.build_backends(mappings=work_links.configured_mappings()),
+            **(
+                work_mms.build_backends()
+                if work_mms.configured()
+                else {}
+            ),
+        },
+    )
+    app.include_router(work_agent.router)
 
 qa_survey_store = QaSurveyStore(QA_SURVEY_DB_PATH)
 app.include_router(

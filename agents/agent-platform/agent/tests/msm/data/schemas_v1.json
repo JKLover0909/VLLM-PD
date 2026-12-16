@@ -1,0 +1,510 @@
+[
+ {
+  "type": "function",
+  "function": {
+   "name": "get_overview",
+   "description": "Tổng quan thiết bị đo: số máy theo trạng thái hiển thị (Overdue, Expiring soon, Start calibration, In progress, No need calibration), Active/Scrap/Broken/Unused.",
+   "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "search_machines",
+   "description": "Tìm/lọc thiết bị đo đang theo dõi. Trả trạng thái đã tính lại như trên web. Dùng cho: máy quá hạn, sắp đến hạn N ngày, theo bộ phận, theo PIC, theo tên/mã/model.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "chuỗi tìm trong mã/tên/model/serial (không bắt buộc)"
+     },
+     "display_status": {
+      "type": "string",
+      "enum": [
+       "Overdue",
+       "Expiring soon",
+       "Start calibration",
+       "In progress",
+       "No need calibration"
+      ]
+     },
+     "due_within_days": {
+      "type": "integer",
+      "description": "hạn hiệu chuẩn trong vòng N ngày tới"
+     },
+     "department": {
+      "type": "string"
+     },
+     "pic": {
+      "type": "string",
+      "description": "mã nhân viên phụ trách"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "Active",
+       "Scrap",
+       "Broken",
+       "Unused"
+      ]
+     },
+     "archived": {
+      "type": "boolean",
+      "description": "true = tìm trong kho lưu trữ"
+     }
+    },
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_machine_detail",
+   "description": "Chi tiết 1 thiết bị: thông tin, chu kỳ đang mở, lịch sử hiệu chuẩn/phán định, PIC.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine_id"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_calibration_plan",
+   "description": "Kế hoạch hiệu chuẩn theo tháng (lịch Plan): máy nào đến hạn trong tháng.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "month": {
+      "type": "string",
+      "description": "tháng dạng YYYY-MM (VD: 2026-11) hoặc từ tương đối ('tháng này', 'tháng trước', 'tháng sau')"
+     }
+    },
+    "required": [
+     "month"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_msa_plan",
+   "description": "Kế hoạch/kết quả MSA theo năm (mỗi dòng = máy × đối tượng Man/Instrument/Meter; các kỳ mã hoá 'kỳ:ngày').",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "year": {
+      "type": "integer",
+      "description": "năm dạng YYYY (VD: 2026) hoặc từ tương đối ('năm nay', 'năm trước', 'năm sau')"
+     },
+     "machine_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "year"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_daily_digest",
+   "description": "Bản tin buổi sáng (CHỈ ĐỌC) theo người phụ trách: máy quá hạn, sắp đến hạn (≤45 ngày), đang hiệu chuẩn kèm bước kế tiếp, và các kỳ MSA đến hạn/đã qua nhưng chưa có kết quả. Không truyền pic → dùng tài khoản đang đăng nhập; tài khoản admin → bản tổng hợp toàn bộ. Dùng khi người dùng hỏi 'bản tin hôm nay', 'tóm tắt việc cần làm hôm nay'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "pic": {
+      "type": "string",
+      "description": "mã nhân viên thật (bỏ trống = tài khoản hiện tại; admin = toàn bộ); KHÔNG truyền chữ 'tôi'/'mình'"
+     }
+    },
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "find_person",
+   "description": "Tra nhân viên theo mã hoặc tên (họ tên, email, bộ phận).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_alert_recipients",
+   "description": "Danh sách email cố định nhận cảnh báo hiệu chuẩn (ngoài PIC của từng máy).",
+   "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "read_uploaded_certificate",
+   "description": "Đọc (OCR/vision) các chứng chỉ hiệu chuẩn người dùng vừa tải lên chat: số chứng chỉ, đơn vị, mã máy, ngày hiệu chuẩn, hạn kế tiếp, kết quả ĐẠT/KHÔNG ĐẠT, kèm đối chiếu với dữ liệu MSM. Gọi khi người dùng gửi chứng chỉ và nhờ nhập/phán định theo chứng chỉ.",
+   "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_calibration_from_certificate",
+   "description": "SOẠN thao tác nhập kết quả hiệu chuẩn TRỰC TIẾP từ chứng chỉ người dùng vừa tải lên (tự đọc chứng chỉ, tự điền đơn vị/ngày/hạn, đính kèm file). Dùng khi người dùng nói 'nhập theo chứng chỉ', 'cập nhật theo giấy hiệu chuẩn này'.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string",
+      "description": "nếu người dùng nêu; bỏ trống thì lấy mã trên chứng chỉ"
+     }
+    },
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "check_permission",
+   "description": "Kiểm tra người dùng hiện tại có quyền thao tác (thêm/sửa/hiệu chuẩn/phán định) không.",
+   "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "search_docs",
+   "description": "Tra hướng dẫn sử dụng, quy tắc nghiệp vụ, phân quyền trong tài liệu HDSD. Dùng khi người dùng hỏi 'làm thế nào', 'tại sao lỗi', 'quy tắc'. KHÔNG dùng để lấy số liệu thiết bị (số lượng, ngày hạn, danh sách máy).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_record_calibration",
+   "description": "SOẠN thao tác nhập kết quả hiệu chuẩn cho 1 máy (chưa ghi). Ngày dạng YYYY-MM-DD. next_due_date mặc định = ngày hiệu chuẩn + chu kỳ.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     },
+     "calibration_unit": {
+      "type": "string"
+     },
+     "calibration_date": {
+      "type": "string"
+     },
+     "next_due_date": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "attach_uploaded_as": {
+      "type": "string",
+      "enum": [
+       "certificate",
+       "record_sheet",
+       "none"
+      ],
+      "description": "file người dùng vừa tải lên chat dùng làm chứng chỉ (mặc định) hay record sheet"
+     }
+    },
+    "required": [
+     "machine_id",
+     "calibration_unit",
+     "calibration_date"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_judge",
+   "description": "SOẠN thao tác phán định kết quả hiệu chuẩn (chưa ghi). effective Y=Đạt, N=Không đạt (cần reschedule_date). official=false để lưu nháp.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     },
+     "effective": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "N"
+      ]
+     },
+     "official": {
+      "type": "boolean"
+     },
+     "reschedule_date": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "attach_uploaded": {
+      "type": "boolean",
+      "description": "đính kèm file người dùng vừa tải lên làm biên bản phán định"
+     }
+    },
+    "required": [
+     "machine_id",
+     "effective"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_create_machine",
+   "description": "SOẠN thao tác thêm thiết bị đo mới (chưa ghi). next_calibration YYYY-MM-DD.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     },
+     "machine_name": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "serial_number": {
+      "type": "string"
+     },
+     "pic": {
+      "type": "string"
+     },
+     "project_name": {
+      "type": "string"
+     },
+     "department_id": {
+      "type": "string"
+     },
+     "spec": {
+      "type": "string"
+     },
+     "precision": {
+      "type": "string"
+     },
+     "maker": {
+      "type": "string"
+     },
+     "applied_standard": {
+      "type": "string"
+     },
+     "need_calibration": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "N"
+      ]
+     },
+     "next_calibration": {
+      "type": "string"
+     },
+     "inspect_cycle": {
+      "type": "integer"
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine_id",
+     "machine_name",
+     "model",
+     "serial_number",
+     "pic",
+     "project_name",
+     "department_id",
+     "spec",
+     "precision",
+     "maker",
+     "applied_standard",
+     "need_calibration",
+     "next_calibration",
+     "inspect_cycle"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_change_status",
+   "description": "SOẠN thao tác chuyển máy sang Scrap/Broken/Unused (chưa ghi).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "Scrap",
+       "Broken",
+       "Unused"
+      ]
+     }
+    },
+    "required": [
+     "machine_id",
+     "status"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_activate",
+   "description": "SOẠN thao tác kích hoạt lại máy đang Scrap/Broken/Unused về Active (chưa ghi). need_calibration=Y thì bắt buộc next_calibration (YYYY-MM-DD) và inspect_cycle (tháng).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     },
+     "need_calibration": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "N"
+      ]
+     },
+     "next_calibration": {
+      "type": "string"
+     },
+     "inspect_cycle": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "machine_id",
+     "need_calibration"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_msa_period",
+   "description": "SOẠN thao tác ghi MSA cho 1 kỳ (chưa ghi): ngày kế hoạch và/hoặc ngày kết quả, kết luận, phán định OK/NG. Ngày dạng YYYY-MM-DD.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     },
+     "year": {
+      "type": "integer"
+     },
+     "period": {
+      "type": "integer",
+      "description": "số kỳ, bắt đầu từ 1"
+     },
+     "plan_date": {
+      "type": "string"
+     },
+     "result_date": {
+      "type": "string"
+     },
+     "conclusion": {
+      "type": "string"
+     },
+     "is_judge_ok": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "N"
+      ]
+     }
+    },
+    "required": [
+     "machine_id",
+     "year",
+     "period"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "propose_archive",
+   "description": "SOẠN thao tác lưu trữ (archive=true) hoặc khôi phục (archive=false) máy (chưa ghi).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "machine_id": {
+      "type": "string"
+     },
+     "archive": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "machine_id"
+    ]
+   }
+  }
+ }
+]

@@ -59,3 +59,39 @@ def test_query_stream_returns_no_information_answer(mode, scope, expected):
     assert answer == expected
     assert sources == []
     assert answer_scope == scope
+
+
+def test_japanese_research_prompt_uses_japanese_instructions():
+    from src.rag.prompts import build_rag_prompt
+
+    ja_messages = build_rag_prompt(
+        "作業服の貸与を申請するときに提出する様式ファイル名は何ですか？",
+        [],
+        mode="research",
+    )
+    assert "日本語で" in ja_messages[0]["content"]
+    assert "必ず日本語で" in ja_messages[-1]["content"]
+    assert "Hãy trả lời trực tiếp" not in ja_messages[-1]["content"]
+
+    vi_with_kanji = build_rag_prompt(
+        "Quy định về đồng phục 作業服 là gì?",
+        [],
+        mode="research",
+    )
+    assert "Hãy trả lời trực tiếp" in vi_with_kanji[-1]["content"]
+
+
+def test_japanese_research_no_information_answer_is_japanese():
+    answer, sources, _model, answer_scope = asyncio.run(
+        _pipeline("research").query(
+            "s",
+            "次回の社員旅行の行き先と参加費の補助金額はいくらですか？",
+            "auto",
+            mode="research",
+        )
+    )
+
+    assert sources == []
+    assert answer_scope == "research"
+    assert "見つかりませんでした" in answer
+    assert "Không tìm thấy" not in answer

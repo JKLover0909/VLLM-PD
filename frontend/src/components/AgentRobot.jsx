@@ -6,7 +6,7 @@ export default function AgentRobot({ state, motion = true }) {
   const id = useId().replace(/:/g, "");
   useEffect(() => {
     const node = ref.current;
-    const region = node.closest(".conversation");
+    const region = node.closest(".conversation, .agent-workspace");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     const reset = () => {

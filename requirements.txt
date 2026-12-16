@@ -34,3 +34,4 @@ sse-starlette==3.0.3
 
 # LiteLLM Proxy / Router Client
 litellm==1.83.0
+google-auth>=2.40,<3.0.0

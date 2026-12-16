@@ -93,6 +93,40 @@ class EmployeeDirectory:
             "department_deputies": [],
         }
 
+    def lookup_by_email(self, email: str) -> Optional[EmployeeRecord]:
+        """Find a directory record by exact normalized company email."""
+        normalized = str(email or "").strip().casefold()
+        if not normalized or not self.db_path.is_file():
+            return None
+        with sqlite3.connect(self.db_path) as connection:
+            rows = connection.execute(
+                """
+                SELECT employee_id, full_name, company_email, gender, position,
+                       department, birth_date, marital_status, greeting
+                FROM employees
+                WHERE lower(trim(company_email)) = ?
+                LIMIT 2
+                """,
+                (normalized,),
+            ).fetchall()
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        return {
+            "id": row[0],
+            "name": row[1],
+            "company_email": row[2] or "",
+            "gender": row[3] or "",
+            "position": row[4] or "",
+            "department": row[5] or "",
+            "birth_date": row[6] or "",
+            "marital_status": row[7] or "",
+            "greeting": row[8] or "",
+            "department_size": 0,
+            "department_heads": [],
+            "department_deputies": [],
+        }
+
     def profile(self, employee_id: str) -> Optional[EmployeeRecord]:
         employee = self.lookup(employee_id)
         if not employee:

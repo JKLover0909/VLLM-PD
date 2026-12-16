@@ -1,0 +1,202 @@
+[
+ {
+  "q": "them nang luc hieu chuan",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "thêm năng lực hiệu chỉnh",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "upload chứng chỉ ISO 17025 của phòng lab",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "add calibration capability",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "chỗ nào lưu cert của JQA",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "traceability diagram ở đâu",
+  "gold": [
+   "trace-diagram-capability"
+  ]
+ },
+ {
+  "q": "xuat excel danh sach may",
+  "gold": [
+   "machine-list"
+  ]
+ },
+ {
+  "q": "export danh sách thiết bị ra file",
+  "gold": [
+   "machine-list"
+  ]
+ },
+ {
+  "q": "thêm thiết bị mới cần nhập gì",
+  "gold": [
+   "machine-list"
+  ]
+ },
+ {
+  "q": "add new machine",
+  "gold": [
+   "machine-list"
+  ]
+ },
+ {
+  "q": "máy hiện màu đỏ là sao",
+  "gold": [
+   "machine-list",
+   "expiring-soon-rule"
+  ]
+ },
+ {
+  "q": "expiring soon nghĩa là gì",
+  "gold": [
+   "machine-list",
+   "expiring-soon-rule"
+  ]
+ },
+ {
+  "q": "khoi phuc may da luu tru",
+  "gold": [
+   "machine-archive"
+  ]
+ },
+ {
+  "q": "xóa hẳn máy khỏi hệ thống",
+  "gold": [
+   "machine-archive"
+  ]
+ },
+ {
+  "q": "lấy lại máy đã archive",
+  "gold": [
+   "machine-archive"
+  ]
+ },
+ {
+  "q": "lịch calib năm nay xem ở đâu",
+  "gold": [
+   "calibration-plan"
+  ]
+ },
+ {
+  "q": "up file bàn giao mẫu hiệu chuẩn tháng",
+  "gold": [
+   "calibration-plan"
+  ]
+ },
+ {
+  "q": "xuất báo cáo kế hoạch năm",
+  "gold": [
+   "calibration-plan"
+  ]
+ },
+ {
+  "q": "nhập kết quả hiệu chuẩn cần những gì",
+  "gold": [
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "phan dinh khong dat thi lam gi",
+  "gold": [
+   "machine-detail-calibration",
+   "judge-fail-reschedule"
+  ]
+ },
+ {
+  "q": "lưu nháp phán định",
+  "gold": [
+   "machine-detail-calibration",
+   "judge-draft-not-in-history"
+  ]
+ },
+ {
+  "q": "bao loi thiet bi do chua duoc hieu chuan",
+  "gold": [
+   "machine-detail-calibration",
+   "judge-before-calibration"
+  ]
+ },
+ {
+  "q": "gage rr fail thì kỳ đó tính sao",
+  "gold": [
+   "msa-plan-judgement"
+  ]
+ },
+ {
+  "q": "kết quả msa acceptable là gì",
+  "gold": [
+   "msa-plan-judgement"
+  ]
+ },
+ {
+  "q": "tạo máy MSA không liên kết MSM",
+  "gold": [
+   "msa-machine"
+  ]
+ },
+ {
+  "q": "roll over MSA sang năm mới",
+  "gold": [
+   "msa-machine"
+  ]
+ },
+ {
+  "q": "thêm email nhận cảnh báo",
+  "gold": [
+   "alert-emails"
+  ]
+ },
+ {
+  "q": "cấp quyền cho nhân viên",
+  "gold": [
+   "system-admin-permission",
+   "permissions-matrix"
+  ]
+ },
+ {
+  "q": "không xóa được bộ phận",
+  "gold": [
+   "system-admin-department",
+   "department-delete-blocked"
+  ]
+ },
+ {
+  "q": "tắt gửi mail nhắc lịch",
+  "gold": [
+   "alert-emails"
+  ]
+ },
+ {
+  "q": "ai được phép phán định",
+  "gold": [
+   "permissions-matrix",
+   "system-admin-permission"
+  ]
+ },
+ {
+  "q": "dashboard có những chỉ số gì",
+  "gold": [
+   "dashboard"
+  ]
+ }
+]

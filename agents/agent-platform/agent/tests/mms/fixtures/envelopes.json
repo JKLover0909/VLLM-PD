@@ -1,0 +1,447 @@
+{
+  "machines": {
+    "items": [
+      {
+        "machine_id": "E201-01",
+        "machine_type_id": "A301",
+        "machine_type_name": "Dryer",
+        "is_type_inferred": true,
+        "is_in_catalog": true,
+        "is_active": true,
+        "shift_count": 42,
+        "last_data_at": "2026-12-08T14:40:13"
+      },
+      {
+        "machine_id": "E201-02",
+        "machine_type_id": null,
+        "machine_type_name": null,
+        "is_type_inferred": false,
+        "is_in_catalog": true,
+        "is_active": true,
+        "shift_count": 0,
+        "last_data_at": "2026-12-08T09:15:00"
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "machine-current-state": {
+    "items": [
+      {
+        "machine_id": "E201-01",
+        "state_code": "OPERATING",
+        "state_name": "Đang chạy",
+        "start_at": "2026-12-08T13:40:13",
+        "end_at": null,
+        "seconds_in_state": 3600
+      },
+      {
+        "machine_id": "E201-02",
+        "state_code": "STOPPED",
+        "state_name": "Dừng",
+        "start_at": "2026-12-08T10:40:13",
+        "end_at": null,
+        "seconds_in_state": 14400
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "downtime": {
+    "items": [
+      {
+        "machine_id": "E201-01",
+        "start_at": "2026-12-07T09:00:00",
+        "end_at": "2026-12-07T09:10:00",
+        "duration_sec": 600,
+        "error_name": null,
+        "resolve_basis": "AMBIGUOUS_NAME",
+        "error_level": "B",
+        "is_auto_wo": false
+      },
+      {
+        "machine_id": "E201-01",
+        "start_at": "2026-12-07T11:00:00",
+        "end_at": "2026-12-07T11:05:00",
+        "duration_sec": 300,
+        "error_name": "Overheat",
+        "resolve_basis": "NAME_UNIQUE",
+        "error_level": "C",
+        "is_auto_wo": true
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "downtime-reason-daily": {
+    "items": [
+      {
+        "data_date": "2026-12-07",
+        "machine_id": "E201-01",
+        "reason": null,
+        "resolve_basis": "AMBIGUOUS_NAME",
+        "total_minutes": 10,
+        "occurrence_count": 1
+      },
+      {
+        "data_date": "2026-12-07",
+        "machine_id": "E201-01",
+        "reason": "Overheat",
+        "resolve_basis": "NAME_UNIQUE",
+        "total_minutes": 5,
+        "occurrence_count": 1
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "output-shift": {
+    "items": [
+      {
+        "day_date": "2026-12-07",
+        "machine_id": "E201-01",
+        "shift_id": "001",
+        "shift_name": "001 Day",
+        "qty": 0,
+        "ok_qty": 0,
+        "ng_qty": 0,
+        "ng_ratio": null
+      },
+      {
+        "day_date": "2026-12-07",
+        "machine_id": "E201-01",
+        "shift_id": "002",
+        "shift_name": "002 Night 20:00-08:00",
+        "qty": 120,
+        "ok_qty": 115,
+        "ng_qty": 5,
+        "ng_ratio": 0.0417
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "oee-daily": {
+    "items": [
+      {
+        "data_date": "2026-12-07",
+        "machine_id": "E201-01",
+        "availability_pct": 0.8889,
+        "quality_pct": null,
+        "output_qty": 0,
+        "performance_pct": null
+      },
+      {
+        "data_date": "2026-12-08",
+        "machine_id": "E201-01",
+        "availability_pct": 0.9,
+        "quality_pct": 0.9583,
+        "output_qty": 120,
+        "performance_pct": null
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "availability-daily": {
+    "items": [
+      {
+        "data_date": "2026-12-07",
+        "machine_id": "E201-01",
+        "seconds_by_status": {
+          "OPERATING": 28800,
+          "STOP": 3600,
+          "OFFLINE": 3600
+        },
+        "running_sec": 28800,
+        "observed_sec": 36000,
+        "offline_sec": 3600,
+        "availability_pct": 0.8889,
+        "coverage_pct": 0.4167
+      },
+      {
+        "data_date": "2026-12-07",
+        "machine_id": "E201-02",
+        "seconds_by_status": {
+          "OPERATING": 0,
+          "STOP": 18000,
+          "OFFLINE": 18000
+        },
+        "running_sec": 0,
+        "observed_sec": 36000,
+        "offline_sec": 18000,
+        "availability_pct": 0.0,
+        "coverage_pct": 0.4167
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "monitor-points": {
+    "items": [
+      {
+        "command_code": "_=LA90 Dryer ActualTemperature",
+        "command_label": "ActualTemperature",
+        "label_vi": "Nhiệt độ buồng sấy",
+        "machine_prefix": "E201",
+        "measured_kind": "temperature",
+        "unit": "°C",
+        "spec_source": "fact_monitor",
+        "spec_min_num": 20,
+        "spec_max_num": 80,
+        "latest_value": 72.5,
+        "latest_updated_at": "2026-12-08T14:40:13"
+      },
+      {
+        "command_code": "_=LA90 Dryer Pressure",
+        "command_label": "Pressure",
+        "label_vi": "Áp suất buồng sấy",
+        "machine_prefix": "E201",
+        "measured_kind": "pressure",
+        "unit": "kPa",
+        "spec_source": null,
+        "spec_min_num": null,
+        "spec_max_num": null,
+        "latest_value": 101.2,
+        "latest_updated_at": "2026-12-08T14:35:00"
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "monitor-latest": {
+    "items": [
+      {
+        "machine_id": "E201-01",
+        "command_code": "_=LA90 Dryer ActualTemperature",
+        "label_vi": "Nhiệt độ buồng sấy",
+        "value_num": 72.5,
+        "value_text": null,
+        "created_at": "2026-12-08T14:40:13",
+        "is_out_of_spec": false
+      },
+      {
+        "machine_id": "E201-01",
+        "command_code": "_=LA90 Dryer ActualTemperature",
+        "label_vi": "Nhiệt độ buồng sấy",
+        "value_num": 95.0,
+        "value_text": null,
+        "created_at": "2026-12-08T14:30:00",
+        "is_out_of_spec": true
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "monitor-out-of-spec": {
+    "items": [
+      {
+        "data_date": "2026-12-07",
+        "machine_id": "E201-01",
+        "command_code": "_=LA90 Dryer ActualTemperature",
+        "label_vi": "Nhiệt độ buồng sấy",
+        "out_of_spec_count": 3,
+        "min_value": 81.0,
+        "max_value": 95.0
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "pm-tasks": {
+    "items": [
+      {
+        "task_id": "TASK-1001",
+        "machine_id": "E201-01",
+        "machine_type_id": "A301",
+        "status_code": 0,
+        "status_name": "Chưa thực hiện",
+        "plan_date": "2026-12-07",
+        "progress_pct": 0,
+        "has_pr": false,
+        "is_overdue": true,
+        "interlock_at": null
+      },
+      {
+        "task_id": "TASK-1002",
+        "machine_id": "E201-01",
+        "machine_type_id": "A301",
+        "status_code": 2,
+        "status_name": "Hoàn thành",
+        "plan_date": "2026-12-01",
+        "progress_pct": 100,
+        "has_pr": false,
+        "is_overdue": false,
+        "interlock_at": null
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "pm-overdue": {
+    "items": [
+      {
+        "week_year": 2026,
+        "week_num": 50,
+        "machine_id": "E201-01",
+        "overdue_task_count": 4
+      },
+      {
+        "week_year": 2026,
+        "week_num": 50,
+        "machine_id": "E201-02",
+        "overdue_task_count": 2
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "pm-completion-monthly": {
+    "items": [
+      {
+        "month": "2026-11",
+        "machine_id": "E201-01",
+        "done_ok": 7,
+        "done_pending": 1,
+        "done_ng": 1,
+        "overdue": 1,
+        "other": 0,
+        "completion_ok_pct": 0.7,
+        "basis": "STATUS"
+      },
+      {
+        "month": "2026-11",
+        "machine_id": "E201-02",
+        "done_ok": 3,
+        "done_pending": 2,
+        "done_ng": 2,
+        "overdue": 2,
+        "other": 1,
+        "completion_ok_pct": 0.3,
+        "basis": "STATUS"
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "work-orders": {
+    "items": [
+      {
+        "wo_code": "WO-1001",
+        "machine_id": "E201-01",
+        "machine_type_id": "A301",
+        "status_code": 3,
+        "status_name": "",
+        "request_at": "2026-12-06T08:00:00",
+        "deadline_at": "2026-12-07T08:00:00",
+        "is_overdue": true,
+        "is_locked": false,
+        "is_daily_report": true,
+        "test_panel_qty": 0
+      },
+      {
+        "wo_code": "WO-1002",
+        "machine_id": "E201-01",
+        "machine_type_id": "A301",
+        "status_code": 2,
+        "status_name": "Đang xử lý",
+        "request_at": "2026-12-08T08:00:00",
+        "deadline_at": "2026-12-10T08:00:00",
+        "is_overdue": false,
+        "is_locked": false,
+        "is_daily_report": false,
+        "test_panel_qty": 1
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "wo-daily-reports": {
+    "items": [
+      {
+        "wo_code": "WO-1001",
+        "machine_id": "E201-01",
+        "report_at": "2026-12-07T09:00:00",
+        "reason": "Chờ vật tư",
+        "confirmer_id": "user-1",
+        "confirmer_name": "user-1"
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  },
+  "material-usage": {
+    "items": [
+      {
+        "month": "2026-12",
+        "task_id": "TASK-1001",
+        "machine_id": "E201-01",
+        "material_id": "MAT-001",
+        "material_name": "Filter",
+        "item_unit": "pcs",
+        "qty": 2,
+        "unit": "pcs"
+      },
+      {
+        "month": "2026-12",
+        "task_id": "TASK-1002",
+        "machine_id": "E201-01",
+        "material_id": "MAT-001",
+        "material_name": "Filter",
+        "item_unit": "box",
+        "qty": 1,
+        "unit": "box"
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "page_size": 500,
+    "as_of_date": "2026-12-08",
+    "data_max_at": "2026-12-08T14:40:13"
+  }
+}

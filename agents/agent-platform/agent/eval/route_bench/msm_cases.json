@@ -1,0 +1,6 @@
+[
+  {"id": "group-overdue", "class": "group_filter", "q": "Bộ phận nào nhiều máy quá hạn nhất"},
+  {"id": "ket", "class": "ket", "q": "Có việc gì bị kẹt không"},
+  {"id": "list-overdue", "class": "filtered_list", "q": "Những máy nào đang quá hạn"},
+  {"id": "control-machine", "class": "control", "q": "Máy May11 đang ở bước nào"}
+]

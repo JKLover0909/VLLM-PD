@@ -86,3 +86,6 @@ docker-compose.override.yml
 
 # Claude Code Agent Worktrees
 .claude/worktrees/
+
+# Real employee roster export (HR data) - never commit
+listnhansu.csv

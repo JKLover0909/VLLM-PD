@@ -33,6 +33,51 @@ AGENT_API_KEY = os.getenv("AGENT_API_KEY", "")
 MAX_UPLOAD_SIZE_MB = int(os.getenv("MAX_UPLOAD_SIZE_MB", "25"))
 MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 QUERY_RATE_LIMIT = int(os.getenv("QUERY_RATE_LIMIT_PER_MINUTE", "15"))
+# General Chat (/chat/stream): tool-less freeform chat on the LAN vLLM through a
+# dedicated LiteLLM alias with NO cloud fallback. Off unless the environment
+# opts in (docker-compose.dev.yml enables it on Dev only).
+CHAT_ENABLED = os.getenv("CHAT_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+# Selectable Chat models. The public labels double as the upstream model names
+# used by litellm_config.yaml (literal there, so Production never needs new env).
+CHAT_MODEL_VTEA_NAME = os.getenv("CHAT_MODEL_VTEA", "vtea-1.2")
+CHAT_MODEL_HINGON_NAME = os.getenv("CHAT_MODEL_HINGON", "Hingon 0.1 Free")
+CHAT_MODEL_OLD_NAME = os.getenv(
+    "CHAT_MODEL_OLD",
+    "Old-Model",
+)
+# Neutral public label for the secondary (cloud) route; never the real names.
+CHAT_FALLBACK_LABEL = "81-CuoiVoiDiHoc"
+CHAT_DEFAULT_MODEL = os.getenv("CHAT_DEFAULT_MODEL", "vtea").strip().lower()
+CHAT_RATE_LIMIT = int(os.getenv("CHAT_RATE_LIMIT_PER_MINUTE", "20"))
+CHAT_MAX_CONCURRENCY = max(1, int(os.getenv("CHAT_MAX_CONCURRENCY", "4")))
+CHAT_MAX_TOKENS = max(64, int(os.getenv("CHAT_MAX_TOKENS", "2048")))
+
+
+def _flag(name: str, default: str) -> bool:
+    return os.getenv(name, default).strip().lower() in {"1", "true", "yes", "on"}
+
+
+# Chat extras. Each one is its own switch so a capability the model/network
+# cannot deliver (vision, outbound web) stays hidden instead of failing.
+WORK_AGENT_ENABLED = CHAT_ENABLED and _flag("WORK_AGENT_ENABLED", "false")
+CHAT_FILES_ENABLED = _flag("CHAT_FILES_ENABLED", "true")
+CHAT_WEB_SEARCH_ENABLED = _flag("CHAT_WEB_SEARCH_ENABLED", "false")
+CHAT_VISION_ENABLED = _flag("CHAT_VISION_ENABLED", "false")
+CHAT_EXPORT_ENABLED = _flag("CHAT_EXPORT_ENABLED", "true")
+CHAT_EXPORT_RATE_LIMIT = int(os.getenv("CHAT_EXPORT_RATE_LIMIT_PER_HOUR", "60"))
+CHAT_OCR_ENABLED = _flag("CHAT_OCR_ENABLED", "true")
+CHAT_OCR_MAX_PAGES = max(1, int(os.getenv("CHAT_OCR_MAX_PAGES", "30")))
+CHAT_MAX_FILE_MB = max(1, int(os.getenv("CHAT_MAX_FILE_MB", "10")))
+CHAT_CONTEXT_CHARS = max(2000, int(os.getenv("CHAT_CONTEXT_CHARS", "9000")))
+CHAT_UPLOAD_RATE_LIMIT = int(os.getenv("CHAT_UPLOAD_RATE_LIMIT_PER_HOUR", "30"))
+CHAT_ATTACHMENT_TTL_SECONDS = max(
+    60, int(os.getenv("CHAT_ATTACHMENT_TTL_SECONDS", "7200"))
+)
+# tavily | brave (need CHAT_WEB_API_KEY) | ddgs (no key; scrapes engines, unreliable).
+CHAT_WEB_PROVIDER = os.getenv("CHAT_WEB_PROVIDER", "tavily").strip().lower()
+CHAT_WEB_API_KEY = os.getenv("CHAT_WEB_API_KEY", "")
+CHAT_WEB_MAX_RESULTS = max(1, int(os.getenv("CHAT_WEB_MAX_RESULTS", "5")))
+CHAT_WEB_TIMEOUT = max(2, int(os.getenv("CHAT_WEB_TIMEOUT_SECONDS", "10")))
 QUERY_RESPONSE_CACHE_TTL_SECONDS = max(
     0,
     int(os.getenv("QUERY_RESPONSE_CACHE_TTL_SECONDS", "600")),
@@ -100,6 +145,37 @@ EMPLOYEE_DIRECTORY_DB_PATH = Path(
 QA_SURVEY_DB_PATH = Path(
     os.getenv("QA_SURVEY_DB_PATH", "data/qa_survey.sqlite")
 )
+ACCOUNT_DB_PATH = Path(os.getenv("ACCOUNT_DB_PATH", "data/accounts.sqlite"))
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_ALLOWED_DOMAIN = os.getenv(
+    "GOOGLE_ALLOWED_DOMAIN", "meiko.vn"
+).strip().lower()
+AUTH_SESSION_TTL_HOURS = max(
+    1, int(os.getenv("AUTH_SESSION_TTL_HOURS", "12"))
+)
+AUTH_SESSION_SECURE_COOKIE = (
+    os.getenv("AUTH_SESSION_SECURE_COOKIE", "false").lower()
+    in {"1", "true", "yes", "on"}
+)
+EMPLOYEE_AUTH_DB_PATH = Path(
+    os.getenv("EMPLOYEE_AUTH_DB_PATH", "data/employee_auth.sqlite")
+)
+EMPLOYEE_PASSWORD_AUTH_ENABLED = (
+    os.getenv("EMPLOYEE_PASSWORD_AUTH_ENABLED", "false").lower()
+    in {"1", "true", "yes", "on"}
+)
+EMPLOYEE_AUTH_ENFORCED = (
+    os.getenv("EMPLOYEE_AUTH_ENFORCED", "false").lower()
+    in {"1", "true", "yes", "on"}
+)
+# Dev/test only: accept passwords and reset codes over plain HTTP origins.
+EMPLOYEE_AUTH_ALLOW_HTTP = (
+    os.getenv("EMPLOYEE_AUTH_ALLOW_HTTP", "false").lower()
+    in {"1", "true", "yes", "on"}
+)
+EMPLOYEE_AUTH_ORIGIN = os.getenv(
+    "EMPLOYEE_AUTH_ORIGIN", "http://localhost:8002"
+).strip()
 MKAC_PAGE_IMAGE_DIR = Path(os.getenv("MKAC_PAGE_IMAGE_DIR", "mkac_processed/pages"))
 DOCJP_PAGE_IMAGE_DIR = Path(os.getenv("DOCJP_PAGE_IMAGE_DIR", "docjp_processed/pages"))
 ENABLE_AGENT = os.getenv("ENABLE_AGENT", "true").lower() in {"1", "true", "yes", "on"}

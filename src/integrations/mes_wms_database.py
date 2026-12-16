@@ -127,9 +127,13 @@ class MesWmsDatabase:
         r"vật\s+tư|nguyên\s+vật\s+liệu|item\s+code|material\s+(?:id|code)|"
         r"品目|品番|材料コード|資材コード|資材(?!ロット))"
     )
-    PROCESS_LABEL = r"(?:công\s+đoạn|kho\s+công\s+đoạn|process|工程|プロセス)"
+    PROCESS_LABEL = (
+        r"(?:công\s+đoạn|kho\s+công\s+đoạn|"
+        r"(?<![A-Za-z0-9_])process(?:[_\s]+id)?(?![A-Za-z0-9_])|工程|プロセス)"
+    )
     ITEM_LOT_LABEL = (
-        r"(?:lot\s+vật\s+tư|material\s+lot|item\s+lot(?:\s+id)?|"
+        r"(?:lot\s+vật\s+tư|material\s+lot|"
+        r"(?<![A-Za-z0-9_])item[_\s]+lot(?:[_\s]+id)?(?![A-Za-z0-9_])|"
         r"ロット(?:ID)?|資材ロット)"
     )
     # Separator between a label and its code. Vietnamese/English use spaces,
@@ -198,7 +202,9 @@ class MesWmsDatabase:
         }
     )
     TRANSACTION_LABEL = (
-        r"(?:mã\s+giao\s+dịch|transaction(?:\s+id)?|trans(?:\s+id)?|"
+        r"(?:mã\s+giao\s+dịch|"
+        r"(?<![A-Za-z0-9_])transaction(?:[_\s]+id)?(?![A-Za-z0-9_])|"
+        r"(?<![A-Za-z0-9_])trans(?:[_\s]+id)?(?![A-Za-z0-9_])|"
         r"取引ID|トランザクションID)"
     )
     SNAPSHOT_MARKERS = (
@@ -1961,7 +1967,7 @@ class MesWmsDatabase:
             if stop:
                 candidate = remainder[: stop.start()].rstrip()
         candidate = candidate.strip(".,;:?!。、 ")
-        if not candidate:
+        if not candidate or candidate[0] in "_-":
             return None
         normalized = normalize_wms_text(candidate)
         if normalized in cls.NON_CODE_TOKENS:

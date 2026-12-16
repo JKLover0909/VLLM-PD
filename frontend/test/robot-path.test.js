@@ -38,15 +38,23 @@ test("conversation: sits by the latest answer, or the bar if it is scrolled away
 });
 
 test("robotAnchorSelectors scopes error to latest alert and keeps error-banner first", () => {
-  assert.deepEqual(robotAnchorSelectors("error"), [".error-banner", '.message[data-latest="true"] .msm-error[role="alert"]']);
+  assert.deepEqual(robotAnchorSelectors("error"), [
+    ".error-banner",
+    '.message[data-latest="true"] .msm-error[role="alert"]',
+    '.chat-msg-ai[data-latest="true"] .chat-flag.is-error[role="alert"]',
+    ".chat-composer .chat-flag.is-error[role=\"alert\"]",
+  ]);
 });
 
-test("robotAnchorSelectors keeps existing target selectors and rejects unknown targets", () => {
+test("robotAnchorSelectors keeps existing target selectors, supports Chat anchors and rejects unknown targets", () => {
   assert.deepEqual(robotAnchorSelectors("home"), [".agent-presence.stage [data-robot-anchor]"]);
-  assert.deepEqual(robotAnchorSelectors("corner"), [".conversation-scroll"]);
+  assert.deepEqual(robotAnchorSelectors("corner"), [".conversation-scroll", ".chat-scroll"]);
   assert.deepEqual(robotAnchorSelectors("preview"), [".task-preview"]);
-  assert.deepEqual(robotAnchorSelectors("composer"), [".composer"]);
-  assert.deepEqual(robotAnchorSelectors("message"), ['.message[data-latest="true"] .message-avatar']);
+  assert.deepEqual(robotAnchorSelectors("composer"), [".composer", ".chat-composer-box"]);
+  assert.deepEqual(robotAnchorSelectors("message"), [
+    '.message[data-latest="true"] .message-avatar',
+    '.chat-msg-ai[data-latest="true"] .message-avatar',
+  ]);
   assert.deepEqual(robotAnchorSelectors("card:2"), ['.task-card[data-task-index="2"]']);
   assert.deepEqual(robotAnchorSelectors("unknown"), []);
 });
@@ -96,9 +104,9 @@ test("corner: docks inside the conversation area's top-right corner", () => {
 });
 
 const robotComponentPath = join(SRC, "components/RoamingRobot.jsx");
-const robotCssPath = join(SRC, "msm-mode.css");
+const robotCssPath = join(SRC, "robot.css");
 
-test("robot source uses shared selector table and mobile rule is exact", () => {
+test("robot source uses shared selector table and retains mobile dock and reduced motion", () => {
   const source = readFileSync(robotComponentPath, "utf8");
   assert.match(source, /import \{[^}]*\brobotAnchorSelectors\b[^}]*\} from "\.\.\/robot-path\.js";/);
 
@@ -115,6 +123,6 @@ test("robot source uses shared selector table and mobile rule is exact", () => {
   assert.doesNotMatch(body, /\.error-banner/);
 
   const css = readFileSync(robotCssPath, "utf8");
-  const rule = '@media (max-width: 700px) {\n  .msm-turn { width: calc(100% - 18px); padding: 14px 0 16px; }\n}\n';
-  assert.equal(css.slice(-rule.length), rule, "msm-mode.css ends with the exact mobile rule");
+  assert.match(css, /@media \(max-width:\s*600px\)[^}]*agent-stage-visual/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[^}]*roaming-robot/);
 });

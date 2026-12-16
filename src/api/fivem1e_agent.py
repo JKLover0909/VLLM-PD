@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from typing import Mapping
 
 import httpx
+
+from src.api.principal import scoped_session_key
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -169,10 +171,10 @@ class Fivem1eSessions:
         self._max_sessions = max_sessions
 
     def thread(self, session_id: str) -> str | None:
-        return self._threads.get(session_id)
+        return self._threads.get(scoped_session_key(session_id))
 
     def bind(self, session_id: str, thread_id: str) -> None:
-        self._threads[session_id] = thread_id
+        self._threads[scoped_session_key(session_id)] = thread_id
         while len(self._threads) > self._max_sessions:
             del self._threads[next(iter(self._threads))]
 

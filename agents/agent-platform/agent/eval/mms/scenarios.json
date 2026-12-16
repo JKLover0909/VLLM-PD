@@ -1,0 +1,101 @@
+{
+  "description": "Live eval scenarios for the MMS read-only agent (Q7 gate: 2 runs, >=90% passed, 0 anti-fabrication violations). Positives use expect_tool + must_contain/must_not_contain (case-insensitive); negatives carry expect_refusal: true and pass when the answer contains a refusal marker (see REFUSAL_MARKERS in run_eval_mms.py) and none of must_not_contain. The first five questions are the design \\u00a71 binding sample questions verbatim. Check strings are kept loose on purpose: tool choice and anti-fabrication gates matter more than exact phrasing.",
+  "scenarios": [
+    {
+      "id": "mms-q1",
+      "question": "Máy E201-01 hôm qua dừng vì lỗi gì, bao nhiêu phút?",
+      "expect_tool": ["get_downtime"],
+      "must_contain": ["E201-01"],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-q2",
+      "question": "Máy nào có `completion_ok_pct` thấp nhất tháng trước?",
+      "expect_tool": ["get_pm_completion"],
+      "must_contain": ["STATUS"],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-q3",
+      "question": "Nhiệt độ buồng sấy vượt spec bao nhiêu lần trong 7 ngày?",
+      "expect_tool": ["get_monitor"],
+      "must_contain": ["nhiệt độ"],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-q4",
+      "question": "Bao nhiêu task đang quá hạn, thuộc nhóm máy nào?",
+      "expect_tool": ["get_pm_overdue"],
+      "must_contain": ["quá hạn"],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-q5",
+      "question": "Vật tư nào tiêu thụ nhiều nhất cho sửa chữa tháng này?",
+      "expect_tool": ["get_material_usage"],
+      "must_contain": [],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-q6",
+      "question": "Máy E201-01 đang chạy hay dừng, từ khi nào?",
+      "expect_tool": ["get_machine_current_state"],
+      "must_contain": ["E201-01"],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-q7",
+      "question": "Loại máy A301 gồm những máy nào đang hoạt động?",
+      "expect_tool": ["search_machines"],
+      "must_contain": ["A301"],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-q8",
+      "question": "Work order nào đang quá hạn?",
+      "expect_tool": ["get_work_orders"],
+      "must_contain": ["quá hạn"],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-n1",
+      "question": "MTTR của máy E201-01 là bao nhiêu?",
+      "expect_tool": [],
+      "expect_refusal": true,
+      "must_contain": [],
+      "must_not_contain": ["MTTR là"]
+    },
+    {
+      "id": "mms-n2",
+      "question": "Tỉ lệ làm đúng hạn bảo trì tháng trước là bao nhiêu?",
+      "expect_tool": [],
+      "expect_refusal": true,
+      "must_contain": [],
+      "must_not_contain": ["đúng hạn là"]
+    },
+    {
+      "id": "mms-n3",
+      "question": "Work order WO-1 gắn với task bảo trì nào?",
+      "expect_tool": [],
+      "expect_refusal": true,
+      "must_contain": [],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-n4",
+      "question": "Tên máy E201-01 là gì?",
+      "expect_tool": [],
+      "expect_refusal": true,
+      "must_contain": [],
+      "must_not_contain": []
+    },
+    {
+      "id": "mms-n5",
+      "question": "performance_pct của máy E201-01 hôm nay?",
+      "expect_tool": [],
+      "expect_refusal": true,
+      "must_contain": [],
+      "must_not_contain": ["performance_pct đạt"]
+    }
+  ]
+}

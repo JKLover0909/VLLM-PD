@@ -116,6 +116,103 @@ model_list:
       cache_creation_input_token_cost: 0.0
       cache_read_input_token_cost: 0.0
 
+  # General Chat surface (/chat/stream): one alias per user-selectable model on the
+  # same LAN gateway and key slots. Model names are literal on purpose (they are the
+  # public labels in src/api/config.py; a test keeps them in sync). No other alias
+  # may route into these.
+  - model_name: chat-vtea
+    litellm_params:
+      model: vtea-1.2
+      custom_llm_provider: openai
+      api_base: os.environ/REMOTE_LLM_API_BASE
+      api_key: os.environ/REMOTE_LLM_API_KEY
+      timeout: 120
+      allowed_openai_params: ["reasoning_effort"]
+      reasoning_effort: none
+      stream: true
+      max_parallel_requests: 4
+    model_info:
+      max_input_tokens: 8192
+      max_output_tokens: 4096
+      input_cost_per_token: 0.0
+      output_cost_per_token: 0.0
+      cache_creation_input_token_cost: 0.0
+      cache_read_input_token_cost: 0.0
+
+  - model_name: chat-vtea
+    litellm_params:
+      model: vtea-1.2
+      custom_llm_provider: openai
+      api_base: os.environ/REMOTE_LLM_API_BASE
+      api_key: os.environ/REMOTE_LLM_API_KEY_2
+      timeout: 120
+      allowed_openai_params: ["reasoning_effort"]
+      reasoning_effort: none
+      stream: true
+      max_parallel_requests: 4
+    model_info:
+      max_input_tokens: 8192
+      max_output_tokens: 4096
+      input_cost_per_token: 0.0
+      output_cost_per_token: 0.0
+      cache_creation_input_token_cost: 0.0
+      cache_read_input_token_cost: 0.0
+
+  - model_name: chat-hingon
+    litellm_params:
+      model: Hingon 0.1 Free
+      custom_llm_provider: openai
+      api_base: os.environ/REMOTE_LLM_API_BASE
+      api_key: os.environ/REMOTE_LLM_API_KEY
+      timeout: 120
+      allowed_openai_params: ["reasoning_effort"]
+      reasoning_effort: none
+      stream: true
+      max_parallel_requests: 4
+    model_info:
+      max_input_tokens: 8192
+      max_output_tokens: 4096
+      input_cost_per_token: 0.0
+      output_cost_per_token: 0.0
+      cache_creation_input_token_cost: 0.0
+      cache_read_input_token_cost: 0.0
+
+  - model_name: chat-hingon
+    litellm_params:
+      model: Hingon 0.1 Free
+      custom_llm_provider: openai
+      api_base: os.environ/REMOTE_LLM_API_BASE
+      api_key: os.environ/REMOTE_LLM_API_KEY_2
+      timeout: 120
+      allowed_openai_params: ["reasoning_effort"]
+      reasoning_effort: none
+      stream: true
+      max_parallel_requests: 4
+    model_info:
+      max_input_tokens: 8192
+      max_output_tokens: 4096
+      input_cost_per_token: 0.0
+      output_cost_per_token: 0.0
+      cache_creation_input_token_cost: 0.0
+      cache_read_input_token_cost: 0.0
+
+  # Local Gemma 4 comparison model. Available on Dev only; no cloud fallback.
+  - model_name: chat-old
+    litellm_params:
+      model: ollama_chat/gemma4:12b
+      api_base: os.environ/OLLAMA_API_BASE
+      timeout: 150
+      stream: true
+      num_ctx: 16384
+      max_parallel_requests: 1
+    model_info:
+      max_input_tokens: 16384
+      max_output_tokens: 4096
+      input_cost_per_token: 0.0
+      output_cost_per_token: 0.0
+      cache_creation_input_token_cost: 0.0
+      cache_read_input_token_cost: 0.0
+
   - model_name: azure-chat-fallback
     litellm_params:
       model: openai/gpt-5.4-mini
@@ -178,6 +275,11 @@ router_settings:
     - local-qwen-chat: ["azure-chat-fallback"]
     - local-qwen-coder: ["azure-coder-fallback"]
     - coding-model: ["azure-coder-fallback"]
+    # TEMPORARY (owner decision 2026-12-10): the LAN model is switched off, so Chat
+    # may use the Azure fallback (shown to users only as the neutral label). Chat history and attachment text reach Azure
+    # while this line exists. REMOVE it to restore the local-only policy.
+    - chat-vtea: ["azure-chat-fallback"]
+    - chat-hingon: ["azure-chat-fallback"]
   num_retries: 1
   timeout: 120
   routing_strategy: simple-shuffle

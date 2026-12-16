@@ -1,0 +1,98 @@
+[
+ {
+  "q": "xin chào",
+  "kind": "smalltalk"
+ },
+ {
+  "q": "cảm ơn bạn nhiều",
+  "kind": "smalltalk"
+ },
+ {
+  "q": "bạn là ai",
+  "kind": "smalltalk"
+ },
+ {
+  "q": "hôm nay trời đẹp quá",
+  "kind": "smalltalk"
+ },
+ {
+  "q": "ok",
+  "kind": "smalltalk"
+ },
+ {
+  "q": "tạm biệt nhé",
+  "kind": "smalltalk"
+ },
+ {
+  "q": "máy nào quá hạn",
+  "kind": "data"
+ },
+ {
+  "q": "May11 hạn khi nào",
+  "kind": "data"
+ },
+ {
+  "q": "có bao nhiêu máy đang hỏng",
+  "kind": "data"
+ },
+ {
+  "q": "danh sách máy của bộ phận LASER DRILLING",
+  "kind": "data"
+ },
+ {
+  "q": "tháng 12 có máy nào phải hiệu chuẩn",
+  "kind": "data"
+ },
+ {
+  "q": "ai phụ trách máy HD-01-05",
+  "kind": "data"
+ },
+ {
+  "q": "kho dầu ở đâu",
+  "kind": "ood"
+ },
+ {
+  "q": "kho dầu",
+  "kind": "ood"
+ },
+ {
+  "q": "giá xăng hôm nay",
+  "kind": "ood"
+ },
+ {
+  "q": "cách nấu phở",
+  "kind": "ood"
+ },
+ {
+  "q": "nhà ăn ở tầng mấy",
+  "kind": "ood"
+ },
+ {
+  "q": "lương tháng này bao nhiêu",
+  "kind": "ood"
+ },
+ {
+  "q": "wifi công ty mật khẩu gì",
+  "kind": "ood"
+ },
+ {
+  "q": "máy pha cà phê bị hỏng",
+  "kind": "ood"
+ },
+ {
+  "q": "đăng ký nghỉ phép thế nào",
+  "kind": "ood"
+ },
+ {
+  "q": "kho vật tư ở đâu",
+  "kind": "ood"
+ },
+ {
+  "q": "bãi đỗ xe ở đâu",
+  "kind": "ood"
+ },
+ {
+  "q": "lịch xe đưa đón công nhân",
+  "kind": "ood"
+ }
+]

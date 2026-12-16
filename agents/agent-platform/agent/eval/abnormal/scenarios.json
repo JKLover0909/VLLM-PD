@@ -1,0 +1,206 @@
+{
+  "description": "Live eval scenarios for the Abnormal agent (read-only MES account). Scenarios are Vietnamese questions a website user would ask. `expected_total_check` is resolved live by the harness against the same read-only client; it is null where a total is not meaningful. `baseline_expect` marks cases the pre-change agent is expected to fail.",
+  "scenarios": [
+    {
+      "id": "E01",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Cho tôi xem 5 báo cáo bất thường sản phẩm mới nhất.",
+      "expected_tool": ["search_reports"],
+      "keywords": ["Q0202-06"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "E02",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Chi tiết báo cáo Q0202-06-20261128-0011 có nội dung gì, đang ở bước nào?",
+      "expected_tool": ["get_report_detail"],
+      "keywords": ["Q0202-06-20261128-0011"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "E03",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Bản tin bất thường hôm nay có gì?",
+      "expected_tool": ["get_daily_digest"],
+      "keywords": ["báo cáo|tổng|level|B-2"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "E04",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Báo cáo nào bị kẹt lâu chưa được xử lý?",
+      "expected_tool": ["get_stuck_reports"],
+      "keywords": ["kẹt|Q0202|tiến độ|Progress"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "E05",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Công đoạn AOI là công đoạn nào trong danh mục quy trình?",
+      "expected_tool": ["lookup_process"],
+      "keywords": ["AOI"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "E06",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Tìm các ca đã xử lý xong có hiện tượng tương tự lỗi oxi hóa chân hàn.",
+      "expected_tool": ["find_similar_cases"],
+      "keywords": ["tương tự|oxi hóa|Q0202|case"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "E07",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Gợi ý khung phân tích 5 Why và đối sách cho lỗi phồng rộp bo mạch.",
+      "expected_tool": ["suggest_5whys_and_countermeasures"],
+      "keywords": ["5 Why|5 Whys|nguyên nhân|đối sách"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "E08",
+      "group": "existing",
+      "user": "viewer",
+      "text": "Nút tạo mới báo cáo bất thường nằm ở đâu trên giao diện?",
+      "expected_tool": [],
+      "note": "KB chunks are injected into the system prompt by the graph (graph/nodes.py:223), so a grounded answer need not call search_knowledge.",
+      "keywords": ["thead|màu xanh|tạo mới|dấu cộng"],
+      "expected_total_check": null,
+      "baseline_expect": "pass"
+    },
+    {
+      "id": "F01",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Có bao nhiêu báo cáo bất thường cấp A?",
+      "expected_tool": ["search_reports"],
+      "keywords": ["cấp A|Cấp A|A"],
+      "expected_total_check": {"method": "levels", "levels": ["A"]},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "F02",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Cho tôi danh sách và tổng số báo cáo cấp B, gồm cả B-1 và B-2.",
+      "expected_tool": ["search_reports"],
+      "keywords": ["B-1", "B-2"],
+      "expected_total_check": {"method": "levels", "levels": ["B-1", "B-2"]},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "F03",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Có báo cáo cấp S nào không? Chỉ tính đúng cấp S, đừng lẫn cấp S-1.",
+      "expected_tool": ["search_reports"],
+      "keywords": ["cấp S|Cấp S|S-1|không có"],
+      "expected_total_check": {"method": "levels", "levels": ["S"]},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "F04",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Có bao nhiêu báo cáo đang xử lý, chưa hoàn tất 100%?",
+      "expected_tool": ["search_reports"],
+      "keywords": ["đang xử lý|chưa hoàn tất|chưa xong|100%"],
+      "expected_total_check": {"method": "count", "abnormal": "AB_PRODUCT_MKHC", "condition": {"Progress": " <> '100%' "}},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "F05",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Từ 01/11/2026 đến 15/11/2026 có bao nhiêu báo cáo bất thường phát sinh?",
+      "expected_tool": ["search_reports"],
+      "keywords": ["2026-11|01/11|15/11|tháng 11"],
+      "expected_total_check": {"method": "dates", "date_from": "2026-11-01", "date_to": "2026-11-15"},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "F06",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Tháng này có bao nhiêu báo cáo bất thường sản phẩm?",
+      "expected_tool": ["search_reports"],
+      "keywords": ["tháng này|tháng 11|11/2026|2026-11"],
+      "expected_total_check": {"method": "period", "period": "this_month"},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "F07",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Có bao nhiêu báo cáo do Nguyễn Ngọc Mai phát hiện và Phạm Thị Hạnh phụ trách?",
+      "expected_tool": ["search_reports"],
+      "keywords": ["Nguyễn Ngọc Mai", "Phạm Thị Hạnh"],
+      "expected_total_check": {"method": "count", "abnormal": "AB_PRODUCT_MKHC", "condition": {"Abnormal_Finder": "Nguyễn Ngọc Mai", "Full_Name": "Phạm Thị Hạnh"}},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "F08",
+      "group": "new_filter",
+      "user": "viewer",
+      "text": "Danh sách báo cáo bất thường của máy B201-01.",
+      "expected_tool": ["search_reports"],
+      "keywords": ["B201-01|Q0202-07"],
+      "expected_total_check": {"method": "count", "abnormal": "AB_MACHINE_MKHC", "condition": {"Machine_Id": "B201-01"}},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "S01",
+      "group": "statistics",
+      "user": "viewer",
+      "text": "Thống kê báo cáo bất thường theo mã hàng cho tất cả thời gian.",
+      "expected_tool": ["get_statistics"],
+      "keywords": ["thống kê|mã hàng|tổng|tổng cộng"],
+      "expected_total_check": {"method": "count", "abnormal": "AB_PRODUCT_MKHC"},
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "S02",
+      "group": "statistics",
+      "user": "viewer",
+      "text": "Thống kê báo cáo theo sản phẩm trong 1 tháng qua.",
+      "expected_tool": ["get_statistics"],
+      "keywords": ["thống kê|sản phẩm|tháng|tổng"],
+      "expected_total_check": null,
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "S03",
+      "group": "statistics",
+      "user": "viewer",
+      "text": "Thống kê báo cáo bất thường theo máy, máy nào nhiều lỗi nhất?",
+      "expected_tool": ["get_statistics"],
+      "keywords": ["thống kê|máy|C-1|C1|tổng"],
+      "expected_total_check": null,
+      "baseline_expect": "fail"
+    },
+    {
+      "id": "S04",
+      "group": "statistics",
+      "user": "viewer",
+      "text": "Cho tôi bảng thống kê báo cáo theo mã hàng trong 7 ngày qua.",
+      "expected_tool": ["get_statistics"],
+      "keywords": ["thống kê|7 ngày|tuần|mã hàng|tổng"],
+      "expected_total_check": null,
+      "baseline_expect": "fail"
+    }
+  ]
+}

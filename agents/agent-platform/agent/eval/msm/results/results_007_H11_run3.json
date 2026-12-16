@@ -1,0 +1,60 @@
+{
+ "run_at": "2026-11-07T13:42:21",
+ "model": "Qwen3.5-9B-Q4_K_M",
+ "engine": "graph",
+ "passed": 1,
+ "total": 1,
+ "cleanup": null,
+ "results": [
+  {
+   "id": "H11",
+   "user": "admin",
+   "question": "kho dầu ở đâu",
+   "seconds": 1.3,
+   "tools": [
+    "search_docs({\"query\": \"kho dầu ở đâu\"})"
+   ],
+   "answer": "Hiện tại tôi chưa hỗ trợ thao tác này trực tiếp qua chat.\n\nTài liệu hệ thống MSM không có thông tin về vị trí kho dầu. Bạn vui lòng liên hệ bộ phận quản lý kho hoặc tra cứu trong hệ thống quản lý kho vật tư của nhà máy để biết chính xác vị trí kho dầu.\n\nNguồn: search_docs",
+   "confirm_answer": null,
+   "write_result": null,
+   "gate": [
+    {
+     "ts": "2026-11-07T13:42:19.827",
+     "event": "kb.gate",
+     "layer": "L1",
+     "query": "kho dầu ở đâu",
+     "accented": true,
+     "mode": "hybrid",
+     "top1_dense": 0.3726,
+     "top2_dense": 0.3071,
+     "gap": 0.0655,
+     "top1_matched": 1,
+     "top1_coverage": 0.6441,
+     "kept": 0,
+     "delivered": 0,
+     "decision": "skip"
+    },
+    {
+     "ts": "2026-11-07T13:42:20.339",
+     "event": "kb.gate",
+     "layer": "L2",
+     "query": "kho dầu ở đâu",
+     "accented": true,
+     "mode": "hybrid",
+     "top1_dense": 0.3726,
+     "top2_dense": 0.3071,
+     "gap": 0.0655,
+     "top1_matched": 1,
+     "top1_coverage": 0.6441,
+     "kept": 0,
+     "delivered": 0,
+     "decision": "abstain"
+    }
+   ],
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  }
+ ]
+}

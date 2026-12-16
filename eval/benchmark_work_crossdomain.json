@@ -1,0 +1,86 @@
+{
+  "version": "1.0",
+  "created": "2026-12-14",
+  "purpose": "Cross-domain questions for the unified Work agent. Each case combines two or three single-domain questions from benchmark_local_modes.json; the expected tokens are the union of those already-verified ground truths. The legacy per-mode pipeline cannot answer these in one turn.",
+  "data_snapshot_note": "Ground truth inherited from benchmark_local_modes.json (verified against Dev data on 2026-12-08). Contains no employee names or IDs.",
+  "cases": [
+    {
+      "id": "XD-01",
+      "mode": "work",
+      "ui_language": "vi",
+      "category": "hr_plus_mes",
+      "question": "Công ty có tổng cộng bao nhiêu nhân viên trong danh bạ nhân sự, và có tất cả bao nhiêu Lot trong dữ liệu MES snapshot?",
+      "must_contain_all": ["154"],
+      "must_contain_any_groups": [["1.325", "1,325", "1325"]],
+      "ground_truth_note": "HR-01 + MES-DET-01"
+    },
+    {
+      "id": "XD-02",
+      "mode": "work",
+      "ui_language": "vi",
+      "category": "hr_plus_mes",
+      "question": "Phòng ICT hiện có bao nhiêu nhân viên, và công đoạn (process_id) nào phát sinh tổng số lượng lỗi nhiều nhất trong dữ liệu MES?",
+      "must_contain_all": ["35", "010-MAT-D"],
+      "must_contain_any_groups": [["ICT"]],
+      "ground_truth_note": "HR-02 + MES-SQL-01"
+    },
+    {
+      "id": "XD-03",
+      "mode": "work",
+      "ui_language": "vi",
+      "category": "policy_plus_mes",
+      "question": "Theo quy định MKAC, số giờ làm thêm tối đa trong một tháng và một năm là bao nhiêu? Ngoài ra, mã hàng nào có tổng số lượng lỗi cao nhất trong MES snapshot?",
+      "must_contain_all": ["40", "200", "KHTH_05"],
+      "ground_truth_note": "MKAC-01 + MES-DET-04"
+    },
+    {
+      "id": "XD-04",
+      "mode": "work",
+      "ui_language": "vi",
+      "category": "mes_plus_wms",
+      "question": "Có tất cả bao nhiêu Lot trong dữ liệu MES snapshot, và kho công đoạn WMS có bao nhiêu mã vật tư phân biệt?",
+      "must_contain_all": [],
+      "must_contain_any_groups": [["1.325", "1,325", "1325"], ["3.280", "3,280", "3280"]],
+      "ground_truth_note": "MES-DET-01 + WMS-DET-01"
+    },
+    {
+      "id": "XD-05",
+      "mode": "work",
+      "ui_language": "vi",
+      "category": "hr_plus_wms",
+      "question": "Phòng Lắp ráp hiện có bao nhiêu nhân sự? Và mã vật tư 23089939 hiện tồn ở công đoạn nào với số lượng bao nhiêu trong WMS?",
+      "must_contain_all": ["22", "HFE01001", "99"],
+      "ground_truth_note": "HR-03 + WMS-DET-02"
+    },
+    {
+      "id": "XD-06",
+      "mode": "work",
+      "ui_language": "vi",
+      "category": "three_domains",
+      "question": "Cho tôi ba thông tin: tổng số nhân viên trong danh bạ, số Lot đang ghi nhận dữ liệu lỗi trong MES snapshot, và tiêu chuẩn ISO mà Công ty Cổ phần Meiko Automation đạt theo giấy chứng nhận tháng 5/2020.",
+      "must_contain_all": ["154", "79", "13485"],
+      "ground_truth_note": "HR-01 + MES-DET-02 + MKAC-04"
+    },
+    {
+      "id": "XD-07",
+      "mode": "work",
+      "ui_language": "ja",
+      "category": "mes_plus_policy_ja",
+      "question": "MESスナップショットにあるすべてのロット数はいくつですか？また、国内出張規定が適用されるハノイからの片道距離は何km以上ですか？",
+      "must_contain_all": ["150"],
+      "must_contain_any_groups": [["1,325", "1.325", "1325"]],
+      "require_japanese": true,
+      "ground_truth_note": "MES-JA-01 + MKAC-JA-03"
+    },
+    {
+      "id": "XD-08",
+      "mode": "work",
+      "ui_language": "vi",
+      "category": "answerable_plus_unanswerable",
+      "question": "Phòng ICT có bao nhiêu nhân viên, và trong kho WMS có bao nhiêu mã vật tư sắp hết hạn sử dụng trong 30 ngày tới?",
+      "must_contain_all": ["35"],
+      "must_contain_any_groups": [["không", "chưa", "thể"]],
+      "ground_truth_note": "HR-02 answered; ABS-05 (expiry is not in the WMS snapshot) must be declined, not invented"
+    }
+  ]
+}

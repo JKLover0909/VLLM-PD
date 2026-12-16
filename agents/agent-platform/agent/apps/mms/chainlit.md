@@ -1,0 +1,1 @@
+Trợ lý AI tra cứu số liệu MMS (máy móc, dừng máy, OEE, bảo trì, vật tư) — hệ thống chỉ đọc, mọi câu trả lời đều dẫn nguồn và ghi rõ thời điểm dữ liệu mới nhất; số liệu càng mới càng chính xác, nên hãy lưu ý mốc thời gian được nêu trong câu trả lời.

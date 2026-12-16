@@ -1,7 +1,7 @@
 # Dev stack — chạy song song với bản deploy (docker-compose.web.yml).
 # Port: web 8002 | litellm 4001 | qdrant 6334
 # Container: meibook-*-dev  |  Project: meibook-dev
-# Mọi alias LLM chạy trên Ollama host (qwen3.5:9b) qua bridge :11435.
+# Dev owns its optional host Ollama bridge; primary routing lives in LiteLLM.
 name: meibook-dev
 
 services:
@@ -16,6 +16,13 @@ services:
       - ${MEIBOOK_ENV_FILE:-.env.docker}
     environment:
       ENABLE_AGENT: "false"
+      # General Chat surface (/chat/stream) on the LAN vLLM, Dev only.
+      CHAT_ENABLED: "true"
+      WORK_AGENT_ENABLED: "true"
+      # Inherit MMS_VIEW_API_URL and MMS_VIEW_API_KEY from env_file without overrides.
+      CHAT_FILES_ENABLED: "true"
+      CHAT_WEB_SEARCH_ENABLED: "true"
+      CHAT_VISION_ENABLED: "true"
       QDRANT_HOST: qdrant
       QDRANT_PORT: "6333"
       LITELLM_URL: http://litellm:4000/v1
@@ -32,6 +39,13 @@ services:
       EMPLOYEE_DIRECTORY_SOURCE_GLOB: "3. DANH SÁCH KHÁM SỨC KHOẺ 2026.pdf"
       EMPLOYEE_DIRECTORY_DB_PATH: /app/data/employee_directory.sqlite
       QA_SURVEY_DB_PATH: /app/data/qa_survey.sqlite
+      ACCOUNT_DB_PATH: /app/data/accounts.sqlite
+      EMPLOYEE_AUTH_DB_PATH: /app/data/employee_auth.sqlite
+      EMPLOYEE_PASSWORD_AUTH_ENABLED: "true"
+      EMPLOYEE_AUTH_ENFORCED: "true"
+      EMPLOYEE_AUTH_ORIGIN: "http://localhost:8002,http://192.168.10.20:8002,https://192.168.10.20:8443"
+      # Test-only: passwords/reset codes may travel over plain HTTP on the LAN.
+      EMPLOYEE_AUTH_ALLOW_HTTP: "true"
       EMPLOYEE_DIRECTORY_SUMMARY_PATH: "/app/documents/MKAC/0. Thong tin nhan su va lanh dao MKAC.html"
       MES_DATABASE_ENABLED: "true"
       MES_DATABASE_PATH: /app/data/mes.sqlite
@@ -104,6 +118,8 @@ services:
       - ./mkac_processed:/app/mkac_processed
       - ./docjp_processed:/app/docjp_processed
       - ./src:/app/src:ro
+      - ./agents/agent-platform/agent:/app/agents/agent-platform/agent:ro
+      - ./agents/agent-platform/knowledge:/app/agents/agent-platform/knowledge:ro
       # Dùng cùng tài khoản demo với Production qua bản sao credential/token trong data Dev.
       - ./data/gmail_credentials.json:/app/src/agent/node_modules/mcp-server-google-calendar/credentials.json:ro
       - ./data/calendar_token.json:/app/src/agent/node_modules/mcp-server-google-calendar/token.json:ro
@@ -135,8 +151,8 @@ services:
       - ${MEIBOOK_ENV_FILE:-.env.docker}
     environment:
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
-      # All aliases use the shared host Ollama through the existing bridge.
-      OLLAMA_API_BASE: http://host.docker.internal:11435
+      # Optional host Ollama route via the Dev bridge.
+      OLLAMA_API_BASE: http://172.17.0.1:11435
     extra_hosts:
       - "host.docker.internal:host-gateway"
     command: ["--local", "--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]
@@ -144,6 +160,35 @@ services:
       - "127.0.0.1:4001:4000"
     volumes:
       - ./litellm_config.yaml:/app/config.yaml:ro
+    depends_on:
+      - ollama-proxy
+    restart: unless-stopped
+
+  # Dev-only bridge to the host Ollama API. Bind only on the Docker gateway,
+  # never expose the Ollama API on the LAN interface.
+  ollama-proxy:
+    image: alpine/socat:latest
+    container_name: meibook-ollama-proxy-dev
+    network_mode: host
+    command:
+      - "TCP-LISTEN:11435,bind=172.17.0.1,fork,reuseaddr"
+      - "TCP:127.0.0.1:11434"
+    restart: unless-stopped
+
+  # Dev LAN TLS terminator (self-signed cert in the ignored data/tls). Password
+  # login and reset codes are only accepted from an https:// origin.
+  tls-proxy:
+    image: alpine/socat:latest
+    container_name: meibook-tls-dev
+    depends_on:
+      - app
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./data/tls/meibook-dev.pem:/certs/meibook-dev.pem:ro
+    command:
+      - "OPENSSL-LISTEN:8443,reuseaddr,fork,cert=/certs/meibook-dev.pem,verify=0"
+      - "TCP:app:8001"
     restart: unless-stopped
 
 # Dùng chung cache model với bản deploy → không tải lại bge-m3 / EasyOCR.

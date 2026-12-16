@@ -1,0 +1,171 @@
+{
+ "run_at": "2026-11-06T05:47:17",
+ "model": "Qwen3.5-9B-Q4_K_M",
+ "engine": "graph",
+ "passed": 10,
+ "total": 10,
+ "cleanup": null,
+ "results": [
+  {
+   "id": "H1",
+   "user": "admin",
+   "question": "thêm năng lực hiệu chuẩn",
+   "seconds": 3.0,
+   "tools": [
+    "search_docs({\"query\": \"thêm năng lực hiệu chuẩn\"})"
+   ],
+   "answer": "Hiện tại tôi chưa hỗ trợ thao tác thêm năng lực hiệu chuẩn trực tiếp qua chat. Bạn cần thực hiện trên web MSM theo các bước sau:\n\n1. Truy cập màn hình Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn: [http://192.84.100.67:1210/app/msm-machine/msm-calib-trace-diagram](http://192.84.100.67:1210/app/msm-machine/msm-calib-trace-diagram)\n2. Bấm nút **Thêm** trên thanh công cụ của bảng\n3. Nhập tên đơn vị hoặc khách hàng\n4. Đính kèm file tài liệu chứng chỉ năng lực ISO/IEC 17025\n5. Lưu lại\n\nNguồn: HDSD - Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn > Thêm năng lực",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H2",
+   "user": "admin",
+   "question": "thêm năng lực hiệu chỉnh",
+   "seconds": 2.1,
+   "tools": [
+    "search_docs({\"query\": \"thêm năng lực hiệu chỉnh\"})"
+   ],
+   "answer": "Hiện tại tôi chưa hỗ trợ thao tác thêm năng lực hiệu chuẩn trực tiếp qua chat. Bạn cần thực hiện trên web MSM theo các bước sau:\n\n1. Truy cập màn hình: [Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn](http://192.84.100.67:1210/app/msm-machine/msm-calib-trace-diagram)\n2. Bấm nút **Thêm** trên thanh công cụ của bảng\n3. Nhập thông tin đơn vị/khách hàng hiệu chuẩn (tên đơn vị, mã số nếu có)\n4. Đính kèm file tài liệu chứng chỉ năng lực ISO/IEC 17025 và sơ đồ truy vết chuẩn đo lường\n5. Lưu lại\n\n**Lưu ý:** Việc thêm năng lực hiệu chuẩn cần quyền toàn quyền. Nếu bạn không thấy nút Thêm hoặc nhận thông báo không có quyền, hãy liên hệ quản trị viên để kiểm tra phân quyền.\n\nNguồn: HDSD - Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H3",
+   "user": "admin",
+   "question": "them nang luc hieu chinh",
+   "seconds": 2.2,
+   "tools": [
+    "search_docs({\"query\": \"them nang luc hieu chinh\"})"
+   ],
+   "answer": "Hiện tại tôi chưa hỗ trợ thao tác thêm năng lực hiệu chuẩn trực tiếp qua chat. Bạn cần thực hiện trên web theo các bước sau:\n\n1. Truy cập đường dẫn: [http://192.84.100.67:1210/app/msm-machine/msm-calib-trace-diagram](http://192.84.100.67:1210/app/msm-machine/msm-calib-trace-diagram)\n2. Bấm nút **Thêm** trên thanh công cụ của bảng\n3. Nhập tên đơn vị hoặc khách hàng\n4. Đính kèm file tài liệu chứng chỉ năng lực (PDF)\n5. Lưu lại\n\nMàn hình này hiển thị danh sách các đơn vị, tổ chức hiệu chuẩn (ví dụ JQA, Micro Precision) và cho phép xem/tải xuống các file chứng chỉ năng lực ISO/IEC 17025 cùng sơ đồ truy vết chuẩn đo lường.\n\nNguồn: HDSD - Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H4",
+   "user": "admin",
+   "question": "add calibration capability",
+   "seconds": 2.1,
+   "tools": [
+    "search_docs({\"query\": \"add calibration capability\"})"
+   ],
+   "answer": "Hiện tại tôi chưa hỗ trợ thao tác thêm năng lực hiệu chuẩn trực tiếp qua chat. Bạn cần thực hiện trên web MSM theo các bước sau:\n\n1. Truy cập màn hình Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn:\n   - Đường dẫn: http://192.84.100.67:1210/app/msm-machine/msm-calib-trace-diagram\n\n2. Bấm nút **Thêm** trên thanh công cụ của bảng.\n\n3. Nhập thông tin đơn vị hoặc khách hàng (ví dụ: JQA, Micro Precision) và đính kèm file tài liệu chứng chỉ năng lực ISO/IEC 17025.\n\n4. Hệ thống sẽ lưu danh sách các đơn vị hiệu chuẩn và sơ đồ truy vết chuẩn đo lường theo lĩnh vực (điện, độ dài, quang học, nhiệt độ - độ ẩm).\n\nNguồn: Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn > Thêm năng lực",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H5",
+   "user": "admin",
+   "question": "chỗ nào lưu cert của JQA",
+   "seconds": 2.4,
+   "tools": [
+    "search_docs({\"query\": \"chỗ nào lưu cert của JQA\"})"
+   ],
+   "answer": "Chứng chỉ năng lực (cert) của JQA được lưu trong mục **Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn** trên web MSM.\n\n**Đường dẫn đầy đủ:**\n[Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn](http://192.84.100.67:1210/app/msm-machine/msm-calib-trace-diagram)\n\n**Cách xem:**\n- Vào menu **Quản lý thiết bị** > chọn tab **Sơ đồ dẫn chuẩn (Calib Trace Diagram)**.\n- Trong danh sách đơn vị hiệu chuẩn, tìm tên **JQA**.\n- Bấm vào dòng JQA để xem danh sách các file PDF chứng chỉ năng lực ISO/IEC 17025 và sơ đồ truy vết chuẩn đo lường theo lĩnh vực (điện, độ dài, quang học, nhiệt độ - độ ẩm). Bạn có thể xem trực tiếp hoặc tải xuống từng file.\n\n**Lưu ý:** Việc thêm năng lực hiệu chuẩn và sơ đồ dẫn chuẩn hiện chưa hỗ trợ qua chat, bạn cần thao tác trực tiếp trên web MSM.\n\nNguồn: Tài liệu HDSD - Mục \"Sơ đồ dẫn chuẩn & Năng lực hiệu chuẩn > Nội dung\"",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H6",
+   "user": "admin",
+   "question": "lưu nháp phán định thì có vào lịch sử không",
+   "seconds": 2.0,
+   "tools": [
+    "search_docs({\"query\": \"lưu nháp phán định thì có vào lịch sử không\"})"
+   ],
+   "answer": "Không, **lưu nháp phán định không vào lịch sử**.\n\nTheo quy trình trên hệ thống:\n- Khi bạn bật chế độ **Lưu nháp** (official=false) để lưu phán định, bản ghi chỉ được giữ tạm trong hệ thống.\n- Bản ghi này **chưa xuất hiện trong bảng lịch sử** hiệu chuẩn của máy.\n- Hạn hiệu chuẩn của máy cũng **chưa được chuyển sang kỳ mới**.\n\nĐể chốt kết quả vào lịch sử, bạn cần:\n1. Mở lại nút **Phán định** của máy đó.\n2. Tắt chế độ **Lưu nháp**.\n3. Bấm **Lưu** để chốt bản ghi vào lịch sử và tạo chu kỳ hiệu chuẩn mới (nếu cần).\n\nNguồn: [Chi tiết thiết bị, hiệu chuẩn và phán định](http://192.84.100.67:1210/app/msm-machine/msm-machine-list/msm-machine-detail)",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H7",
+   "user": "admin",
+   "question": "khi nao may hien sap den han",
+   "seconds": 2.4,
+   "tools": [
+    "search_docs({\"query\": \"khi nao may hien sap den han\"})"
+   ],
+   "answer": "Thiết bị hiển thị trạng thái **Sắp đến hạn** khi thời gian còn lại đến hạn hiệu chuẩn kế tiếp **không quá 45 ngày**.\n\nCụ thể:\n- **Sắp đến hạn (Expiring soon)**: Hạn hiệu chuẩn kế tiếp còn lại ≤ 45 ngày.\n- **Quá hạn (Overdue)**: Đã vượt quá hạn hiệu chuẩn kế tiếp hoặc hạn này đang trống.\n- **Còn hạn (Start calibration)**: Còn trên 45 ngày đến hạn.\n\nĐể xem danh sách máy sắp đến hạn, bạn có thể vào trang [Danh sách thiết bị](http://192.84.100.67:1210/app/msm-machine/msm-machine-list) và chọn tab **Sắp đến hạn** hoặc dùng lệnh tìm kiếm với `display_status=Expiring soon`.\n\nNguồn: [Danh sách thiết bị đo > Trạng thái hiển thị](http://192.84.100.67:1210/app/msm-machine/msm-machine-list)",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H8",
+   "user": "admin",
+   "question": "menu quản lý người dùng ở đâu",
+   "seconds": 2.1,
+   "tools": [
+    "search_docs({\"query\": \"menu quản lý người dùng ở đâu\"})"
+   ],
+   "answer": "Menu **Quản lý người dùng** nằm tại:\n**http://192.84.100.67:1210/app/system-management/**\n\n**Lưu ý quan trọng:**\n- Menu này **chỉ hiện** với tài khoản có quyền quản trị (tài khoản được cấp quyền `HAS_PERMISSION = Y`).\n- Nếu bạn không thấy menu này, có thể tài khoản hiện tại chưa có quyền truy cập phần này.\n\n**Các chức năng chính trong menu này:**\n- **Quản lý bộ phận:** Thêm, sửa, xóa các bộ phận hoặc phòng ban quản lý thiết bị.\n- **Phân quyền:** Cấp hoặc thu hồi quyền thao tác (thêm, sửa, xóa, lưu trữ máy, nhập hiệu chuẩn, phán định, quản trị hệ thống) cho từng nhân viên.\n\nNếu bạn cần kiểm tra quyền của tài khoản hiện tại, tôi có thể hỗ trợ kiểm tra.\n\nNguồn: HDSD - Quản lý người dùng",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H9",
+   "user": "admin",
+   "question": "máy nào quá hạn",
+   "seconds": 5.9,
+   "tools": [
+    "search_docs({\"query\": \"máy nào quá hạn\"})",
+    "search_machines({\"display_status\": \"Overdue\"})"
+   ],
+   "answer": "Hiện có **10 máy** đang ở trạng thái **Quá hạn** (Overdue). Dưới đây là danh sách chi tiết:\n\n| Mã máy | Tên máy | Bộ phận | PIC | Hạn hiện tại | Trễ (ngày) |\n|--------|---------|---------|-----|--------------|------------|\n| huyTest5 | huyTest5 | LASER DRILLING | 018137 (Nguyễn Thế Hải) | 2025-11-10 | -361 |\n| HD-01-05 | Đồng hồ đo độ ẩm, nhiệt độ (Sigma II) | AOI | QLDL (Nguyễn Văn Z) | 2025-11-26 | -345 |\n| Test3 | Test 3 | XRAY DRILLING | 026360 (Đinh Mạnh Hoàng) | 2025-12-03 | -338 |\n| Test2 | Test 2 | XRAY DRILLING | 001062 (Nguyễn Văn Điệp) | 2025-12-03 | -338 |\n| Testmay | Testmay | PTH _FLASH PLATING | 001062 (Nguyễn Văn Điệp) | 2025-12-09 | -332 |\n| May14 | Máy Test 13 | HALF ETCHING | 028358 (Đặng Thị Thu) | 2025-12-17 | -324 |\n| Checkmay)2611 | May 2611 | LASER HOLE INSPECTION | 018137 (Nguyễn Thế Hải) | 2025-12-18 | -323 |\n| May9 | Máy test 9 | DESMEAR_HORIZONTAL | 004970 (Nguyễn Thị Thanh) | 2025-12-25 | -316 |\n| HA-06-01 | Máy đô độ rộng đường mạch (online) | LASER HOLE INSPECTION | 001062 (Nguyễn Văn Điệp) | 2025-12-25 | -316 |\n| MSAP Model | MSAP Model | MSAP | admin (Admin) | 2026-11-03 | -3 |\n\nBạn có cần tôi hỗ trợ xem chi tiết máy nào, hoặc thực hiện hiệu chuẩn/phán định cho máy nào không?\n\nNguồn: search_machines",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "H10",
+   "user": "admin",
+   "question": "May11 hạn khi nào",
+   "seconds": 1.4,
+   "tools": [
+    "get_machine_detail({\"machine_id\": \"May11\"})"
+   ],
+   "answer": "Máy **May11** (Máy Test 11) có hạn hiệu chuẩn hiện tại là **26/01/2027**.\n\nHiện tại máy đang trong trạng thái \"In progress\" (đang hiệu chuẩn), chu kỳ hiệu chuẩn này đã được thực hiện vào ngày 03/11/2026.\n\nNguồn: Chi tiết máy May11",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  }
+ ]
+}

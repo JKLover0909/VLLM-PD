@@ -1,0 +1,91 @@
+[
+ {
+  "q": "mấy giờ thì hệ thống gửi mail nhắc hiệu chuẩn",
+  "gold": [
+   "alert-email-timing",
+   "alert-emails"
+  ]
+ },
+ {
+  "q": "sao xoá phòng ban không được",
+  "gold": [
+   "department-delete-blocked",
+   "system-admin-department"
+  ]
+ },
+ {
+  "q": "còn bao nhiêu ngày thì máy chuyển màu cam",
+  "gold": [
+   "expiring-soon-rule",
+   "machine-list"
+  ]
+ },
+ {
+  "q": "bấm phán định thì báo máy chưa hiệu chuẩn",
+  "gold": [
+   "judge-before-calibration",
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "phán định xong mà không thấy trong bảng lịch sử",
+  "gold": [
+   "judge-draft-not-in-history",
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "kết quả hiệu chuẩn không đạt thì phải làm gì tiếp",
+  "gold": [
+   "judge-fail-reschedule",
+   "machine-detail-calibration"
+  ]
+ },
+ {
+  "q": "muốn máy bên MSM hiện sang MSA thì làm sao",
+  "gold": [
+   "msa-link-from-msm",
+   "msa-machine"
+  ]
+ },
+ {
+  "q": "đổi mật khẩu ở đâu",
+  "gold": [
+   "change-password-how",
+   "website-profile-password"
+  ]
+ },
+ {
+  "q": "quên mật khẩu đăng nhập thì làm sao",
+  "gold": [
+   "forgot-password-status",
+   "website-profile-password"
+  ]
+ },
+ {
+  "q": "đăng xuất khỏi hệ thống",
+  "gold": [
+   "logout-how",
+   "navigation-overview"
+  ]
+ },
+ {
+  "q": "xuất excel danh sách thiết bị",
+  "gold": [
+   "export-excel-how",
+   "website-table-tools"
+  ]
+ },
+ {
+  "q": "đổi ngôn ngữ sang tiếng Anh",
+  "gold": [
+   "website-language"
+  ]
+ },
+ {
+  "q": "thông báo trên chuông đánh dấu đã đọc",
+  "gold": [
+   "website-notifications"
+  ]
+ }
+]

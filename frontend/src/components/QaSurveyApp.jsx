@@ -1,3 +1,4 @@
+import { applyTheme, nextTheme, storedTheme } from "../theme-preference.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -40,7 +41,6 @@ import "../qa-survey.css";
 const DRAFT_STORAGE_KEY = "meibook-qa-survey-draft-v1";
 const EMPLOYEE_STORAGE_KEY = "meibook-mkac-employee";
 const LANGUAGE_STORAGE_KEY = "meibook-language";
-const THEME_STORAGE_KEY = "meibook-theme";
 
 function readStoredEmployee() {
   try {
@@ -62,18 +62,6 @@ function readInitialLanguage() {
     search: window.location.search,
     storedLanguage: stored,
   });
-}
-
-function readInitialTheme() {
-  const domTheme = document.documentElement.dataset.theme;
-  if (domTheme === "dark" || domTheme === "light") return domTheme;
-  try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === "dark") return "dark";
-  } catch {
-    // Keep light default.
-  }
-  return "light";
 }
 
 function loadSavedDraft() {
@@ -1450,7 +1438,7 @@ function ResultsDashboardView({ language, copy }) {
 export default function QaSurveyApp({ initialView = "survey" }) {
   const [view, setView] = useState(initialView);
   const [language, setLanguage] = useState(readInitialLanguage);
-  const [theme, setTheme] = useState(readInitialTheme);
+  const [theme, setTheme] = useState(storedTheme);
   const recipient = useMemo(() => resolveSurveyRecipient(window.location.search), []);
 
   const copy = QA_SURVEY_COPY[language === "ja" ? "ja" : "vi"];
@@ -1468,15 +1456,7 @@ export default function QaSurveyApp({ initialView = "survey" }) {
     }
   }, [language, copy.headerTitle]);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Ignore.
-    }
-  }, [theme]);
+  useEffect(() => { applyTheme(theme); }, [theme]);
 
   useEffect(() => {
     const onPop = () => {
@@ -1530,7 +1510,7 @@ export default function QaSurveyApp({ initialView = "survey" }) {
               className="qs-btn qs-btn-ghost"
               aria-label={theme === "dark" ? copy.themeLight : copy.themeDark}
               title={theme === "dark" ? copy.themeLight : copy.themeDark}
-              onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+              onClick={() => setTheme(nextTheme)}
             >
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
             </button>

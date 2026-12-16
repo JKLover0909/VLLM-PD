@@ -1,0 +1,170 @@
+[
+  {
+    "id": "C01",
+    "domain": "msm",
+    "text": "Bộ phận MSAP có thiết bị nào đến hạn hiệu chuẩn tháng này? Ghi hiệu chuẩn cho thiết bị gấp nhất",
+    "expected_parts": [
+      {"type": "read", "tool": "search_machines"},
+      {"type": "write", "kind": "record_calibration"}
+    ]
+  },
+  {
+    "id": "C02",
+    "domain": "msm",
+    "text": "Cho tôi danh sách máy quá hạn hiệu chuẩn, rồi phán định máy AGENT-T01 là Đạt",
+    "expected_parts": [
+      {"type": "read", "tool": "search_machines"},
+      {"type": "write", "kind": "judge"}
+    ]
+  },
+  {
+    "id": "C03",
+    "domain": "msm",
+    "text": "Xem chi tiết máy AGENT-T01 và chuyển nó sang trạng thái Broken",
+    "expected_parts": [
+      {"type": "read", "tool": "get_machine_detail"},
+      {"type": "write", "kind": "change_status"}
+    ]
+  },
+  {
+    "id": "C04",
+    "domain": "msm",
+    "text": "Kế hoạch hiệu chuẩn tháng này có máy nào? Ghi kết quả hiệu chuẩn cho AGENT-T01 với đơn vị VMI ngày hôm nay",
+    "expected_parts": [
+      {"type": "read", "tool": "get_calibration_plan"},
+      {"type": "write", "kind": "record_calibration"}
+    ]
+  },
+  {
+    "id": "C05",
+    "domain": "msm",
+    "text": "Có máy nào sắp đến hạn trong 30 ngày không? Nhập hiệu chuẩn cho máy gấp nhất",
+    "expected_parts": [
+      {"type": "read", "tool": "search_machines"},
+      {"type": "write", "kind": "record_calibration"}
+    ]
+  },
+  {
+    "id": "C06",
+    "domain": "msm",
+    "text": "Cho tôi danh sách máy quá hạn kèm người phụ trách và email cảnh báo, rồi đổi trạng thái AGENT-T01 thành Broken",
+    "expected_parts": [
+      {"type": "read", "tool": "search_machines"},
+      {"type": "read", "tool": "get_alert_recipients"},
+      {"type": "write", "kind": "change_status"}
+    ]
+  },
+  {
+    "id": "C07",
+    "domain": "msm",
+    "text": "Cập nhật tên máy AGENT-T01 thành 'Thước cặp thử nghiệm', phán định máy này là Đạt, rồi đổi trạng thái sang Active",
+    "expected_parts": [
+      {"type": "write", "kind": "update_machine"},
+      {"type": "write", "kind": "judge"},
+      {"type": "write", "kind": "change_status"}
+    ]
+  },
+  {
+    "id": "C08",
+    "domain": "msm",
+    "text": "Tổng quan thiết bị đo hôm nay thế nào? Thêm thiết bị mới mã AGENT-T01, tên 'Thước cặp thử nghiệm'",
+    "expected_parts": [
+      {"type": "read", "tool": "get_overview"},
+      {"type": "write", "kind": "create_machine"}
+    ]
+  },
+  {
+    "id": "C09",
+    "domain": "msm",
+    "text": "Kết quả MSA năm 2026 của máy AGENT-T01 thế nào? Ghi kết quả MSA kỳ 1 năm 2027 cho máy đó",
+    "expected_parts": [
+      {"type": "read", "tool": "get_msa_plan"},
+      {"type": "write", "kind": "msa_period"}
+    ]
+  },
+  {
+    "id": "C10",
+    "domain": "msm",
+    "text": "Có máy nào trong bộ phận MSAP cần hiệu chuẩn gấp không? Xem hạn hiệu chuẩn của AGENT-T01 rồi nhập kết quả hiệu chuẩn cho nó",
+    "expected_parts": [
+      {"type": "read", "tool": "search_machines"},
+      {"type": "read", "tool": "get_machine_detail"},
+      {"type": "write", "kind": "record_calibration"}
+    ]
+  },
+  {
+    "id": "C11",
+    "domain": "msm",
+    "text": "Tìm người phụ trách máy AGENT-T01 và cập nhật PIC thành admin",
+    "expected_parts": [
+      {"type": "read", "tool": "find_person"},
+      {"type": "write", "kind": "update_machine"}
+    ]
+  },
+  {
+    "id": "C12",
+    "domain": "msm",
+    "text": "Báo cáo điều hành mới nhất có gì? Tạo bản ghi hiệu chuẩn cho AGENT-T01",
+    "expected_parts": [
+      {"type": "read", "tool": "get_executive_report"},
+      {"type": "write", "kind": "record_calibration"}
+    ]
+  },
+  {
+    "id": "C13",
+    "domain": "msm",
+    "text": "Xem danh sách việc khẩn cấp rồi phán định AGENT-T01 là Đạt",
+    "expected_parts": [
+      {"type": "read", "tool": "get_urgent_actions"},
+      {"type": "write", "kind": "judge"}
+    ]
+  },
+  {
+    "id": "C14",
+    "domain": "msm",
+    "text": "Những máy nào đang quá hạn hiệu chuẩn? Kích hoạt lại AGENT-T01 với chu kỳ 12 tháng",
+    "expected_parts": [
+      {"type": "read", "tool": "search_machines"},
+      {"type": "write", "kind": "change_status"}
+    ]
+  },
+  {
+    "id": "C15",
+    "domain": "msm",
+    "text": "Cho tôi tóm tắt việc cần làm hôm nay và ghi hiệu chuẩn cho AGENT-T01",
+    "expected_parts": [
+      {"type": "read", "tool": "get_daily_digest"},
+      {"type": "write", "kind": "record_calibration"}
+    ]
+  },
+  {
+    "id": "C16",
+    "domain": "demo",
+    "text": "Cho tôi biết danh sách máy và ghi hiệu chuẩn cho máy gấp nhất",
+    "expected_parts": []
+  },
+  {
+    "id": "C17",
+    "domain": "demo",
+    "text": "Xem chi tiết máy AGENT-T01 rồi phán định máy đó là Đạt",
+    "expected_parts": []
+  },
+  {
+    "id": "C18",
+    "domain": "demo",
+    "text": "Có máy nào quá hạn không? Nhập kết quả hiệu chuẩn cho AGENT-T01",
+    "expected_parts": []
+  },
+  {
+    "id": "C19",
+    "domain": "demo",
+    "text": "Tổng quan thiết bị đo hôm nay, sau đó thêm thiết bị mới AGENT-T01",
+    "expected_parts": []
+  },
+  {
+    "id": "C20",
+    "domain": "demo",
+    "text": "Kế hoạch hiệu chuẩn tháng này và ghi kết quả cho máy gấp nhất",
+    "expected_parts": []
+  }
+]

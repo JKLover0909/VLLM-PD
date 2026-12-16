@@ -1,0 +1,5 @@
+# Optional local BGE-M3 server (profile riêng, venv agent/.venv-embedding). Không cài vào agent/.venv.
+fastapi==0.162.0
+uvicorn==0.54.0
+torch>=2.5
+sentence-transformers>=3.0

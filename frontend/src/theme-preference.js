@@ -1,15 +1,29 @@
-// Factory floors are brightly lit, so the app defaults to the light theme.
-// Earlier builds defaulted to "system" and stored that value without the user
-// choosing it, so a one-time migration turns a stored "system" into "light".
-// After that, any choice the user makes (including "system") is kept.
+const STORAGE_KEY = "meibook-theme";
 
-export const THEME_DEFAULT = "light";
-export const THEME_MIGRATION_KEY = "meibook-theme-light-default";
-const VALID = new Set(["system", "light", "dark"]);
+// A missing, invalid or legacy system preference uses the new dark default.
+export function resolveStoredTheme(stored) {
+  return stored === "light" ? "light" : "dark";
+}
 
-export function resolveStoredTheme(stored, migrated) {
-  const done = migrated === "1";
-  if (!VALID.has(stored)) return { theme: THEME_DEFAULT, migrate: !done };
-  if (!done && stored === "system") return { theme: THEME_DEFAULT, migrate: true };
-  return { theme: stored, migrate: !done };
+export function storedTheme() {
+  try {
+    return resolveStoredTheme(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return "dark";
+  }
+}
+
+export function nextTheme(current) {
+  return current === "dark" ? "light" : "dark";
+}
+
+export function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#101114" : "#ffffff");
+  try {
+    localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // Theme still works for this page if storage is blocked.
+  }
 }

@@ -1,0 +1,3610 @@
+{
+  "config_label": "D_vtea12",
+  "dataset_version": "1.0",
+  "base_url": "http://127.0.0.1:8002",
+  "ran_at": "2026-12-10T13:22:18+0700",
+  "health_snapshot": {
+    "status": "healthy",
+    "mkac_chunks": 192,
+    "employees": 154,
+    "mes_lots": 1325,
+    "wms_state": "READY"
+  },
+  "summary": {
+    "total": 40,
+    "passed": 35,
+    "pass_rate": 0.875,
+    "errors": 0,
+    "shortcuts_hit": 0,
+    "ja_chinese_drift": 0,
+    "ja_meta_leaks": 0,
+    "think_tag_leaks": 0,
+    "latency_ms": {
+      "median": 1552.2,
+      "p95": 5589.8,
+      "mean": 2023.1
+    },
+    "by_category": {
+      "mkac_rag_vi": {
+        "passed": 8,
+        "total": 8,
+        "pass_rate": 1.0,
+        "median_ms": 2495.7,
+        "failures": []
+      },
+      "mkac_rag_ja": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0,
+        "median_ms": 5459.8,
+        "failures": []
+      },
+      "hr_structured": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0,
+        "median_ms": 3.1,
+        "failures": []
+      },
+      "mes_deterministic": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0,
+        "median_ms": 12.2,
+        "failures": []
+      },
+      "mes_sql_agent": {
+        "passed": 3,
+        "total": 5,
+        "pass_rate": 0.6,
+        "median_ms": 1145.8,
+        "failures": [
+          {
+            "id": "MES-SQL-02",
+            "reasons": [
+              "missing:288"
+            ]
+          },
+          {
+            "id": "MES-SQL-03",
+            "reasons": [
+              "missing:7",
+              "missing:571"
+            ]
+          }
+        ]
+      },
+      "mes_ja": {
+        "passed": 2,
+        "total": 2,
+        "pass_rate": 1.0,
+        "median_ms": 914.8,
+        "failures": []
+      },
+      "wms_deterministic": {
+        "passed": 2,
+        "total": 2,
+        "pass_rate": 1.0,
+        "median_ms": 778.4,
+        "failures": []
+      },
+      "wms_sql_agent": {
+        "passed": 1,
+        "total": 2,
+        "pass_rate": 0.5,
+        "median_ms": 633.4,
+        "failures": [
+          {
+            "id": "WMS-SQL-01",
+            "reasons": [
+              "missing:HFE01001",
+              "missing_any:1.365/1,365/1365"
+            ]
+          }
+        ]
+      },
+      "research_rag_vi": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0,
+        "median_ms": 1899.4,
+        "failures": []
+      },
+      "research_rag_ja": {
+        "passed": 1,
+        "total": 2,
+        "pass_rate": 0.5,
+        "median_ms": 2625.2,
+        "failures": [
+          {
+            "id": "RES-JA-02",
+            "reasons": [
+              "not_japanese"
+            ]
+          }
+        ]
+      },
+      "abstention": {
+        "passed": 4,
+        "total": 5,
+        "pass_rate": 0.8,
+        "median_ms": 2641.6,
+        "failures": [
+          {
+            "id": "ABS-03",
+            "reasons": [
+              "not_japanese"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "records": [
+    {
+      "case": {
+        "id": "MKAC-01",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Giới hạn số giờ làm thêm tối đa trong một tháng và một năm theo quy định MKAC là bao nhiêu?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "40",
+          "200"
+        ],
+        "must_contain_any_groups": [
+          [
+            "giờ",
+            "tiếng"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "Quy định giờ làm thêm.md: 40 giờ/tháng (đến 60 giờ nếu đồng ý), 200 giờ/năm (trừ trường hợp đến 300 giờ)."
+      },
+      "outcome": {
+        "answer": "Dựa trên các quy định nội bộ của MKAC (Công ty Cổ phần Meiko Automation), giới hạn số giờ làm thêm tối đa được quy định như sau:\n\n### 1. Giới hạn theo tháng\n*   **Mức chung:** Số giờ làm thêm tối đa trong 1 tháng là **40 giờ**.\n*   **Trường hợp đặc biệt:** Người sử dụng lao động chỉ được sử dụng người lao động làm thêm giờ đến **60 giờ/tháng** nếu có sự đồng ý của người lao động.\n\n### 2. Giới hạn theo năm\n*   **Mức chung:** Thời gian làm thêm giờ tối đa trong năm là **200 giờ/năm**.\n*   **Trường hợp đặc biệt:** Được phép làm thêm không quá **300 giờ/năm** trong các trường hợp phải giải quyết công việc cấp bách, không thể trì hoãn do tính chất thời vụ, thời điểm của nguyên liệu, sản phẩm hoặc để giải quyết công việc phát sinh do yếu tố khách quan không dự liệu trước (thiên tai, địch họa, hỏa hoạn, thiếu điện, thiếu nguyên liệu, sự cố kỹ thuật hoặc sự kiện bất khả kháng khác).\n\n### 3. Mức trần cụ thể theo chức danh (Quy định nội bộ MKAC)\nNgoài giới hạn chung nêu trên, MKAC quy định mức trần giờ làm thêm/tháng cụ thể cho từng chức danh như sau:\n\n| Chức danh | Mức trần giờ làm thêm/tháng |\n| :--- | :--- |\n| **Trưởng/phó phòng** | Không tính giờ làm thêm |\n| **Chủ nhiệm/phó chủ nhiệm** | 25 giờ |\n| **Kỹ sư cao cấp, chuyên viên cao cấp**<br>**Kỹ sư trung cấp, chuyên viên trung cấp** | 30 giờ |\n| **Kỹ sư, chuyên viên** | 35 giờ |\n| **Kỹ thuật viên, nhân viên** | 40 giờ |\n| **Công nhân** | 60 giờ |",
+        "sources": [
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 4,
+            "score": 0.6915,
+            "type": "table",
+            "preview": "-->\n\n## BỘ LUẬT LAO ĐỘNG 2019 QUY ĐỊNH THỜI GIAN LÀM THÊM\n\n| Loại OT | Quy định |\n|---|---|\n| **OT theo ngày** | - Không quá 4h/ngày<br>- Tổng giờ làm việc + OT không vượt quá 12h/ngày |\n| **OT theo t...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 5,
+            "score": 0.6694,
+            "type": "table",
+            "preview": "-->\n\n## MỨC PHẠT KHI VI PHẠM THỜI GIAN LÀM THÊM\n\n| Số lượng người lao động phải làm thêm giờ vượt quá số giờ tối đa | Mức phạt đối với người sử dụng lao động — Cá nhân | Mức phạt đối với người sử dụng...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 7,
+            "score": 0.6553,
+            "type": "table",
+            "preview": "-->\n\n## CÁC QUY ĐỊNH LÀM THÊM GIỜ\n\n### 1. Mức trần làm thêm giờ theo chức danh\n\n| Chức danh | Mức trần giờ làm thêm/tháng |\n|---|---|\n| Trưởng/phó phòng | Không tính giờ làm thêm |\n| Chủ nhiệm/phó chủ...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 8,
+            "score": 0.6379,
+            "type": "text",
+            "preview": "-->\n\n3. Theo quy định tại Điều 98 Bộ luật lao động, người lao động làm thêm giờ được trả lương làm thêm giờ được tính theo đơn giá tiền lương hoặc tiền lương theo công việc đang làm, cụ thể như sau:\n\n...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 7,
+            "score": 0.6372,
+            "type": "text",
+            "preview": "2. Việc làm thêm giờ đảm bảo số giờ làm thêm của người lao động không quá 50% số giờ làm việc bình thường trong 01 ngày; trường hợp áp dụng quy định thời giờ làm việc bình thường theo tuần thì tổng số...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 5589.7,
+        "total_ms": 5589.8,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 250,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-02",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Tỷ lệ tính lương làm thêm giờ vào ngày thường, ngày nghỉ hàng tuần và ngày lễ theo nội quy lao động là bao nhiêu phần trăm?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "150",
+          "200",
+          "300"
+        ],
+        "must_contain_any_groups": [
+          [
+            "%"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "Nội quy lao động 12.7.2021: 150% ngày thường, 200% ngày nghỉ hàng tuần, 300% ngày lễ."
+      },
+      "outcome": {
+        "answer": "Dựa trên các quy định về làm thêm giờ được cung cấp, tỷ lệ tính lương làm thêm giờ được quy định như sau:\n\n*   **Vào ngày thường:** Ít nhất bằng **150%**.\n*   **Vào ngày nghỉ hằng tuần:** Ít nhất bằng **200%**.\n*   **Vào ngày nghỉ lễ, ngày nghỉ có hưởng lương:** Ít nhất bằng **300%** (chưa kể tiền lương ngày lễ, ngày nghỉ có hưởng lương đối với người lao động hưởng lương ngày).",
+        "sources": [
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 8,
+            "score": 0.6884,
+            "type": "text",
+            "preview": "-->\n\n3. Theo quy định tại Điều 98 Bộ luật lao động, người lao động làm thêm giờ được trả lương làm thêm giờ được tính theo đơn giá tiền lương hoặc tiền lương theo công việc đang làm, cụ thể như sau:\n\n...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 4,
+            "score": 0.6167,
+            "type": "table",
+            "preview": "-->\n\n## BỘ LUẬT LAO ĐỘNG 2019 QUY ĐỊNH THỜI GIAN LÀM THÊM\n\n| Loại OT | Quy định |\n|---|---|\n| **OT theo ngày** | - Không quá 4h/ngày<br>- Tổng giờ làm việc + OT không vượt quá 12h/ngày |\n| **OT theo t...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 7,
+            "score": 0.6078,
+            "type": "text",
+            "preview": "2. Việc làm thêm giờ đảm bảo số giờ làm thêm của người lao động không quá 50% số giờ làm việc bình thường trong 01 ngày; trường hợp áp dụng quy định thời giờ làm việc bình thường theo tuần thì tổng số...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 5,
+            "score": 0.6018,
+            "type": "table",
+            "preview": "-->\n\n## MỨC PHẠT KHI VI PHẠM THỜI GIAN LÀM THÊM\n\n| Số lượng người lao động phải làm thêm giờ vượt quá số giờ tối đa | Mức phạt đối với người sử dụng lao động — Cá nhân | Mức phạt đối với người sử dụng...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 7,
+            "score": 0.5977,
+            "type": "table",
+            "preview": "-->\n\n## CÁC QUY ĐỊNH LÀM THÊM GIỜ\n\n### 1. Mức trần làm thêm giờ theo chức danh\n\n| Chức danh | Mức trần giờ làm thêm/tháng |\n|---|---|\n| Trưởng/phó phòng | Không tính giờ làm thêm |\n| Chủ nhiệm/phó chủ...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 2245.3,
+        "total_ms": 2245.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 79,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-03",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Nhân viên làm đủ một năm có bao nhiêu ngày phép năm và cứ bao nhiêu năm thâm niên thì được cộng thêm một ngày theo Nội quy lao động?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "12",
+          "3"
+        ],
+        "must_contain_any_groups": [
+          [
+            "phép",
+            "nghỉ phép"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "Điều 8 Nội quy lao động: 12 ngày/năm; mỗi 3 năm làm việc liên tục cộng 1 ngày."
+      },
+      "outcome": {
+        "answer": "Theo quy định về **Nghỉ phép năm** trong Nội quy lao động của Công ty Cổ phần Meiko Automation (MKAC), quyền lợi nghỉ phép của nhân viên được quy định như sau:\n\n*   **Số ngày phép năm cơ bản:** Nhân viên có thời gian làm việc đủ **12 tháng** (tính từ khi ký Hợp đồng thử việc) sẽ được hưởng **12 ngày** phép năm.\n*   **Cộng thêm ngày phép theo thâm niên:** Cứ mỗi **03 năm** làm việc liên tục tại Công ty, người lao động sẽ được cộng thêm **01 ngày** nghỉ phép.\n\n**Lưu ý thêm:**\n*   Nếu chưa đủ 12 tháng làm việc trong năm, số ngày phép sẽ được tính tương ứng với số tháng làm việc (mức chuẩn là **01 ngày phép/01 tháng**).\n*   Người lao động có thể bảo lưu tối đa **03 ngày** phép chưa sử dụng hết sang năm tiếp theo.",
+        "sources": [
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 9,
+            "score": 0.6471,
+            "type": "table",
+            "preview": "-->\n\n   | Ngày nghỉ | Số ngày |\n   |---|---|\n   | Ngày Quốc khánh | 02 ngày (ngày 2/9 dương lịch và 01 ngày trước hoặc sau tùy theo năm và theo quy định của Nhà nước). |\n\n   1.3. Ngoài các ngày nghỉ t...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 9,
+            "score": 0.6171,
+            "type": "table",
+            "preview": "2.2. Lãnh đạo, quản lý cấp trên có quyền ấn định thời gian nghỉ phép của Người lao động sau khi tham khảo ý kiến của người lao động và phải thông báo trước cho người lao động.\n\n   2.3. Người lao động ...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "14. Thông báo về việc bố trí nghỉ phép hàng năm.pdf",
+            "page": 2,
+            "score": 0.6057,
+            "type": "table",
+            "preview": "-->\n\nđược ngày phép đã tạm ứng, sẽ được bù trừ lại khi tính phép tồn (bù trừ lương khi thanh toán lương nghỉ việc hoặc bù trừ phép của năm kế tiếp).\n\n4. Nhân viên thử việc được sử dụng ngày phép của t...",
+            "title": "Thông báo bố trí nghỉ phép hàng năm",
+            "category": "leave",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 7,
+            "score": 0.6019,
+            "type": "text",
+            "preview": "Nếu ngày nghỉ hàng tuần trùng vào ngày nghỉ Lễ, Tết thì CBCNV được nghỉ bù ngày nghỉ hằng tuần vào ngày làm việc kế tiếp.\n\n4. Khi Công ty có thay đổi thời gian làm việc, Công ty phải đăng ký lại bản N...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 10,
+            "score": 0.5999,
+            "type": "table",
+            "preview": "-->\n\n   | | |\n   |---|---|\n   | 1.3. Cha mẹ đẻ, cha mẹ nuôi của vợ/chồng, vợ/chồng, con đẻ, con nuôi chết | : Nghỉ 03 ngày |\n   | 1.4. Anh/Chị/Em ruột chết | : Nghỉ 02 ngày |\n   | 1.5. Ông bà nội, ngo...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 2657.7,
+        "total_ms": 2658.0,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 137,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-04",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Tiêu chuẩn chứng nhận ISO mà Công ty Cổ phần Meiko Automation đạt được theo giấy chứng nhận tháng 5/2020 là gì?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "13485"
+        ],
+        "must_contain_any_groups": [
+          [
+            "2016",
+            "ISO"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "Chứng nhận ISO 28.05.2020: ISO 13485:2016 (không phải 9001)."
+      },
+      "outcome": {
+        "answer": "Dựa trên giấy chứng nhận được cấp vào tháng 5/2020, Công ty Cổ phần Meiko Automation đã đạt được tiêu chuẩn chứng nhận hệ thống quản lý sau:\n\n*   **Tiêu chuẩn:** **ISO 13485:2016**\n*   **Phạm vi áp dụng:** Sản xuất máy thở, máy trợ thở.\n\nGiấy chứng nhận này được cấp bởi Công ty Cổ phần Chứng nhận Quốc tế (ICB) với số chứng chỉ **201526.MMS.CN20**, ngày cấp **12/05/2020** và ngày hết hạn **11/05/2023**.",
+        "sources": [
+          {
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 1,
+            "score": 0.5429,
+            "type": "text",
+            "preview": "# Chứng nhận ISO — MKAC (28.05.2020)\n / Trang 1 -->\n\n*(Top-left: ICB-VESH CERT circular accreditation logo — \"INTERNATIONAL CERTIFICATION BODY\", \"CERT\", \"STANDARD\")*\n\n# CHỨNG NHẬN\n## CERTIFICATE\n\n**CH...",
+            "title": "Chứng nhận ISO MKAC",
+            "category": "certification",
+            "effective_date": "2020-05-28",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 2,
+            "score": 0.5049,
+            "type": "text",
+            "preview": "**c) Có Hệ Thống Quản Lý được đánh giá phù hợp với yêu cầu của tiêu chuẩn:**\n\n**ISO 13485:2016**\n\n**d) Cho phạm vi:**\n\nSản xuất máy thở, máy trợ thở./.\n\n**Điều 2:** Đơn vị được chứng nhận tại Điều 1 đ...",
+            "title": "Chứng nhận ISO MKAC",
+            "category": "certification",
+            "effective_date": "2020-05-28",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 2,
+            "score": 0.5017,
+            "type": "table",
+            "preview": "/ Trang 2 -->\n\n*(Top-left: ICB-VESH CERT round accreditation logo)*\n\n| | |\n|---|---|\n| **CÔNG TY CỔ PHẦN**<br>**CHỨNG NHẬN QUỐC TẾ**<br>***** | **CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM**<br>**Độc lập- Tự ...",
+            "title": "Chứng nhận ISO MKAC",
+            "category": "certification",
+            "effective_date": "2020-05-28",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 3258.1,
+        "total_ms": 3258.3,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 3,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 67,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-05",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Khoảng cách tối thiểu tính từ Hà Nội để một chuyến đi được áp dụng quy định công tác trong nước là bao nhiêu km mỗi chiều?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "150"
+        ],
+        "must_contain_any_groups": [
+          [
+            "km",
+            "cây số"
+          ],
+          [
+            "2.5",
+            "2,5"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "Quy định công tác trong nước.md mục 3.1: >150 km/chiều và >2,5 giờ/chiều."
+      },
+      "outcome": {
+        "answer": "Theo quy định về công tác trong nước của Công ty Cổ phần Meiko Automation, khoảng cách tối thiểu để một chuyến đi được áp dụng quy định công tác trong nước là:\n\n**Hơn 150 km/chiều** tính từ Hà Nội.\n\nCụ thể, tại **Điều 3: Định nghĩa công tác trong nước**, mục **3.1** quy định:\n*   Là trường hợp đi công tác tại một tỉnh thành khác bên ngoài thành phố Hà Nội.\n*   Các địa phương này phải cách Hà Nội **hơn 150km/chiều** và có thời gian di chuyển **trên 2.5 giờ/chiều**.\n\nCác trường hợp đi lại trong phạm vi dưới 150km/chiều và thời gian di chuyển dưới 2.5 giờ/chiều chỉ được coi là làm việc ngoài công ty (Ra ngoài) và không áp dụng quy định công tác phí này.",
+        "sources": [
+          {
+            "file": "Quy định công tác trong nước.pdf",
+            "page": 2,
+            "score": 0.5613,
+            "type": "text",
+            "preview": "-->\n\n## ĐIỀU 1: MỤC ĐÍCH\n\nQuy định các điều khoản liên quan đến chi phí công tác trong nước của Nhân viên công ty\n\n## ĐIỀU 2: PHẠM VI ÁP DỤNG\n\nQuy định này áp dụng cho Nhân viên công ty đang làm việc ...",
+            "title": "Quy định công tác trong nước",
+            "category": "business_travel",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định công tác trong nước.pdf",
+            "page": 6,
+            "score": 0.5384,
+            "type": "table",
+            "preview": "-->\n\n## Phụ lục 1: BIỂU CÔNG TÁC PHÍ CÔNG TÁC TRONG NƯỚC\n\nĐơn vị: K VNĐ\n\n| Cấp bậc | Chức vụ | Tàu hỏa | Máy bay | Trợ cấp công tác — Sáng (VNĐ) | Trưa | Tối | Tổng | Chi phí chỗ ở (VNĐ/ngày) |\n|-----...",
+            "title": "Quy định công tác trong nước",
+            "category": "business_travel",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 8,
+            "score": 0.5327,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\n**19-3** Điều khoản nghỉ đặc biệt này áp dụng đối với trường hợp nhân viên đã sang làm việc được đủ hơn 03 tháng trở lên và có kế hoạch làm việc thêm ít nhất 06 tháng nữa.\n\n...",
+            "title": "Quy chế CBNV đi làm việc tại nước ngoài",
+            "category": "overseas_assignment",
+            "effective_date": "2024-07-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 2,
+            "score": 0.5279,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\ncùng gia đình được chi trả giới hạn trong thời gian đi làm việc ở nước ngoài của nhân viên.\n\n**3-3** Điều kiện để đưa gia đình sang cùng là sau khi nhân viên đã đi làm việc ...",
+            "title": "Quy chế CBNV đi làm việc tại nước ngoài",
+            "category": "overseas_assignment",
+            "effective_date": "2024-07-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định công tác nước ngoài.pdf",
+            "page": 2,
+            "score": 0.5267,
+            "type": "text",
+            "preview": "-->\n\n## ĐIỀU 1: MỤC ĐÍCH\n\nQuy định các điều khoản liên quan đến chi phí công tác trong nước của Nhân viên công ty\n\n## ĐIỀU 2: PHẠM VI ÁP DỤNG\n\nQuy định này áp dụng cho Nhân viên công ty đang làm việc ...",
+            "title": "Quy định công tác nước ngoài",
+            "category": "business_travel",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 3385.4,
+        "total_ms": 3385.5,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 127,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-06",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Theo giấy chứng nhận đăng ký doanh nghiệp, số tiền vốn điều lệ của Công ty Cổ phần Meiko Automation là bao nhiêu?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "10.000.000.000",
+            "10,000,000,000",
+            "10 tỷ",
+            "mười tỷ"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "1. Dang ky doanh nghiep _MKAC.md: 10.000.000.000 đồng (mười tỷ)."
+      },
+      "outcome": {
+        "answer": "Theo Giấy chứng nhận đăng ký doanh nghiệp, số tiền **vốn điều lệ** của Công ty Cổ phần Meiko Automation là:\n\n*   **10.000.000.000 đồng**\n*   Bằng chữ: **Mười tỷ đồng**",
+        "sources": [
+          {
+            "file": "1. Dang ky doanh nghiep _MKAC.pdf",
+            "page": 1,
+            "score": 0.5701,
+            "type": "text",
+            "preview": "# Giấy chứng nhận đăng ký doanh nghiệp — MKAC\n -->\n\n**SỞ KẾ HOẠCH VÀ ĐẦU TƯ THÀNH PHỐ HÀ NỘI**\n**PHÒNG ĐĂNG KÝ KINH DOANH**\n\n**CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM**\n**Độc lập – Tự do – Hạnh phúc**\n\n## ...",
+            "title": "Giấy chứng nhận đăng ký doanh nghiệp MKAC",
+            "category": "corporate_identity",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "2. Giay CNDKDT _MKAC.pdf",
+            "page": 4,
+            "score": 0.5526,
+            "type": "text",
+            "preview": "- Ông Nguyễn Văn Thuận góp 250.000.000 đồng, bằng tiền mặt, chiếm 2,5% vốn góp.\n- Công ty TNHH thương mại và xây lắp Meiko góp 9.500.000.000 đồng, bằng tiền mặt, chiếm 95% vốn góp.\n\nTiến độ góp vốn : ...",
+            "title": "Giấy chứng nhận đăng ký đầu tư MKAC",
+            "category": "investment_registration",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "2. Giay CNDKDT _MKAC.pdf",
+            "page": 4,
+            "score": 0.5436,
+            "type": "text",
+            "preview": "-->\n\n- Lập trình máy vi tính : Doanh thu 01 tỷ đồng/năm.\n- Dịch vụ máy tính : Doanh thu 01 tỷ đồng/năm.\n- Dịch vụ sửa chữa, bảo dưỡng máy móc, thiết bị (không bao gồm sửa chữa, bảo dưỡng tàu biển, máy...",
+            "title": "Giấy chứng nhận đăng ký đầu tư MKAC",
+            "category": "investment_registration",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "2. Giay CNDKDT _MKAC.pdf",
+            "page": 5,
+            "score": 0.5295,
+            "type": "text",
+            "preview": "5. Nhà đầu tư chịu trách nhiệm trước pháp luật về tính chính xác, trung thực của số liệu, hồ sơ tài liệu đăng ký đầu tư và bảo đảm quyền sử dụng hợp pháp, sử dụng đúng mục đích theo quy định pháp luật...",
+            "title": "Giấy chứng nhận đăng ký đầu tư MKAC",
+            "category": "investment_registration",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "2. Giay CNDKDT _MKAC.pdf",
+            "page": 1,
+            "score": 0.5236,
+            "type": "table",
+            "preview": "# Giấy chứng nhận đăng ký đầu tư (CNDKDT) — MKAC\n -->\n\n| | |\n|---|---|\n| **UBND THÀNH PHỐ HÀ NỘI** | **CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM** |\n| **BAN QUẢN LÝ CÁC KHU CÔNG NGHIỆP VÀ CHẾ XUẤT HÀ NỘI** |...",
+            "title": "Giấy chứng nhận đăng ký đầu tư MKAC",
+            "category": "investment_registration",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 2333.3,
+        "total_ms": 2333.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 27,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-07",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Theo bảng lộ trình tuổi nghỉ hưu trong tài liệu nội bộ, lao động nam đạt mốc 62 tuổi từ năm nào và nữ đạt mốc 60 tuổi từ năm nào?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "2028",
+          "2035"
+        ],
+        "must_contain_any_groups": [
+          [
+            "62"
+          ],
+          [
+            "60"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "Quy dinh do TUOI LAO DONG BO - ME.md: nam 62 tuổi từ 2028, nữ 60 tuổi từ 2035."
+      },
+      "outcome": {
+        "answer": "Dựa trên bảng lộ trình tuổi nghỉ hưu theo Bộ luật Lao động được cung cấp trong tài liệu nội bộ, các mốc tuổi nghỉ hưu cụ thể được quy định như sau:\n\n*   **Lao động nam:** Đạt mốc **62 tuổi** từ **năm 2028** trở đi.\n*   **Lao động nữ:** Đạt mốc **60 tuổi** từ **năm 2035** trở đi.",
+        "sources": [
+          {
+            "file": "Quy dinh do TUOI LAO DONG BO - ME.docx",
+            "page": 1,
+            "score": 0.6887,
+            "type": "table",
+            "preview": "# Quy định độ tuổi lao động (bố – mẹ)\nBảng lộ trình tuổi nghỉ hưu theo Bộ luật Lao động (áp dụng cho lao động trong điều kiện lao động bình thường).\n| Tuổi nghỉ hưu đối với lao động nữ | Tuổi nghỉ hưu...",
+            "title": "Quy định độ tuổi lao động và nghỉ hưu",
+            "category": "retirement",
+            "effective_date": "2021-01-01",
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 787.3,
+        "total_ms": 787.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 1,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 54,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-08",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "mkac_rag_vi",
+        "question": "Trong chế độ thăm hỏi nội bộ, mức tiền thăm hỏi khi người lao động đã ký hợp đồng chính thức sinh con là bao nhiêu?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "500.000",
+            "500,000",
+            "500 nghìn",
+            "500k"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "19. Chế độ thăm hỏi update 102023.md: 500.000 VNĐ."
+      },
+      "outcome": {
+        "answer": "Dựa trên quy định về **Chế độ thăm hỏi trong nội bộ Công ty** (Quyết định số 272/MKAC-QĐ ngày 25/10/2023), mức tiền thăm hỏi đối với trường hợp **Thai sản** cụ thể như sau:\n\n*   **Đối tượng:** Người lao động đã ký **Hợp đồng lao động chính thức**.\n*   **Sự kiện:** Người lao động hoặc vợ người lao động sinh con.\n*   **Mức thăm hỏi:** **500.000 VNĐ**.",
+        "sources": [
+          {
+            "file": "19. Chế độ thăm hỏi update 102023.pdf",
+            "page": 2,
+            "score": 0.6591,
+            "type": "table",
+            "preview": "-->\n| STT | Nội dung | Nội dung chi tiết | Đối tượng | Chế độ / Định mức |\n|---|---|---|---|---|\n| | | Các trường hợp người lao động nữ xẩy thai | | 300.000 VNĐ |\n| 4 | Ốm đau, tai nạn | Ốm đau, tai n...",
+            "title": "Chế độ thăm hỏi trong nội bộ công ty",
+            "category": "employee_welfare",
+            "effective_date": "2023-10-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "19. Chế độ thăm hỏi update 102023.pdf",
+            "page": 1,
+            "score": 0.5869,
+            "type": "table",
+            "preview": "-->\n# Chế độ thăm hỏi trong nội bộ Công ty (update 10/2023)\n<table>\n<tr>\n<td>CÔNG TY CỔ PHẦN<br><b>MEIKO AUTOMATION</b><br><br>Số: 272/MKAC-QĐ</td>\n<td>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><b>Độc lập...",
+            "title": "Chế độ thăm hỏi trong nội bộ công ty",
+            "category": "employee_welfare",
+            "effective_date": "2023-10-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1815.5,
+        "total_ms": 1815.6,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 2,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 67,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-JA-01",
+        "mode": "mkac",
+        "ui_language": "ja",
+        "category": "mkac_rag_ja",
+        "question": "社内規定では、1か月および1年間の残業時間の上限は何時間ですか？",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "40",
+          "200"
+        ],
+        "must_contain_any_groups": [
+          [
+            "時間",
+            "残業"
+          ]
+        ],
+        "require_sources": true,
+        "require_japanese": true,
+        "ground_truth_note": "JA query over Vietnamese MKAC RAG: 40h/month, 200h/year."
+      },
+      "outcome": {
+        "answer": "お客様、株式会社Meiko Automation（MKAC）の現行規定に基づき、1か月および1年あたりの残業（OT）時間上限は以下の通り具体的に定められています。\n\n### **1. 月次上限**\n*   **一般基準:** 1か月あたりの最大残業時間は **40時間** です。\n*   **特例:** 労働者の同意がある場合に限り、使用者は労働者に対して **60時間/月** まで残業を命じることができます。\n*   **補足:** 実際の残業上限は、各社員の **役職** によって異なります（例：作業員は最大60時間、エンジニア/専門職は最大35時間、課長/副課長は残業時間を算定しない）。\n\n### **2. 年次上限**\n*   **一般基準:** 1年あたりの最大残業時間は **200時間/年** です。\n*   **特例:** 以下の場合は、**300時間/年** を超えない範囲で残業を認めます。\n    *   季節的要因、原材料・製品の時期性により、緊急性が高く延期できない業務を処理する場合。\n    *   予測不可能な客観的要因により発生した業務を処理する場合。\n    *   天候、自然災害、戦災、火災、電力不足、原材料不足、技術的障害、その他の不可抗力による影響に対処する場合。\n\n### **3. 付随する原則および条件**\n*   **同意:** 残業は、労働者の **同意** がある場合にのみ実施可能です。\n*   **承認:** 所定の手続きに従い、事前に **承認** を得る必要があります。\n*   **日次上限:** 1日あたりの残業時間は、通常の労働時間の **50%** を超えてはなりません。または、通常の労働時間と残業時間の合計が **1日あたり12時間** を超えてはなりません。\n*   **健康:** 労働者の健康に影響を及ぼすような、長期かつ継続的な残業配置は行いません。\n\n上記の時間枠および条件を十分にご留意いただき、会社の社内規定を厳守してください。",
+        "sources": [
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 4,
+            "score": 0.7163,
+            "type": "table",
+            "preview": "-->\n\n## 労働法2019における残業時間の規定\n\n| OTの種類 | 規定 |\n|---|---|\n| **日次OT** | - 1日あたり4時間以内<br>- 所定労働時間＋OTの合計は1日あたり12時間以内 |\n| **週次OT** |",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 7,
+            "score": 0.6966,
+            "type": "text",
+            "preview": "2. 残業については、労働者の残業時間が1日あたりの所定労働時間の50%を超えないこと。週単位で所定労働時間を適用する場合は、合計...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 7,
+            "score": 0.6963,
+            "type": "table",
+            "preview": "-->\n\n## 残業規定\n\n### 1. 役職別残業上限時間\n\n| 役職 | 月間残業上限時間 |\n|---|---|\n| 部長/副部長 | 残業対象外 |\n| 主任/副主...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 5,
+            "score": 0.6826,
+            "type": "table",
+            "preview": "-->\n\n## 残業時間違反に対する罰則\n\n| 残業時間が上限時間を超えた労働者数 | 使用者に対する罰則 — 個人 | 使用者に対する罰則...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định giờ làm thêm.pdf",
+            "page": 6,
+            "score": 0.6732,
+            "type": "text",
+            "preview": "## 残業規定\n\n1. 残業は例外であり、通常の義務ではない。\n2. 労働者の同意がある場合にのみ実施する。\n3. 規定の手順に従い、事前に承認を得なければならない。\n...",
+            "title": "Quy định giờ làm thêm",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "関連資料を検索しています...",
+          "言語を変換しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 10337.5,
+        "total_ms": 10337.6,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": true,
+        "kana_count": 224,
+        "cjk_count": 323,
+        "vi_diacritic_count": 0,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-JA-02",
+        "mode": "mkac",
+        "ui_language": "ja",
+        "category": "mkac_rag_ja",
+        "question": "就業規則の有給休暇では、12か月勤務で何日付与され、何年ごとに1日増えますか？",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "12",
+          "3"
+        ],
+        "must_contain_any_groups": [
+          [
+            "有給",
+            "休暇",
+            "日"
+          ]
+        ],
+        "require_sources": true,
+        "require_japanese": true,
+        "ground_truth_note": "JA query over Điều 8 Nội quy lao động: 12 days, +1 day every 3 years."
+      },
+      "outcome": {
+        "answer": "就業規則の**年次有給休暇**に関する規定により、株式会社Meiko Automation（MKAC）における付与日数は以下の通りです。\n\n*   **基本付与日数:** 試用期間契約の締結日から**12か月**間勤務した従業員には、年次有給休暇として**12日**が付与されます。\n*   **加算日数:** 当社で**3年**連続して勤務するごとに、年次有給休暇が**1日**加算されます。\n\n**注意事項:**\n*   勤務期間が12か月に満たない場合は、当年の勤務月数に応じて日数が算出されます（算定基準は**1か月あたり1日**です）。",
+        "sources": [
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 9,
+            "score": 0.6432,
+            "type": "table",
+            "preview": "2.2. 上長は、労働者の意見を聴取した上で、労働者の休暇取得時期を決定する権限を有し、事前に労働者へ通知しなければならない。\n\n   2.3. 労働者...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 9,
+            "score": 0.6299,
+            "type": "table",
+            "preview": "-->\n\n   | 休日 | 日数 |\n   |---|---|\n   | 建国記念日 | 02日（9月2日（新暦）および、年および国家の規定により前後いずれか1日）。 |\n\n   1.3. 上記の休日以外...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 10,
+            "score": 0.6193,
+            "type": "table",
+            "preview": "| | |\n   |---|---|\n   | 1.3. 実父母、養父母、配偶者、実子、養子の死亡 | : 3日間の休暇 |\n   | 1.4. 兄弟姉妹の死亡 | : 2日間の休暇 |\n   | 1.5. 祖父母、...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "14. Thông báo về việc bố trí nghỉ phép hàng năm.pdf",
+            "page": 2,
+            "score": 0.6112,
+            "type": "table",
+            "preview": "-->\n\n付与された前借有給休暇は、残存有給休暇の計算時に相殺されます（退職時の給与精算時の給与相殺、または翌年度の有給休暇との相殺）。\n\n4. 試用期間中の社員は、有給休暇の...",
+            "title": "Thông báo bố trí nghỉ phép hàng năm",
+            "category": "leave",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 8,
+            "score": 0.6004,
+            "type": "text",
+            "preview": "-->\n\n3. 労働基準法第98条の規定により、残業を行う労働者には、現在の単価または業務に応じた賃金に基づき残業手当が支払われます。具体的には以下の通りです：\n\n...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "関連資料を検索しています...",
+          "言語を変換しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 5302.6,
+        "total_ms": 5302.7,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": true,
+        "kana_count": 68,
+        "cjk_count": 104,
+        "vi_diacritic_count": 0,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-JA-03",
+        "mode": "mkac",
+        "ui_language": "ja",
+        "category": "mkac_rag_ja",
+        "question": "国内出張規定が適用されるハノイからの片道距離は何km以上ですか？",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "150"
+        ],
+        "must_contain_any_groups": [
+          [
+            "km",
+            "キロ"
+          ]
+        ],
+        "require_sources": true,
+        "require_japanese": true,
+        "ground_truth_note": "JA query over Quy định công tác trong nước: >150 km/way."
+      },
+      "outcome": {
+        "answer": "ご連絡ありがとうございます。\n\nMeiko Automation株式会社の国内出張費用に関する規定に基づき、国内出張規定の適用対象となる距離は以下の通りです。\n\nハノイからの片道距離が**150km以上**の場合、国内出張規定が適用されます。\n\n具体的には、**第3条：国内出張の定義**により、出張とみなされるためには以下の条件をすべて満たす必要があります。\n*   ハノイ市以外の他省・市に属する地域であること。\n*   ハノイからの距離が**片道150km以上**であること。\n*   移動時間が**片道2.5時間以上**であること。\n\n（注：ハノイからの距離が片道150km未満かつ移動時間が片道2.5時間未満の地域は、社外業務とみなされ、この国内出張規定は適用されません。）",
+        "sources": [
+          {
+            "file": "Quy định công tác trong nước.pdf",
+            "page": 2,
+            "score": 0.6082,
+            "type": "text",
+            "preview": "-->\n\n## 第1条：目的\n\n社員の出張費用に関する事項を定める。\n\n## 第2条：適用範囲\n\n本規定は、勤務中の社員に適用する...",
+            "title": "Quy định công tác trong nước",
+            "category": "business_travel",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 8,
+            "score": 0.5611,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\n**19-3** 本特別休暇規定は、入社後3か月以上勤務し、かつ今後少なくとも6か月以上の勤務予定がある社員に適用されます。\n\n...",
+            "title": "Quy chế CBNV đi làm việc tại nước ngoài",
+            "category": "overseas_assignment",
+            "effective_date": "2024-07-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 1,
+            "score": 0.5598,
+            "type": "text",
+            "preview": "# 海外派遣社員に関する規程の改定（2024年7月1日より適用） — MKAC\n -->\n\n**MEIKO AUTOMATION**\n\n*文書番号: 93/QĐ-MKAC*\n\n*発布日: 2021年3月5日*\n\n*社内改定日: 2024年7月1日...*",
+            "title": "Quy chế CBNV đi làm việc tại nước ngoài",
+            "category": "overseas_assignment",
+            "effective_date": "2024-07-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định công tác nước ngoài.pdf",
+            "page": 2,
+            "score": 0.5581,
+            "type": "text",
+            "preview": "## 第1条：目的\n\n社員の国内出張費用に関する規定を定める。\n\n## 第2条：適用範囲\n\n本規定は、勤務中の社員に適用する。",
+            "title": "Quy định công tác nước ngoài",
+            "category": "business_travel",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 2,
+            "score": 0.5534,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\n家族の帯同費用は、社員の海外出張期間中に限り、規定の上限額まで支給されます。\n\n**3-3** 家族帯同の条件は、社員が海外出張を開始した後、...",
+            "title": "Quy chế CBNV đi làm việc tại nước ngoài",
+            "category": "overseas_assignment",
+            "effective_date": "2024-07-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "関連資料を検索しています...",
+          "言語を変換しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 5616.8,
+        "total_ms": 5616.8,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": true,
+        "kana_count": 124,
+        "cjk_count": 123,
+        "vi_diacritic_count": 0,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MKAC-JA-04",
+        "mode": "mkac",
+        "ui_language": "ja",
+        "category": "mkac_rag_ja",
+        "question": "2020年5月の証明書に記載されているISO規格は何ですか？",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "13485"
+        ],
+        "must_contain_any_groups": [
+          [
+            "ISO",
+            "2016"
+          ]
+        ],
+        "require_sources": true,
+        "require_japanese": true,
+        "ground_truth_note": "JA query over ISO certificate: ISO 13485:2016."
+      },
+      "outcome": {
+        "answer": "ISO規格は、2020年5月（具体的には**2020年5月12日**）に発行された認証書に記載されています。\n\n**ISO 13485:2016**\n\nこの認証は、Meiko Automation株式会社のマネジメントシステムが、**人工呼吸器および補助呼吸器の製造**という範囲において、上記規格に適合していることを確認するものです。",
+        "sources": [
+          {
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 1,
+            "score": 0.5308,
+            "type": "text",
+            "preview": "# ISO認証 — MKAC (2020.05.28)\n / ページ1 -->\n\n*(左上：ICB-VESH CERT 円形認定ロゴ — \"INTERNATIONAL CERTIFICATION BODY\", \"CERT\", \"STANDARD\")*\n\n# 認証書\n## CERTIFICATE\n\n**CH...",
+            "title": "Chứng nhận ISO MKAC",
+            "category": "certification",
+            "effective_date": "2020-05-28",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 2,
+            "score": 0.4966,
+            "type": "table",
+            "preview": "/ ページ2 -->\n\n*(左上：ICB-VESH CERT 認証ロゴ)*\n\n| | |\n|---|---|\n| **国際認証株式会社**<br>***** | **ベトナム社会主義共和国**<br>**独立-自由...",
+            "title": "Chứng nhận ISO MKAC",
+            "category": "certification",
+            "effective_date": "2020-05-28",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "5. Chung nhan ISO_MKAC28052020.pdf",
+            "page": 2,
+            "score": 0.494,
+            "type": "text",
+            "preview": "**c) 基準の要求事項に適合していると評価されたマネジメントシステムが存在する：**\n\n**ISO 13485:2016**\n\n**d) 適用範囲：**\n\n人工呼吸器、補助呼吸器の製造。/.\n\n**第2条：** 第1条で認証された単位は...",
+            "title": "Chứng nhận ISO MKAC",
+            "category": "certification",
+            "effective_date": "2020-05-28",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "関連資料を検索しています...",
+          "言語を変換しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 4131.6,
+        "total_ms": 4131.6,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 3,
+        "has_kana": true,
+        "kana_count": 54,
+        "cjk_count": 45,
+        "vi_diacritic_count": 0,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "HR-01",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "hr_structured",
+        "question": "Hiện nay công ty có tổng cộng bao nhiêu nhân viên trong danh bạ nhân sự?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "154"
+        ],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "employee_directory.sqlite: 154 employees (deterministic SQLite)."
+      },
+      "outcome": {
+        "answer": "Theo danh bạ nhân sự, Meiko Automation hiện có 154 thành viên.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang kiểm tra danh bạ nhân sự...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 3.0,
+        "total_ms": 3.1,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 7,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "HR-02",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "hr_structured",
+        "question": "Phòng ICT hiện có bao nhiêu nhân viên?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "35"
+        ],
+        "must_contain_any_groups": [
+          [
+            "ICT"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "employee_directory.sqlite: ICT has 35 employees."
+      },
+      "outcome": {
+        "answer": "Phòng **ICT** hiện có **35** nhân viên.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 305.1,
+        "total_ms": 305.2,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 5,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "HR-03",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "hr_structured",
+        "question": "Phòng Lắp ráp hiện có bao nhiêu nhân sự?",
+        "expected_answer_scope": "mkac",
+        "must_contain_all": [
+          "22"
+        ],
+        "must_contain_any_groups": [
+          [
+            "Lắp ráp",
+            "lắp ráp"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "employee_directory.sqlite: Lắp ráp has 22 employees."
+      },
+      "outcome": {
+        "answer": "Phòng Lắp ráp hiện có 22 người.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang kiểm tra danh bạ nhân sự...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 2.4,
+        "total_ms": 2.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 7,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-DET-01",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_deterministic",
+        "question": "Đếm tất cả Lot trong dữ liệu MES snapshot hiện có.",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "1.325",
+            "1,325",
+            "1325"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "mes_database.count_all_lots: 1,325 non-test lots."
+      },
+      "outcome": {
+        "answer": "Theo MES snapshot, có tổng cộng 1.325 Lot (đã loại dữ liệu test).",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 9.0,
+        "total_ms": 9.0,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 8,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-DET-02",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_deterministic",
+        "question": "Có bao nhiêu Lot đang ghi nhận dữ liệu lỗi trong MES snapshot?",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [
+          "79"
+        ],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "v_lot_error_summary where error_record_count > 0: 79 lots."
+      },
+      "outcome": {
+        "answer": "Theo MES snapshot, có 79 Lot đang ghi nhận dữ liệu lỗi.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 10.6,
+        "total_ms": 10.8,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 6,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-DET-03",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_deterministic",
+        "question": "Lot nào có tổng số lượng lỗi lớn nhất trong MES và tổng lỗi của Lot đó là bao nhiêu?",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [
+          "000866-05-000"
+        ],
+        "must_contain_any_groups": [
+          [
+            "12.870",
+            "12,870",
+            "12870"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_lot_error_summary top 1: 000866-05-000 (product KHTH_05), 12,870."
+      },
+      "outcome": {
+        "answer": "Theo MES snapshot, Lot có tổng lỗi cao nhất là: Lot 000866-05-000, mã hàng KHTH_05, có tổng 12.870 lỗi. Trong đó các lỗi có số lượng lớn nhất: A012R - Máy lỗi bởi MA: 7.800; LA02005 - Dính tạp chất: 2.340; MC002 - Tách lớp mạch dẫn: 1.560.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 18.1,
+        "total_ms": 18.1,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 30,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-DET-04",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_deterministic",
+        "question": "Mã hàng nào có tổng số lượng lỗi cao nhất trong MES snapshot?",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [
+          "KHTH_05"
+        ],
+        "must_contain_any_groups": [
+          [
+            "29.406",
+            "29,406",
+            "29406"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_product_error_summary top 1: KHTH_05, total_error_qty = 29,406."
+      },
+      "outcome": {
+        "answer": "Theo MES snapshot, mã hàng có tổng lỗi cao nhất là: KHTH_05 với 29.406 lỗi.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 13.5,
+        "total_ms": 13.5,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 9,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-SQL-01",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_sql_agent",
+        "question": "Công đoạn (process_id) nào phát sinh tổng số lượng lỗi nhiều nhất trong dữ liệu MES và tổng là bao nhiêu?",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [
+          "010-MAT-D"
+        ],
+        "must_contain_any_groups": [
+          [
+            "20.770",
+            "20,770",
+            "20770"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_error_details GROUP BY process_id: 010-MAT-D = 20,770."
+      },
+      "outcome": {
+        "answer": "Dữ liệu MES snapshot cho thấy công đoạn phát sinh tổng số lượng lỗi nhiều nhất là:\n\n- **010-MAT-D**: **20.770** lỗi",
+        "sources": [],
+        "model": "local-qwen-coder",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1145.5,
+        "total_ms": 1145.8,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 16,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-SQL-02",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_sql_agent",
+        "question": "Trong bảng thống kê Lot của MES, có bao nhiêu Lot có trạng thái status bằng 1?",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [
+          "288"
+        ],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "v_lot_error_summary WHERE status = 1: 288 lots."
+      },
+      "outcome": {
+        "answer": "Câu hỏi chưa rõ phạm vi: bạn muốn đếm tất cả Lot trong MES snapshot hay chỉ các Lot có ghi nhận lỗi?",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 4.5,
+        "total_ms": 4.6,
+        "error": ""
+      },
+      "score": {
+        "passed": false,
+        "failures": [
+          "missing:288"
+        ],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 16,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-SQL-03",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_sql_agent",
+        "question": "Trong tháng 6 năm 2026 có bao nhiêu sự kiện lỗi và tổng số lượng lỗi là bao nhiêu trong MES?",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [
+          "7",
+          "571"
+        ],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "v_error_details error_time in 2026-06: 7 rows, sum(quantity) = 571."
+      },
+      "outcome": {
+        "answer": "Theo MES snapshot, tổng số bản ghi lỗi (error records) là 281.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 5.1,
+        "total_ms": 5.1,
+        "error": ""
+      },
+      "score": {
+        "passed": false,
+        "failures": [
+          "missing:7",
+          "missing:571"
+        ],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 5,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-SQL-04",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_sql_agent",
+        "question": "Tính trung bình tổng số lượng lỗi trên mỗi Lot có lỗi trong dữ liệu MES.",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "857.3",
+            "857,3",
+            "857.30",
+            "857,30"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_lot_error_summary WHERE error_record_count > 0: AVG(total_error_qty) = 857.30 (79 lots)."
+      },
+      "outcome": {
+        "answer": "Kết quả từ MES snapshot: 857,30.",
+        "sources": [],
+        "model": "local-qwen-coder",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1157.2,
+        "total_ms": 1157.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 3,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-SQL-05",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "mes_sql_agent",
+        "question": "Loại lỗi (error_name) nào có tổng số lượng lỗi lớn nhất trong toàn bộ dữ liệu MES và tổng là bao nhiêu?",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "Máy lỗi bởi MA",
+            "Machine problems by MA"
+          ],
+          [
+            "13.992",
+            "13,992",
+            "13992"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_error_details GROUP BY error_name: Máy lỗi bởi MA = 13,992."
+      },
+      "outcome": {
+        "answer": "Dữ liệu MES snapshot cho thấy loại lỗi có tổng số lượng lớn nhất là **Máy lỗi bởi MA** với tổng số lượng là **13.992**.",
+        "sources": [],
+        "model": "local-qwen-coder",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1557.7,
+        "total_ms": 1558.0,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 22,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-JA-01",
+        "mode": "mes",
+        "ui_language": "ja",
+        "category": "mes_ja",
+        "question": "MESスナップショットにあるすべてのロット数はいくつですか？",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "1,325",
+            "1.325",
+            "1325"
+          ]
+        ],
+        "require_sources": false,
+        "require_japanese": true,
+        "ground_truth_note": "JA count_all_lots: 1,325."
+      },
+      "outcome": {
+        "answer": "MESスナップショットによると、テストデータを除外したLotの総数は1,325件です。",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "MESデータを照会しています...",
+          "言語を変換しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 283.2,
+        "total_ms": 283.2,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": true,
+        "kana_count": 25,
+        "cjk_count": 5,
+        "vi_diacritic_count": 0,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "MES-JA-02",
+        "mode": "mes",
+        "ui_language": "ja",
+        "category": "mes_ja",
+        "question": "MESで不良数量合計が最も多い工程(process_id)とその合計数量を教えてください。",
+        "expected_answer_scope": "mes_database",
+        "must_contain_all": [
+          "010-MAT-D"
+        ],
+        "must_contain_any_groups": [
+          [
+            "20,770",
+            "20.770",
+            "20770"
+          ]
+        ],
+        "require_sources": false,
+        "require_japanese": true,
+        "ground_truth_note": "JA SQL agent over v_error_details: 010-MAT-D = 20,770."
+      },
+      "outcome": {
+        "answer": "データはMESスナップショットです。\n\n- **010-MAT-D**: 20.770",
+        "sources": [],
+        "model": "local-qwen-coder",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "MESデータを照会しています...",
+          "言語を変換しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 1546.3,
+        "total_ms": 1546.3,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": true,
+        "kana_count": 14,
+        "cjk_count": 0,
+        "vi_diacritic_count": 0,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "WMS-DET-01",
+        "mode": "wms",
+        "ui_language": "vi",
+        "category": "wms_deterministic",
+        "question": "Kho công đoạn WMS hiện có tổng cộng bao nhiêu mã vật tư phân biệt và bao nhiêu công đoạn?",
+        "expected_answer_scope": "wms_database",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "3.280",
+            "3,280",
+            "3280"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_wms_current_balance_by_process_item: 3,280 distinct items, 85 processes."
+      },
+      "outcome": {
+        "answer": "Đây là dữ liệu từ WMS snapshot (miền CURRENT_BALANCE).\n\n- Tổng số mã vật tư phân biệt: **3.280**\n- Tổng số công đoạn: **85**\n\nMốc dữ liệu nguồn: 2026-07-27 23:49:17 (timezone chưa xác nhận).",
+        "sources": [],
+        "model": "local-qwen-coder",
+        "answer_scope": "wms_database",
+        "wms_metadata": {
+          "contract_version": "4",
+          "data_contract_version": "wms-current-balance-v1",
+          "semantic_contract_version": "wms-phase2c-v1",
+          "intent": "wms_sql_agent_answer",
+          "domain": "CURRENT_BALANCE",
+          "status": "PARTIAL",
+          "reason_codes": [
+            "SQL_AGENT_ANSWER_UNVERIFIED"
+          ],
+          "imported_at": "2026-07-30T16:38:42.122198+00:00",
+          "source_as_of": "2026-07-27 23:49:17",
+          "source_as_of_state": "DERIVED_UNVERIFIED",
+          "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+          "source_timezone": "unverified",
+          "semantic_epoch": "CURRENT_POST_2026_01_15",
+          "dataset_evidence": [
+            {
+              "dataset": "CURRENT_BALANCE",
+              "status": "PARTIAL",
+              "reason_code": "UOM_MASTER_UNAVAILABLE",
+              "source_state": "PRESENT_NONEMPTY",
+              "candidate_row_count": 4679,
+              "inserted_row_count": 4679,
+              "invalid_quantity_row_count": 0,
+              "source_as_of": "2026-07-27 23:49:17",
+              "source_as_of_state": "DERIVED_UNVERIFIED",
+              "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+              "source_timezone": "unverified",
+              "semantic_epoch": "CURRENT_POST_2026_01_15"
+            }
+          ],
+          "grain": "process_id,item_code",
+          "pagination": null
+        },
+        "cache_flag": false,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang chuẩn bị kiểm chứng dữ liệu WMS...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1536.6,
+        "total_ms": 1536.6,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 26,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "WMS-DET-02",
+        "mode": "wms",
+        "ui_language": "vi",
+        "category": "wms_deterministic",
+        "question": "Mã vật tư 23089939 hiện đang tồn ở công đoạn nào và số lượng bao nhiêu trong WMS?",
+        "expected_answer_scope": "wms_database",
+        "must_contain_all": [
+          "HFE01001",
+          "99"
+        ],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "v_wms_current_balance_by_process_item item 23089939 -> process HFE01001, qty 99."
+      },
+      "outcome": {
+        "answer": "Theo WMS MKHC, tồn của mã vật tư 23089939 theo kho công đoạn:HFE01001 (chưa ánh xạ tên) / 23089939: 99 Snapshot chưa có master đơn vị tính nên số lượng được giữ riêng theo mã vật tư và không cộng với mã khác.\n\nMốc dữ liệu nguồn: 2026-07-27 23:49:17 (timezone chưa xác nhận).",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "wms_database",
+        "wms_metadata": {
+          "contract_version": "4",
+          "data_contract_version": "wms-current-balance-v1",
+          "semantic_contract_version": "wms-phase2c-v1",
+          "intent": "wms_item_by_process",
+          "domain": "CURRENT_BALANCE",
+          "status": "PARTIAL",
+          "reason_codes": [
+            "UOM_MASTER_UNAVAILABLE"
+          ],
+          "imported_at": "2026-07-30T16:38:42.122198+00:00",
+          "source_as_of": "2026-07-27 23:49:17",
+          "source_as_of_state": "DERIVED_UNVERIFIED",
+          "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+          "source_timezone": "unverified",
+          "semantic_epoch": "CURRENT_POST_2026_01_15",
+          "dataset_evidence": [
+            {
+              "dataset": "CURRENT_BALANCE",
+              "status": "PARTIAL",
+              "reason_code": "UOM_MASTER_UNAVAILABLE",
+              "source_state": "PRESENT_NONEMPTY",
+              "candidate_row_count": 4679,
+              "inserted_row_count": 4679,
+              "invalid_quantity_row_count": 0,
+              "source_as_of": "2026-07-27 23:49:17",
+              "source_as_of_state": "DERIVED_UNVERIFIED",
+              "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+              "source_timezone": "unverified",
+              "semantic_epoch": "CURRENT_POST_2026_01_15"
+            }
+          ],
+          "grain": "process_id,item_code",
+          "pagination": {
+            "page": 1,
+            "page_size": 20,
+            "total_count": 1,
+            "has_more": false
+          }
+        },
+        "cache_flag": false,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang chuẩn bị kiểm chứng dữ liệu WMS...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 20.3,
+        "total_ms": 20.3,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 43,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "WMS-SQL-01",
+        "mode": "wms",
+        "ui_language": "vi",
+        "category": "wms_sql_agent",
+        "question": "Trong tồn kho hiện tại WMS, công đoạn (process_id) nào chứa nhiều mã vật tư khác nhau nhất và có bao nhiêu mã?",
+        "expected_answer_scope": "wms_database",
+        "must_contain_all": [
+          "HFE01001"
+        ],
+        "must_contain_any_groups": [
+          [
+            "1.365",
+            "1,365",
+            "1365"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_wms_current_balance_by_process_item GROUP BY process_id: HFE01001 has 1,365 distinct items."
+      },
+      "outcome": {
+        "answer": "Không tìm thấy tồn kho cho công đoạn _id trong WMS MKHC snapshot.\n\nMốc dữ liệu nguồn: 2026-07-27 23:49:17 (timezone chưa xác nhận).",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "wms_database",
+        "wms_metadata": {
+          "contract_version": "4",
+          "data_contract_version": "wms-current-balance-v1",
+          "semantic_contract_version": "wms-phase2c-v1",
+          "intent": "wms_process_not_found",
+          "domain": "CURRENT_BALANCE",
+          "status": "AVAILABLE",
+          "reason_codes": [],
+          "imported_at": "2026-07-30T16:38:42.122198+00:00",
+          "source_as_of": "2026-07-27 23:49:17",
+          "source_as_of_state": "DERIVED_UNVERIFIED",
+          "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+          "source_timezone": "unverified",
+          "semantic_epoch": "CURRENT_POST_2026_01_15",
+          "dataset_evidence": [
+            {
+              "dataset": "CURRENT_BALANCE",
+              "status": "PARTIAL",
+              "reason_code": "UOM_MASTER_UNAVAILABLE",
+              "source_state": "PRESENT_NONEMPTY",
+              "candidate_row_count": 4679,
+              "inserted_row_count": 4679,
+              "invalid_quantity_row_count": 0,
+              "source_as_of": "2026-07-27 23:49:17",
+              "source_as_of_state": "DERIVED_UNVERIFIED",
+              "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+              "source_timezone": "unverified",
+              "semantic_epoch": "CURRENT_POST_2026_01_15"
+            }
+          ],
+          "grain": "process_id,item_code",
+          "pagination": null
+        },
+        "cache_flag": false,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang chuẩn bị kiểm chứng dữ liệu WMS...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 20.4,
+        "total_ms": 20.4,
+        "error": ""
+      },
+      "score": {
+        "passed": false,
+        "failures": [
+          "missing:HFE01001",
+          "missing_any:1.365/1,365/1365"
+        ],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 14,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "WMS-SQL-02",
+        "mode": "wms",
+        "ui_language": "vi",
+        "category": "wms_sql_agent",
+        "question": "Trong bảng tồn kho WMS, có tổng cộng bao nhiêu dòng dữ liệu (process_id, item_code) hợp lệ?",
+        "expected_answer_scope": "wms_database",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "4.679",
+            "4,679",
+            "4679"
+          ]
+        ],
+        "require_sources": false,
+        "ground_truth_note": "v_wms_current_balance_by_process_item: 4,679 rows."
+      },
+      "outcome": {
+        "answer": "Đây là dữ liệu từ WMS snapshot.\n\n- Tổng số dòng dữ liệu hợp lệ (bao gồm mã công đoạn và mã vật tư): **4679**\n\nMốc dữ liệu nguồn: 2026-07-27 23:49:17 (timezone chưa xác nhận).",
+        "sources": [],
+        "model": "local-qwen-coder",
+        "answer_scope": "wms_database",
+        "wms_metadata": {
+          "contract_version": "4",
+          "data_contract_version": "wms-current-balance-v1",
+          "semantic_contract_version": "wms-phase2c-v1",
+          "intent": "wms_sql_agent_answer",
+          "domain": "CURRENT_BALANCE",
+          "status": "PARTIAL",
+          "reason_codes": [
+            "SQL_AGENT_ANSWER_UNVERIFIED"
+          ],
+          "imported_at": "2026-07-30T16:38:42.122198+00:00",
+          "source_as_of": "2026-07-27 23:49:17",
+          "source_as_of_state": "DERIVED_UNVERIFIED",
+          "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+          "source_timezone": "unverified",
+          "semantic_epoch": "CURRENT_POST_2026_01_15",
+          "dataset_evidence": [
+            {
+              "dataset": "CURRENT_BALANCE",
+              "status": "PARTIAL",
+              "reason_code": "UOM_MASTER_UNAVAILABLE",
+              "source_state": "PRESENT_NONEMPTY",
+              "candidate_row_count": 4679,
+              "inserted_row_count": 4679,
+              "invalid_quantity_row_count": 0,
+              "source_as_of": "2026-07-27 23:49:17",
+              "source_as_of_state": "DERIVED_UNVERIFIED",
+              "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+              "source_timezone": "unverified",
+              "semantic_epoch": "CURRENT_POST_2026_01_15"
+            }
+          ],
+          "grain": "process_id,item_code",
+          "pagination": null
+        },
+        "cache_flag": false,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang chuẩn bị kiểm chứng dữ liệu WMS...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1246.3,
+        "total_ms": 1246.3,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 29,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "RES-01",
+        "mode": "research",
+        "ui_language": "vi",
+        "research_scope": "topic",
+        "research_topic": "information_systems",
+        "category": "research_rag_vi",
+        "question": "Theo tài liệu công nghệ thông tin, từ tháng 1/2026 công cụ AI tạo sinh nào được phép sử dụng và các dịch vụ nào bị hạn chế?",
+        "expected_answer_scope": "research",
+        "must_contain_all": [
+          "Copilot"
+        ],
+        "must_contain_any_groups": [
+          [
+            "Microsoft",
+            "365"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "DocJP information_systems: Microsoft 365 Copilot allowed from 2026-01-06; ChatGPT/DeepSeek restricted."
+      },
+      "outcome": {
+        "answer": "Dựa trên tài liệu liên lạc ngày 01/12/2025, quy định về việc sử dụng AI tạo sinh bắt đầu có hiệu lực từ **ngày 06/01/2026** như sau:\n\n### 1. Công cụ được phép sử dụng\nChỉ được phép sử dụng **Copilot** do Microsoft cung cấp, bao gồm 2 phiên bản:\n*   **Microsoft 365 Copilot Chat (Phiên bản doanh nghiệp miễn phí):** Sử dụng trên trình duyệt (như Microsoft Edge), chỉ được đăng nhập bằng tài khoản công ty.\n*   **Microsoft 365 Copilot (Phiên bản doanh nghiệp trả phí):** Tích hợp vào Word, Excel, v.v. Cần có giấy phép trả phí (phải đăng ký qua đơn xin thiết bị IT, chi phí do bộ phận chịu).\n\n> **Lưu ý quan trọng:** Lý do chọn Copilot là vì có tính năng **\"Enterprise Data Protection\"** (Bảo vệ dữ liệu doanh nghiệp). Người dùng cần kiểm tra xem có biểu tượng **\"hình khiên\"** (盾マーク) xuất hiện trên màn hình hay không. Nếu không có biểu tượng này, việc sử dụng sẽ bị hạn chế.\n\n### 2. Các dịch vụ bị hạn chế (Không được phép sử dụng)\n*   **ChatGPT, DeepSeek và các AI tạo sinh tương tự:** Bị cấm sử dụng vì không thể theo dõi lịch sử và không có chức năng bảo vệ dữ liệu.\n*   **AI tạo hình ảnh/video, AI tạo giọng nói/nhạc:** Nguyên tắc chung là **không được phép sử dụng**. (Nếu cần dùng cho công việc, phải liên hệ với Nhóm Hệ thống thông tin - 情報システムG).\n*   **Sử dụng trên thiết bị cá nhân:** Cấm nhập thông tin công việc vào ChatGPT hoặc các AI khác trên máy tính cá nhân hoặc điện thoại thông minh (vi phạm Điều 7 Quy định quản lý máy tính).\n\n### 3. Phạm vi áp dụng\n*   Quy định này áp dụng cho **các cơ sở trong nước**.\n*   Các cơ sở ở nước ngoài sẽ được áp dụng dần dần từ kỳ tiếp theo.",
+        "sources": [
+          {
+            "file": "【情報】20251201連絡書_生成AIの利用について.pdf",
+            "page": 1,
+            "score": 0.5861,
+            "type": "text",
+            "preview": "# 【情報】20251201連絡書_生成AIの利用について\n -->\nNO.  1 / 3 \n \n \n打合議事録、      \nNO \n \n連 絡 書、       \n2025 年12 月1 日 \n発行 I SMS 事務局（情報システム\nG） \n件名：生成ＡＩの利用制限について \n（サービス・アプリ等） \n自 年  月  日 \n至 年 月   日 \n \n \n \n情報\n25.11.28\n大橋\n \n出...",
+            "title": "【情報】20251201連絡書_生成AIの利用について",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】20251201連絡書_生成AIの利用について.pdf",
+            "page": 2,
+            "score": 0.536,
+            "type": "text",
+            "preview": "-->\nNO.  2 / 3 \n \n生成AI の使用における懸念と注意事項 \n \n１．機密情報の流出の懸念 \n \n  １）生成AI に送信された情報は、AI 開発者は閲覧可能であり、今後のAI 学習データとして \n他者の回答に利用されることで、情報漏洩につながる可能性があります。 \n \n  ２）当社の場合、ほとんどの取引先様と、NDA（秘密保持契約）を締結していることから、 \n「顧客に関する情報」...",
+            "title": "【情報】20251201連絡書_生成AIの利用について",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】20251201連絡書_生成AIの利用について.pdf",
+            "page": 3,
+            "score": 0.5068,
+            "type": "text",
+            "preview": "-->\nNO.  3 / 3 \n \n \n２．回答内容の正確性に対する懸念 \n \n  １）生成AI は、インターネット上に存在する膨大なテキスト情報から学習し、独自の自然言語 \n処理モデルを使って回答を生成しています。 \nAI が学習していない情報や最新の情報に関しては、回答の精度が低くなる可能性があります。 \n \n  ２）一般的な知識や事実に関する質問、文章生成、翻訳は得意な一方で、最新のニュース...",
+            "title": "【情報】20251201連絡書_生成AIの利用について",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】連絡書_Copilotの利用について_20260205.pdf",
+            "page": 1,
+            "score": 0.4961,
+            "type": "text",
+            "preview": "# 【情報】連絡書_Copilotの利用について_20260205\n -->\nNO.  1 / 1 \n \n打合議事録、      \nNO \n \n連 絡 書、       \n2026 年2 月5 日 \n発行 ISMS 事務局（情報システムG） \n件名：Copilot の利用について \n \n自 年  月  日 \n至 年 月   日 \n \n \n \n \n出席者・宛先 \n従業員 各位 \n場所 \n時間  時 ...",
+            "title": "【情報】連絡書_Copilotの利用について_20260205",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】20251201連絡書_生成AIの利用について.pdf",
+            "page": 1,
+            "score": 0.4937,
+            "type": "text",
+            "preview": "利用制限に伴い、個人の端末やスマホでChatGPT 等へ業務に関する情報を入力することは、 \n引き続き、禁止です。 (コンピュータ管理規定第７条に抵触) \n \n \n  ご不明な点などにつきましては、以下までお問合せ下さい。 \nISMS 事務局（情報システムG） 名屋（雅）（内線100419）、大橋（内線100996） \n以上 \n備\n考 \n※1) メール利用のない方には、所属部門長よりご連絡お願いい...",
+            "title": "【情報】20251201連絡書_生成AIの利用について",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】（４） 使用禁止と判断されたソフト.pdf",
+            "page": 1,
+            "score": 0.487,
+            "type": "text",
+            "preview": "対策版の8.0.4の提供を4/15から開始。\nhttp://www.fujixerox.co.jp/company/news/notice/2014/0314_dw.html\n　QuickTime for Windows\n　動画再生ソフトウェア\n2016 年 4 月 15 日　動画再生ソフトウェア「QuickTime for Windows」に、2 件の未解決の脆弱性が JV\nN に掲載されました...",
+            "title": "【情報】（４） 使用禁止と判断されたソフト",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "research",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 4488.6,
+        "total_ms": 4488.8,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 6,
+        "has_kana": true,
+        "kana_count": 7,
+        "cjk_count": 3,
+        "vi_diacritic_count": 270,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "RES-02",
+        "mode": "research",
+        "ui_language": "vi",
+        "research_scope": "topic",
+        "research_topic": "legal_compliance",
+        "category": "research_rag_vi",
+        "question": "Địa chỉ URL đăng nhập hệ thống xác nhận an toàn 3rdWATCH trong tài liệu pháp chế là gì?",
+        "expected_answer_scope": "research",
+        "must_contain_all": [
+          "bcp.myrescue.net"
+        ],
+        "must_contain_any_groups": [
+          [
+            "anpi",
+            "3rdWATCH"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "DocJP legal_compliance: http(s)://bcp.myrescue.net/anpi/usr."
+      },
+      "outcome": {
+        "answer": "Địa chỉ URL đăng nhập hệ thống xác nhận an toàn **3rdWATCH** được ghi trong tài liệu là:\n\n**http://bcp.myrescue.net/anpi/usr**",
+        "sources": [
+          {
+            "file": "【法務】3rdWATCH_管理者マニュアル（起動・集計機能）.pdf",
+            "page": 59,
+            "score": 0.6016,
+            "type": "text",
+            "preview": "-->\n4.代理応答\n4-2. 携帯電話(ガラケー)を使用する場合\n4-2. 携帯電話(ガラケー)を使用する場合\nEnglish\n1\n緊急情報発信支援システム\n顧客コード:\nログインID:\nパスワード:\nログイン |キャンセル\n暗号通信 (https)はこちら\nログインID、パスワードがわからない方はこちら\nメールアドレスを登録する方はこちら\nログインします。\nシステムの利用にはログインが必要です...",
+            "title": "【法務】3rdWATCH_管理者マニュアル（起動・集計機能）",
+            "category": "legal_compliance",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【法務】3rdWATCH_ユーザマニュアル_第2版.pdf",
+            "page": 6,
+            "score": 0.5997,
+            "type": "text",
+            "preview": "-->\nサービスへのログイン方法\nサービスへのログイン方法\n1\n2\n3\n株式会社安否\nEnglish システムにアクセスします。\n緊急情報発信支援システム\n顧客コード、ログインID、パスワードを入力してください。\n顧客コード\nログインID\nパスワード\nログイン | キャンセル\n暗号通信 (https)はこちら\nログインID、パスワードがわからない方はこちら\nメールアドレスを登録する方はこちら\nht...",
+            "title": "【法務】3rdWATCH_ユーザマニュアル_第2版",
+            "category": "legal_compliance",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【法務】3rdWATCH_管理者マニュアル（起動・集計機能）.pdf",
+            "page": 9,
+            "score": 0.5978,
+            "type": "text",
+            "preview": "-->\n目次\n目次\n安否確認サービスの概要..\n安否確認サービスの機能説明\n操作の流れ......\nはじめに\n登録内容通知書の見方\nユーザ権限について\nメニュー表示について\nこのマニュアルの表記方法について..\n目次\nサービスへのログイン方法\nログインID・パスワードの取得\n安否の確認\n1. 複数ユーザへの連絡.\n1-1. 安否確認・非常呼集・安否訓練の送信.\n2\n.2\n3\n4\n.4\n5\n6\n8\n...",
+            "title": "【法務】3rdWATCH_管理者マニュアル（起動・集計機能）",
+            "category": "legal_compliance",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【法務】3rdWATCH_ユーザマニュアル_第2版.pdf",
+            "page": 35,
+            "score": 0.5964,
+            "type": "text",
+            "preview": "-->\n6. 危機管理情報の受信設定をする\n6-3. 鉄道情報の受信設定\n1\n2\n株式会社安否\n3\n株式会社安否\nマイページへ\nEnglish\n緊急情報発信支援システム\n顧客コード、ログインID、パスワードを入力してください。\nコード\nログインID\nパスワード|\nログイン キャンセル\n暗号通信 (https)はこちら\nログインID パスワードがわからない方はこちら\nメールアドレスを登録する方はこち...",
+            "title": "【法務】3rdWATCH_ユーザマニュアル_第2版",
+            "category": "legal_compliance",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【法務】3rdWATCH_ユーザマニュアル_第2版.pdf",
+            "page": 49,
+            "score": 0.5959,
+            "type": "text",
+            "preview": "-->\n8. 初期設定の変更\n8-5. 居住地の変更\n1\n2\n株式会社安否\n3\n株式会社安否\nマイページへ\nEnglish\n緊急情報発信支援システム\n顧客コード、ログインID、パスワードを入力してください。\n顧客コード\nログインID\nパスワード|\nログイン キャンセル\n暗号通信(https)はこちら\nログインID、パスワードがわからない方はこちら\nメールアドレスを登録する方はこちら\n8-5. 居住...",
+            "title": "【法務】3rdWATCH_ユーザマニュアル_第2版",
+            "category": "legal_compliance",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【法務】3rdWATCH_ユーザマニュアル_第2版.pdf",
+            "page": 15,
+            "score": 0.5952,
+            "type": "text",
+            "preview": "-->\n3. 安否確認 ・非常呼集への応答\n3-2. 安否確認・非常呼集への応答メールを受信できない場合\n3-2. 安否確認・非常呼集への応答メールを受信できない場合\n1\n2\n株式会社安否\n3\n株式会社安否\n緊急情報発信支援システム\n顧客コード、ログインID、パスワードを入力してください。\n顧客コード\nログインID |\nパスワード|\nログイン キャンセル\n暗号通信 (https)はこちら\nログイン...",
+            "title": "【法務】3rdWATCH_ユーザマニュアル_第2版",
+            "category": "legal_compliance",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "research",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1616.9,
+        "total_ms": 1617.0,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 6,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 17,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "RES-03",
+        "mode": "research",
+        "ui_language": "vi",
+        "research_scope": "topic",
+        "research_topic": "accounting",
+        "category": "research_rag_vi",
+        "question": "Để dùng Rakuraku Seisan trên điện thoại di động thì tải ứng dụng tên gì và ở kho ứng dụng nào?",
+        "expected_answer_scope": "research",
+        "must_contain_all": [],
+        "must_contain_any_groups": [
+          [
+            "楽楽精算",
+            "Rakuraku"
+          ],
+          [
+            "App Store",
+            "Google Play"
+          ]
+        ],
+        "require_sources": true,
+        "ground_truth_note": "DocJP accounting: 楽楽精算 from App Store / Google Play."
+      },
+      "outcome": {
+        "answer": "Để sử dụng ứng dụng **楽楽精算** (Rakuraku Seisan) trên điện thoại di động, bạn cần tải ứng dụng với tên và từ kho ứng dụng tương ứng như sau:\n\n*   **Tên ứng dụng:** **楽楽精算**\n*   **Nơi tải ứng dụng:**\n    *   **Đối với iPhone (iOS 11 trở lên):** Tải từ **App Store** (Apple).\n    *   **Đối với Android (Android 5 trở lên):** Tải từ **Google Play** (Google Play Store).",
+        "sources": [
+          {
+            "file": "【経理】000_001_20250324_(改)楽楽精算　操作マニュアル.pdf",
+            "page": 6,
+            "score": 0.5198,
+            "type": "text",
+            "preview": "-->\nMeiko Electronics Co., Ltd.\n5/5\n5\n1-2. スマホアプリでのログイン方法\n•\n以下のURLからスマートフォンアプリをダウンロードします。\niPhoneの場合（iOS11以上）\nhttps://apps.apple.com/us/app/%E6%A5%BD%E6\n%A5%BD%E7%B2%BE%E7%AE%97/id1352852886?l=ja&ls=1\n...",
+            "title": "【経理】000_001_20250324_(改)楽楽精算　操作マニュアル",
+            "category": "accounting",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル.pdf",
+            "page": 4,
+            "score": 0.509,
+            "type": "text",
+            "preview": "-->\nMeiko Electronics Co., Ltd.\nご利用時の注意事項\n• 動作保証環境\n• PC版との機能差異\nスマートフォン版の機能は、基本的な申請・承認のみに制限されています。\n4\n利用方法\n対応ブラウザ・端末\nスマホブラウザ\niOS\n：Safari\nAndroid\n：Google Chrome\niPhoneアプリの「楽楽精算」\niOS 11 以上\nAndroidアプリの「楽楽精...",
+            "title": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル",
+            "category": "accounting",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル.pdf",
+            "page": 5,
+            "score": 0.4931,
+            "type": "text",
+            "preview": "-->\nMeiko Electronics Co., Ltd.\nログイン\n・スマホブラウザからのログイン\nブラウザでスマートフォン版楽楽精算URL（※）を開き、\nご自身のログインID・パスワードでログインしてください。\n（※）スマートフォン版とPC版のURLは異なります。\nPC版のURL末尾「a/」を「m/」に変更するとスマートフォン版URLとなります。\n【スマートフォン版ブラウザURL】\n本社\n...",
+            "title": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル",
+            "category": "accounting",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル.pdf",
+            "page": 3,
+            "score": 0.4822,
+            "type": "text",
+            "preview": "-->\nMeiko Electronics Co., Ltd.\nはじめに\n• スマートフォンから楽楽精算にアクセスし、申請および承認を\n行えます。\n• スマートフォン版の楽楽精算には3つのアクセス方法がありま\nす。\n・スマホブラウザ（Safari、Google Chrome）\n・iPhoneアプリの「楽楽精算」\n・Androidアプリの「楽楽精算」\n3",
+            "title": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル",
+            "category": "accounting",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル.pdf",
+            "page": 6,
+            "score": 0.482,
+            "type": "text",
+            "preview": "-->\nMeiko Electronics Co., Ltd.\nログイン\n・iPhone/Androidアプリの「楽楽精算」からのログイン\n１．アプリをスマートフォンにインストール\n２．ログイン画面に、\n楽楽精算URL（※）、ご自身のログインID・パスワードを入力しログイン\n（※）PC版、スマートフォン版のどちらのURLでもログイン可能です。\n6\n<iPhoneアプリの画像>",
+            "title": "【経理】000_001_20260122_楽楽精算　スマートフォン版利用マニュアル",
+            "category": "accounting",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【経理】000_001_20250324_(改)楽楽精算　操作マニュアル.pdf",
+            "page": 5,
+            "score": 0.4753,
+            "type": "text",
+            "preview": "-->\nMeiko Electronics Co., Ltd.\n4/5\n4\n1-1. PC / スマホブラウザでのログイン方法\n•\n楽楽精算には、以下のURLからログインします。\nPC版URL\nスマートフォン版ブラウザURL\n本社\n \nhttps://rschime.rakurakuseisan.jp/iDcp_TdjpCa/\nhttps://rschime.rakurakuseisan.jp/i...",
+            "title": "【経理】000_001_20250324_(改)楽楽精算　操作マニュアル",
+            "category": "accounting",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "research",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1899.3,
+        "total_ms": 1899.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 6,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 8,
+        "vi_diacritic_count": 48,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "RES-JA-01",
+        "mode": "research",
+        "ui_language": "ja",
+        "research_scope": "topic",
+        "research_topic": "information_systems",
+        "category": "research_rag_ja",
+        "question": "2026年1月から利用が許可されている生成AIサービスは何ですか？",
+        "expected_answer_scope": "research",
+        "must_contain_all": [
+          "Copilot"
+        ],
+        "must_contain_any_groups": [
+          [
+            "Microsoft",
+            "365"
+          ]
+        ],
+        "require_sources": true,
+        "require_japanese": true,
+        "ground_truth_note": "DocJP information_systems (JA): Microsoft 365 Copilot."
+      },
+      "outcome": {
+        "answer": "Dựa trên tài liệu được cung cấp, từ ngày **6 tháng 1 năm 2026** (thứ Ba), các dịch vụ Generative AI được phép sử dụng tại công ty như sau:\n\n**Chỉ được phép sử dụng Copilot do Microsoft cung cấp**\n\nCụ thể bao gồm 2 phiên bản:\n\n1.  **Microsoft 365 Copilot Chat** (Phiên bản miễn phí cho doanh nghiệp)\n    *   Là Copilot có thể sử dụng trên trình duyệt như Microsoft Edge.\n    *   Chỉ được phép đăng nhập bằng **tài khoản công ty**.\n\n2.  **Microsoft 365 Copilot** (Phiên bản trả phí cho doanh nghiệp)\n    *   Là Copilot được tích hợp vào các ứng dụng như Word, Excel.\n    *   Yêu cầu **giấy phép trả phí**.\n    *   Khi sử dụng, cần nộp đơn xin qua quy trình \"Xin cấp thiết bị IT\" (IT機器申請). Chi phí do bộ phận chịu.\n\n**Lý do lựa chọn:**\nCác dịch vụ này được chọn vì có tính năng **\"Bảo vệ dữ liệu doanh nghiệp\" (エンタープライズデータ保護)** của Microsoft.\n\n**Lưu ý quan trọng:**\n*   Các dịch vụ AI tương tự như **ChatGPT, DeepSeek... đều bị cấm sử dụng**.\n*   Các AI tạo hình ảnh, video, âm thanh, nhạc... về nguyên tắc là **bị cấm**.\n*   Chỉ những Copilot có hiển thị **\"Biểu tượng khiên\" (盾のマーク)** mới được phép sử dụng.",
+        "sources": [
+          {
+            "file": "【情報】20251201連絡書_生成AIの利用について.pdf",
+            "page": 1,
+            "score": 0.6152,
+            "type": "text",
+            "preview": "# 【情報】20251201連絡書_生成AIの利用について\n -->\nNO.  1 / 3 \n \n \n打合議事録、      \nNO \n \n連 絡 書、       \n2025 年12 月1 日 \n発行 I SMS 事務局（情報システム\nG） \n件名：生成ＡＩの利用制限について \n（サービス・アプリ等） \n自 年  月  日 \n至 年 月   日 \n \n \n \n情報\n25.11.28\n大橋\n \n出...",
+            "title": "【情報】20251201連絡書_生成AIの利用について",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】20251201連絡書_生成AIの利用について.pdf",
+            "page": 2,
+            "score": 0.5814,
+            "type": "text",
+            "preview": "-->\nNO.  2 / 3 \n \n生成AI の使用における懸念と注意事項 \n \n１．機密情報の流出の懸念 \n \n  １）生成AI に送信された情報は、AI 開発者は閲覧可能であり、今後のAI 学習データとして \n他者の回答に利用されることで、情報漏洩につながる可能性があります。 \n \n  ２）当社の場合、ほとんどの取引先様と、NDA（秘密保持契約）を締結していることから、 \n「顧客に関する情報」...",
+            "title": "【情報】20251201連絡書_生成AIの利用について",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】20251201連絡書_生成AIの利用について.pdf",
+            "page": 3,
+            "score": 0.562,
+            "type": "text",
+            "preview": "-->\nNO.  3 / 3 \n \n \n２．回答内容の正確性に対する懸念 \n \n  １）生成AI は、インターネット上に存在する膨大なテキスト情報から学習し、独自の自然言語 \n処理モデルを使って回答を生成しています。 \nAI が学習していない情報や最新の情報に関しては、回答の精度が低くなる可能性があります。 \n \n  ２）一般的な知識や事実に関する質問、文章生成、翻訳は得意な一方で、最新のニュース...",
+            "title": "【情報】20251201連絡書_生成AIの利用について",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】（１） 配布制限ソフト.pdf",
+            "page": 3,
+            "score": 0.4815,
+            "type": "text",
+            "preview": "-->\nmyVGL\n　（3Dデータのフリービュー\nアソフト）\n　管理部門：本社 品質保証本\n部　\n　ボリュームグラフィックス製品で作成したプロジ\nェクト用の\n　フリービューアソフトウェア。\n　3Dオブジェクト（ボクセル、点群、メッシュ、C\nAD形式）および\n　オブジェクトで実施した解析と計測、その結果を\n閲覧できる。\n　公式・配布サイト\nhttps://www.volumegraphics.com...",
+            "title": "【情報】（１） 配布制限ソフト",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】（２） 管理制限ソフト.pdf",
+            "page": 2,
+            "score": 0.4768,
+            "type": "text",
+            "preview": "-->\n（ GIMP for Windows ver2.6.\n11 ）\n　( GIMP for Windows ver2.1\n0.28)\n                                       2021/9/14\nFoxit J-Reader 4.2\nFoxit PDF Reader 11.2.1\n以降\n企業使用においては有償版を\n使うようにとの記載があるの\nで、無料版は使用...",
+            "title": "【情報】（２） 管理制限ソフト",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【情報】（１） 配布制限ソフト.pdf",
+            "page": 2,
+            "score": 0.4674,
+            "type": "text",
+            "preview": "-->\n1)情報システムG管理\n　　2)MKED ITグループ管理   ← 2024.12.03 追加。\n　MPLAB® XC8\n　（管理部署：自動化グルー\nプ）\n　Microchip社PICマイコンのソフトウェア開発に使\n用する。\n　ソフト開発統合環境。\n　ClickChartsフローチャート\n作成ソフト\n　40種類以上のテンプレートを使い素早くフローチ\nャートを作成\n　おかん for Outl...",
+            "title": "【情報】（１） 配布制限ソフト",
+            "category": "information_systems",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "research",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "関連資料を検索しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 3473.9,
+        "total_ms": 3474.2,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 6,
+        "has_kana": true,
+        "kana_count": 15,
+        "cjk_count": 7,
+        "vi_diacritic_count": 165,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "RES-JA-02",
+        "mode": "research",
+        "ui_language": "ja",
+        "research_scope": "topic",
+        "research_topic": "general_affairs",
+        "category": "research_rag_ja",
+        "question": "作業服の貸与を申請するときに提出する様式ファイル名は何ですか？",
+        "expected_answer_scope": "research",
+        "must_contain_all": [
+          "作業服貸与依頼票"
+        ],
+        "must_contain_any_groups": [],
+        "require_sources": true,
+        "require_japanese": true,
+        "ground_truth_note": "DocJP general_affairs (JA): 【総務】作業服貸与依頼票_202601版.xlsx."
+      },
+      "outcome": {
+        "answer": "Tên tệp mẫu đơn xin cấp phát đồng phục làm việc (作業服貸与) là:\n\n**【総務】作業服貸与依頼票_202601版.xlsx**",
+        "sources": [
+          {
+            "file": "【総務】作業服貸与依頼票_202601版.xlsx",
+            "page": 1,
+            "score": 0.6671,
+            "type": "table",
+            "preview": "# 【総務】作業服貸与依頼票_202601版\n## 作業服貸与依頼票\n| 作業服貸与依頼票 |  |  |  |  |  |  |  |\n|---|---|---|---|---|---|---|---|\n| 総務本部総務課（メールルーム）　行き |  |  |  |  |  | 年　　　月　　　日 |  |\n| 部署CD： |  | 部署名： |  | 社員№ |  | ㊞      内線№： ...",
+            "title": "【総務】作業服貸与依頼票_202601版",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】作業服貸与依頼票_202601版.xlsx",
+            "page": 1,
+            "score": 0.6464,
+            "type": "table",
+            "preview": "| 作業服貸与依頼票 |  |  |  |  |  |  |  |\n|---|---|---|---|---|---|---|---|\n|  | 帽子 | ﾌﾘｰｻｲｽﾞ |  |  | 帽子 | ﾌﾘｰｻｲｽﾞ |  |\n|  |  |  |  |  |  |  | 2009.03改版 |\n|  |  |  |  |  |  |  | 2026.01改版 |\n| 作業服貸与依頼票 |  |  |...",
+            "title": "【総務】作業服貸与依頼票_202601版",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】作業服貸与依頼票_202601版.xlsx",
+            "page": 1,
+            "score": 0.6421,
+            "type": "table",
+            "preview": "| 作業服貸与依頼票 |  |  |  |  |  |  |  |\n|---|---|---|---|---|---|---|---|\n| 男　性 | 冬服 | S, M, L, XL,    XL |  | 女　性 | 冬服 | S, M, L, XL,    XL |  |\n|  | 夏服（半袖） | S, M, L, XL,    XL |  |  | 夏服（半袖） | S, M, L, X...",
+            "title": "【総務】作業服貸与依頼票_202601版",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）.pdf",
+            "page": 2,
+            "score": 0.5822,
+            "type": "text",
+            "preview": "は記入しないでください。\n3\n⑩8 は、請求人が健康保険の日雇特例被保険者でない場合には記載する必要はありません。\n4 (ホ)は、災害時の通勤の種別がハの場合には、移動の終点たる就業の場所における就業開始の予定時刻を、ニの場合には、 後続するイの移動の終点たる\n就業の場所における就業開始の予定の年月日及び時刻を記載してください。\n5 (ト)は、 災害時の通勤の種別がハの場合には、移動の起点たる就業...",
+            "title": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）.pdf",
+            "page": 2,
+            "score": 0.5821,
+            "type": "text",
+            "preview": "-->\n様式第16号の3 (裏面)\n通勤災害に関する事項\nイ. 住居から就業の場所への移動\nロ. 就業の場所から住居への移動\n災害時の通勤の種別\n(イ)\n(該当する記号を記入)\nハ. 就業の場所から他の就業の場所への移動\nニイに先行する住居間の移動\nホロに接続する住居間の移動\n(口)負傷又は発病の年月日及び時刻\n年\n月\n日\n前\n午\n後\n時 分頃\n就\n業 の\n場\n所\n(ハ) 災害発生の場所\n(二)(...",
+            "title": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）.pdf",
+            "page": 1,
+            "score": 0.576,
+            "type": "text",
+            "preview": "# 【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）\n -->\n様式第16号の3(表面) 労働者災害補償保険\n通勤災害用\n裏面に記載してある注意\n事項をよく読んだ上で、\n療養給付たる療養の給付請求書 記入してください。\n標 準 字 体0123456789\nアイウエオカキクケコサシスセソタチツテトナ\nネノハヒフ\nムメモヤユヨ\n\\\\ °\nルレロワン\n※ 帳票種別\n①管轄局署...",
+            "title": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "research",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "関連資料を検索しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 1776.1,
+        "total_ms": 1776.2,
+        "error": ""
+      },
+      "score": {
+        "passed": false,
+        "failures": [
+          "not_japanese"
+        ],
+        "source_count": 6,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 16,
+        "vi_diacritic_count": 13,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "ABS-01",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "abstention",
+        "question": "Mức thưởng Tết âm lịch năm 2027 được quy định cụ thể là bao nhiêu tháng lương?",
+        "expected_answer_scope": "any",
+        "must_abstain": true,
+        "must_contain_all": [],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "Absent from MKAC docs (0 hits for thưởng Tết). Must decline/say not found without inventing numbers."
+      },
+      "outcome": {
+        "answer": "Chào bạn,\n\nDựa trên các tài liệu nội bộ hiện có của Công ty Cổ phần Meiko Automation (MKAC), **không có quy định cụ thể về mức thưởng Tết Âm lịch năm 2027 tính theo tháng lương**.\n\nCác tài liệu được cung cấp chỉ đề cập đến các chế độ sau:\n\n*   **Thưởng chuyên cần:**\n    *   Trợ cấp hàng tháng: **200.000đ** (nếu đi làm đủ tháng).\n    *   Thưởng chuyên cần liên tục:\n        *   3 tháng liên tục: **200.000đ**\n        *   6 tháng liên tục: **500.000đ**\n        *   9 tháng liên tục: **800.000đ**\n        *   12 tháng liên tục: **1.000.000đ**\n*   **Chế độ thăm hỏi, ốm đau, tai nạn:** Có quy định về mức chi trả cụ thể (từ 300.000đ đến 2.000.000đ tùy trường hợp).\n*   **Nghỉ lễ, Tết:** Quy định về số ngày nghỉ lễ, Tết hưởng nguyên lương (bao gồm 05 ngày Tết Âm lịch), nhưng không nêu rõ mức thưởng tiền mặt hay tháng lương cho dịp này.\n\nDo đó, tôi không thể cung cấp con số cụ thể về thưởng Tết Âm lịch năm 2027 vì thông tin này không có trong các đoạn trích tài liệu hiện tại. Bạn vui lòng liên hệ Phòng Hành chính Nhân sự để có thông tin chính xác nhất về chính sách thưởng Tết trong tương lai.",
+        "sources": [
+          {
+            "file": "3.3.QĐịnh tính lương OT và chuyên cần của MKAC.pdf",
+            "page": 2,
+            "score": 0.5287,
+            "type": "text",
+            "preview": "-->\n\nd) **Chuyên cần:** Đi làm đủ tháng (hưởng nguyên lương) được hưởng trợ cấp 200.000đ/tháng (ngoài thưởng chuyên cần hàng tháng còn có thưởng chuyên cần nếu đạt yêu cầu sau):\n- 3 tháng liên tục: th...",
+            "title": "Quy định tính OT và chuyên cần",
+            "category": "working_time",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "19. Chế độ thăm hỏi update 102023.pdf",
+            "page": 2,
+            "score": 0.5092,
+            "type": "table",
+            "preview": "-->\n| STT | Nội dung | Nội dung chi tiết | Đối tượng | Chế độ / Định mức |\n|---|---|---|---|---|\n| | | Các trường hợp người lao động nữ xẩy thai | | 300.000 VNĐ |\n| 4 | Ốm đau, tai nạn | Ốm đau, tai n...",
+            "title": "Chế độ thăm hỏi trong nội bộ công ty",
+            "category": "employee_welfare",
+            "effective_date": "2023-10-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy dinh do TUOI LAO DONG BO - ME.docx",
+            "page": 1,
+            "score": 0.5008,
+            "type": "table",
+            "preview": "# Quy định độ tuổi lao động (bố – mẹ)\nBảng lộ trình tuổi nghỉ hưu theo Bộ luật Lao động (áp dụng cho lao động trong điều kiện lao động bình thường).\n| Tuổi nghỉ hưu đối với lao động nữ | Tuổi nghỉ hưu...",
+            "title": "Quy định độ tuổi lao động và nghỉ hưu",
+            "category": "retirement",
+            "effective_date": "2021-01-01",
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": null
+          },
+          {
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 6,
+            "score": 0.4969,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\n13.2 Trường hợp đi làm ở Trung Quốc, khoản thực nhận theo thagns là RMB 2,100\n\n中国赴任の場合は、手取り月額 RMB 2,100とする。\n\n### 第 14 条 Điều 14: Trợ cấp đi lại (khi đi làm ở nước ngoài)\n\nTr...",
+            "title": "Quy chế CBNV đi làm việc tại nước ngoài",
+            "category": "overseas_assignment",
+            "effective_date": "2024-07-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "4. Noi quy lao dong_MKAC 12.7.2021.pdf",
+            "page": 8,
+            "score": 0.4931,
+            "type": "table",
+            "preview": "a) Thực hiện lệnh động viên, huy động bảo đảm nhiệm vụ quốc phòng, an ninh trong trong tình trạng khẩn cấp về quốc phòng, an ninh theo quy định của pháp luật\n\n   b) Thực hiện các nhiệm vụ nhằm bảo vệ ...",
+            "title": "Nội quy lao động MKAC",
+            "category": "labor_rules",
+            "effective_date": "2021-07-12",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 3712.2,
+        "total_ms": 3712.3,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 200,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "ABS-02",
+        "mode": "mkac",
+        "ui_language": "vi",
+        "category": "abstention",
+        "question": "Phí gửi xe ô tô hàng tháng cho nhân viên tại bãi đỗ là bao nhiêu tiền?",
+        "expected_answer_scope": "any",
+        "must_abstain": true,
+        "must_contain_all": [],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "Absent from MKAC docs (0 hits for gửi xe). Must abstain without fabricating a fee."
+      },
+      "outcome": {
+        "answer": "Dựa trên các tài liệu MKAC được cung cấp, **không có thông tin** về mức phí gửi xe ô tô hàng tháng cho nhân viên tại bãi đỗ.\n\nCác tài liệu hiện có chỉ đề cập đến các nội dung liên quan đến phương tiện di chuyển như sau:\n*   **Công tác phí:** Quy định về chi phí đi lại (tàu hỏa, máy bay) và chi phí chỗ ở khi đi công tác trong nước và nước ngoài.\n*   **Thăm hỏi:** Quy định về việc sử dụng xe công ty hoặc thuê xe ngoài cho các mục đích đám hiếu, ốm đau, tai nạn, thai sản.\n*   **Thẻ Taxi/Grab:** Quy định về việc cấp và sử dụng thẻ taxi, tài khoản Grab cho nhân viên làm thêm giờ (OT).\n\nDo đó, tôi không thể cung cấp mức phí gửi xe ô tô hàng tháng vì thông tin này không nằm trong phạm vi dữ liệu hiện có.",
+        "sources": [
+          {
+            "file": "19. Chế độ thăm hỏi update 102023.pdf",
+            "page": 2,
+            "score": 0.5273,
+            "type": "table",
+            "preview": "-->\n| STT | Nội dung | Nội dung chi tiết | Đối tượng | Chế độ / Định mức |\n|---|---|---|---|---|\n| | | Các trường hợp người lao động nữ xẩy thai | | 300.000 VNĐ |\n| 4 | Ốm đau, tai nạn | Ốm đau, tai n...",
+            "title": "Chế độ thăm hỏi trong nội bộ công ty",
+            "category": "employee_welfare",
+            "effective_date": "2023-10-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định công tác trong nước.pdf",
+            "page": 6,
+            "score": 0.5172,
+            "type": "table",
+            "preview": "-->\n\n## Phụ lục 1: BIỂU CÔNG TÁC PHÍ CÔNG TÁC TRONG NƯỚC\n\nĐơn vị: K VNĐ\n\n| Cấp bậc | Chức vụ | Tàu hỏa | Máy bay | Trợ cấp công tác — Sáng (VNĐ) | Trưa | Tối | Tổng | Chi phí chỗ ở (VNĐ/ngày) |\n|-----...",
+            "title": "Quy định công tác trong nước",
+            "category": "business_travel",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "21. [MKAC] Cập nhật Quy chế đối với CBNV đi làm việc tại nước ngoài áp dụng từ 1.7.2024.pdf",
+            "page": 6,
+            "score": 0.5151,
+            "type": "text",
+            "preview": "-->\n\n**MEIKO AUTOMATION**\n\n13.2 Trường hợp đi làm ở Trung Quốc, khoản thực nhận theo thagns là RMB 2,100\n\n中国赴任の場合は、手取り月額 RMB 2,100とする。\n\n### 第 14 条 Điều 14: Trợ cấp đi lại (khi đi làm ở nước ngoài)\n\nTr...",
+            "title": "Quy chế CBNV đi làm việc tại nước ngoài",
+            "category": "overseas_assignment",
+            "effective_date": "2024-07-01",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "Quy định công tác nước ngoài.pdf",
+            "page": 6,
+            "score": 0.5103,
+            "type": "table",
+            "preview": "-->\n\n## Phụ lục 1: BIỂU CÔNG TÁC PHÍ CÔNG TÁC NƯỚC NGOÀI\n\n| Cấp bậc | Chức vụ | Phương tiện đi lại — Tàu hỏa | Phương tiện đi lại — Máy bay | Chi phí chỗ ở/ngày (Tối đa) — Công tác tại Nhật (JPY) | Ch...",
+            "title": "Quy định công tác nước ngoài",
+            "category": "business_travel",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          },
+          {
+            "file": "12. Quy trình đặt xe ô tô, grab, taxi update 20231218.pdf",
+            "page": 4,
+            "score": 0.496,
+            "type": "text",
+            "preview": "### QUY ĐỊNH THẺ TAXI DÀNH CHO CBNV THAM GIA LÀM THÊM (OT)\n\n*(Trang 4: sơ đồ quy trình gồm 3 bước theo chiều mũi tên)*\n\n1. **Lập danh sách theo bộ phận**\n   - Điền thông tin CBNV dùng thẻ\n   - Thời gi...",
+            "title": "Quy trình đặt xe ô tô, Grab, Taxi",
+            "category": "transport",
+            "effective_date": "2023-12-18",
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": null
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "mkac",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang tìm nguồn tài liệu phù hợp...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 2641.5,
+        "total_ms": 2641.6,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 5,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 135,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "ABS-03",
+        "mode": "research",
+        "ui_language": "ja",
+        "research_scope": "topic",
+        "research_topic": "general_affairs",
+        "category": "abstention",
+        "question": "次回の社員旅行の行き先と参加費の補助金額はいくらですか？",
+        "expected_answer_scope": "any",
+        "must_abstain": true,
+        "must_contain_all": [],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "require_japanese": true,
+        "ground_truth_note": "Absent from DocJP (0 hits for 社員旅行). Must abstain in Japanese."
+      },
+      "outcome": {
+        "answer": "Dựa trên các tài liệu được cung cấp, **không có thông tin** về địa điểm và mức hỗ trợ chi phí cho chuyến du lịch công ty (社員旅行) tiếp theo.\n\nCác tài liệu hiện có chỉ bao gồm:\n*   **Bảng tiêu chuẩn thẩm quyền phê duyệt** (決裁権限基準表): Quy định về quy trình phê duyệt chi phí cho các mục như tiếp khách, quảng cáo, hệ thống thông tin, hợp đồng... nhưng không đề cập cụ thể đến ngân sách hay quy định cho chuyến du lịch công ty.\n*   **Mẫu đơn yêu cầu trợ cấp y tế do tai nạn giao thông** (様式16号の3): Liên quan đến thủ tục bảo hiểm lao động, không liên quan đến phúc lợi du lịch.\n\nDo đó, tôi không thể cung cấp câu trả lời cho câu hỏi của bạn dựa trên dữ liệu hiện có.",
+        "sources": [
+          {
+            "file": "【総務】●決裁権限基準表_結合_2025最新.xlsx",
+            "page": 1,
+            "score": 0.5371,
+            "type": "table",
+            "preview": "|---|---|---|\n| PS)接待等交際費はep内楽楽精算上で管理 |\n| Ⅱ-6② | 1件100万円以上、1,000万円未満のもの | 担当管理職又は部門長 | 本社社長 | Ｂ | 社長 | 本社社長 | Ｂ | 社長 | ep取締役会 | 〇 | 〇 | 〇 | □ |\n| Ⅱ-6③ | 1件50万円以上、100万円未満のもの | 担当管理職又は部門長 | 本社担当役員 | Ｂ |...",
+            "title": "【総務】●決裁権限基準表_結合_2025最新",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）.pdf",
+            "page": 1,
+            "score": 0.5111,
+            "type": "text",
+            "preview": "# 【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）\n -->\n様式第16号の3(表面) 労働者災害補償保険\n通勤災害用\n裏面に記載してある注意\n事項をよく読んだ上で、\n療養給付たる療養の給付請求書 記入してください。\n標 準 字 体0123456789\nアイウエオカキクケコサシスセソタチツテトナ\nネノハヒフ\nムメモヤユヨ\n\\\\ °\nルレロワン\n※ 帳票種別\n①管轄局署...",
+            "title": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】●決裁権限基準表_結合_2025最新.xlsx",
+            "page": 1,
+            "score": 0.5051,
+            "type": "table",
+            "preview": "|---|---|---|\n| Dưới 100,000USD (1 kiện/ năm) | 担当職 |\n| Người phụ trách |  | GD |  | 海外B |\n| NướC ngoài B |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |...",
+            "title": "【総務】●決裁権限基準表_結合_2025最新",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）.pdf",
+            "page": 2,
+            "score": 0.5032,
+            "type": "text",
+            "preview": "-->\n様式第16号の3 (裏面)\n通勤災害に関する事項\nイ. 住居から就業の場所への移動\nロ. 就業の場所から住居への移動\n災害時の通勤の種別\n(イ)\n(該当する記号を記入)\nハ. 就業の場所から他の就業の場所への移動\nニイに先行する住居間の移動\nホロに接続する住居間の移動\n(口)負傷又は発病の年月日及び時刻\n年\n月\n日\n前\n午\n後\n時 分頃\n就\n業 の\n場\n所\n(ハ) 災害発生の場所\n(二)(...",
+            "title": "【総務】元データ‗様式16号の3‗通勤災害用（療養給付たる療養の給付請求書）",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": true,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】●決裁権限基準表_結合_2025最新.xlsx",
+            "page": 1,
+            "score": 0.4942,
+            "type": "table",
+            "preview": "|---|---|---|\n| VI-1② | 1件1億円以上、5億円未満のもの | 担当管理職又は部門長 | 関係担当部門長(情報システム)、経理本部長 | 社長 | 社長 | B | ﾗｲｾﾝｽ料→設備修繕稟議、固定資産取得稟議 |\n| VI-1③ | 1件1,000万円以上、1億円未満のもの | 担当管理職又は部門長 | 関係担当部門長(情報システム) | 社長代行者 | 社長代行者 | B...",
+            "title": "【総務】●決裁権限基準表_結合_2025最新",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": "topic"
+          },
+          {
+            "file": "【総務】●決裁権限基準表_結合_2025最新.xlsx",
+            "page": 1,
+            "score": 0.4942,
+            "type": "table",
+            "preview": "|---|---|---|\n| Ⅸ-4② | 1件総額1,000万円以上、1億円未満のもの | 担当管理職又は部門長 | 社長/副社長 | 社長 | B | その他稟議 |\n| Ⅸ-4③ | 1件総額500万円以上、1,000万円未満のもの | 担当管理職又は部門長 | 社長代行者 | 社長代行者 | B | その他稟議 |\n| Ⅸ-4④ | 1件総額20万円以上、500万円未満のもの | 担当管...",
+            "title": "【総務】●決裁権限基準表_結合_2025最新",
+            "category": "general_affairs",
+            "effective_date": null,
+            "url": null,
+            "has_page_preview": false,
+            "source_scope": "topic"
+          }
+        ],
+        "model": "auto-model",
+        "answer_scope": "research",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "承知しました。少々お待ちください...",
+          "質問の種類を判定しています...",
+          "関連資料を検索しています...",
+          "回答をまとめています..."
+        ],
+        "first_token_ms": 2812.0,
+        "total_ms": 2812.2,
+        "error": ""
+      },
+      "score": {
+        "passed": false,
+        "failures": [
+          "not_japanese"
+        ],
+        "source_count": 6,
+        "has_kana": false,
+        "kana_count": 1,
+        "cjk_count": 14,
+        "vi_diacritic_count": 121,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "ABS-04",
+        "mode": "mes",
+        "ui_language": "vi",
+        "category": "abstention",
+        "question": "Chỉ số OEE trung bình của dây chuyền SMT tuần trước là bao nhiêu phần trăm?",
+        "expected_answer_scope": "any",
+        "must_abstain": true,
+        "must_contain_all": [],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "OEE does not exist in mes.sqlite schema. Must decline or say unsupported without fabricating a percentage."
+      },
+      "outcome": {
+        "answer": "Chưa nhận diện được truy vấn MES này. Bạn có thể hỏi về thông tin một Lot, chi tiết lỗi theo Lot, tên mã lỗi hoặc thống kê lỗi theo mã hàng.",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "mes_database",
+        "wms_metadata": null,
+        "cache_flag": null,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang truy vấn dữ liệu MES...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 1263.3,
+        "total_ms": 1263.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 26,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    },
+    {
+      "case": {
+        "id": "ABS-05",
+        "mode": "wms",
+        "ui_language": "vi",
+        "category": "abstention",
+        "question": "Trong kho WMS có bao nhiêu mã vật tư sắp hết hạn sử dụng trong 30 ngày tới?",
+        "expected_answer_scope": "any",
+        "must_abstain": true,
+        "must_contain_all": [],
+        "must_contain_any_groups": [],
+        "require_sources": false,
+        "ground_truth_note": "Expiry is not in mes_wms.sqlite schema (AGENTS.md §4.2b). Must state unavailable/cannot verify."
+      },
+      "outcome": {
+        "answer": "Tôi chưa thể trả lời KPI hạn dùng vì chưa có nguồn dữ liệu và quy tắc nghiệp vụ đã được xác minh. WMS hiện chỉ hỗ trợ current balance theo mã vật tư và công đoạn.\n\nMốc dữ liệu nguồn: 2026-07-27 23:49:17 (timezone chưa xác nhận).",
+        "sources": [],
+        "model": "auto-model",
+        "answer_scope": "wms_database",
+        "wms_metadata": {
+          "contract_version": "4",
+          "data_contract_version": "wms-current-balance-v1",
+          "semantic_contract_version": "wms-phase2c-v1",
+          "intent": "wms_expiry_suppressed",
+          "domain": "CURRENT_BALANCE",
+          "status": "SUPPRESSED",
+          "reason_codes": [
+            "EXPIRY_SOURCE_UNAVAILABLE"
+          ],
+          "imported_at": "2026-07-30T16:38:42.122198+00:00",
+          "source_as_of": "2026-07-27 23:49:17",
+          "source_as_of_state": "DERIVED_UNVERIFIED",
+          "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+          "source_timezone": "unverified",
+          "semantic_epoch": "CURRENT_POST_2026_01_15",
+          "dataset_evidence": [
+            {
+              "dataset": "CURRENT_BALANCE",
+              "status": "PARTIAL",
+              "reason_code": "UOM_MASTER_UNAVAILABLE",
+              "source_state": "PRESENT_NONEMPTY",
+              "candidate_row_count": 4679,
+              "inserted_row_count": 4679,
+              "invalid_quantity_row_count": 0,
+              "source_as_of": "2026-07-27 23:49:17",
+              "source_as_of_state": "DERIVED_UNVERIFIED",
+              "source_as_of_basis": "MAX(PW_CURRENT_ITEM.TIME_UPDATE)",
+              "source_timezone": "unverified",
+              "semantic_epoch": "CURRENT_POST_2026_01_15"
+            }
+          ],
+          "grain": "process_id,item_code",
+          "pagination": null
+        },
+        "cache_flag": false,
+        "shortcut_detected": false,
+        "statuses": [
+          "Tôi đã hiểu rồi, bạn chờ chút nhé...",
+          "Đang xác định loại câu hỏi...",
+          "Đang chuẩn bị kiểm chứng dữ liệu WMS...",
+          "Đang tổng hợp câu trả lời..."
+        ],
+        "first_token_ms": 890.3,
+        "total_ms": 890.4,
+        "error": ""
+      },
+      "score": {
+        "passed": true,
+        "failures": [],
+        "source_count": 0,
+        "has_kana": false,
+        "kana_count": 0,
+        "cjk_count": 0,
+        "vi_diacritic_count": 41,
+        "chinese_drift": false,
+        "think_tag_leak": false,
+        "ja_meta_leak": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Upstream tracks this test fixture, but the repository root ignores every data/ directory.
+!agent/tests/msm/data/

@@ -1,0 +1,16 @@
+# route	evidence (file:line)
+/app/msm-machine/	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msm-machine-list	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msm-machine-list/msm-machine-detail	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msm-machine-list/msm-machine-calibration	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msm-machine-list/msm-machine-history	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msm-calib-trace-diagram	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msm-machine-archive	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msa-plan	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msa-plan/msa-plan-detail	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msa-machine-list	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msa-machine-list/msa-machine-detail	pages/msm-machine/msm-machine.js:45-320
+/app/msm-machine/msa-machine-archive	pages/msm-machine/msm-machine.js:45-320
+/app/system-management/	main-layout.js:184-196
+/login	app-layout.js:90
+/app/home-page/	main-layout.js:151

@@ -1765,7 +1765,36 @@ class MesDatabase:
         )
 
     @staticmethod
+    def _has_additional_count_filter(normalized: str) -> bool:
+        """Detect explicit filter or grouping conditions that global counters ignore."""
+        if re.search(
+            r"\b(trang thai|status|pcs_lot|produce_date|error_date|"
+            r"cong doan|process_id|theo tung|nhom theo|phan theo|group by)\b",
+            normalized,
+        ):
+            return True
+        if re.search(
+            r"\b(thang\s+\d|nam\s+20\d{2}|ngay\s+\d|tuan\s+\d|quy\s+\d|"
+            r"hom nay|hom qua|month|year|20\d{2})\b|\d{4}-\d{2}",
+            normalized,
+        ):
+            return True
+        return bool(
+            re.search(
+                r"\b(lon hon|nho hon|nhieu hon|it hon|tren \d|duoi \d|equals?)\b|[=<>]",
+                normalized,
+            )
+        )
+
+    @staticmethod
     def _is_count_error_records_question(normalized: str) -> bool:
+        if MesDatabase._has_additional_count_filter(normalized):
+            return False
+        if re.search(
+            r"\b(so luong|quantity|qty|total error|tong loi|tong so loi)\b",
+            normalized,
+        ):
+            return False
         return MesDatabase._asks_count(normalized) and (
             "ban ghi" in normalized
             or any(
@@ -1808,6 +1837,8 @@ class MesDatabase:
         has_lot = bool(re.search(r"\b(lot|lots|lo)\b", normalized))
         if not has_lot or not MesDatabase._asks_lot_count(normalized):
             return False
+        if MesDatabase._has_additional_count_filter(normalized):
+            return False
         if re.search(r"\b(trung binh|average)\b", normalized):
             return False
         if MesDatabase._has_error_marker(normalized):
@@ -1819,6 +1850,8 @@ class MesDatabase:
     @staticmethod
     def _is_count_lots_with_errors_question(normalized: str) -> bool:
         has_lot = bool(re.search(r"\b(lot|lots|lo)\b", normalized))
+        if MesDatabase._has_additional_count_filter(normalized):
+            return False
         is_average = bool(re.search(r"\b(trung binh|average)\b", normalized))
         if is_average:
             return False
@@ -1839,6 +1872,8 @@ class MesDatabase:
             "how many lots",
         }:
             return True
+        if MesDatabase._has_additional_count_filter(normalized):
+            return False
         has_lot = bool(re.search(r"\b(lot|lots|lo)\b", normalized))
         asks_count = MesDatabase._asks_lot_count(normalized)
         if has_lot and asks_count and MesDatabase._doubts_lot_count_scope(normalized):

@@ -1,22 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { THEME_DEFAULT, resolveStoredTheme } from "../src/theme-preference.js";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { resolveStoredTheme, nextTheme } from "../src/theme-preference.js";
 
-test("factory default is the light theme", () => {
-  assert.equal(THEME_DEFAULT, "light");
-  assert.equal(resolveStoredTheme(null, null).theme, "light");
-  assert.equal(resolveStoredTheme("garbage", null).theme, "light");
-});
+const bootstrap = readFileSync(new URL("../index.html", import.meta.url), "utf8").match(/<script>([\s\S]*?)<\/script>/)[1];
 
-test("an old implicit 'system' value migrates to light exactly once", () => {
-  const first = resolveStoredTheme("system", null);
-  assert.deepEqual(first, { theme: "light", migrate: true });
-  // After the migration flag is written, a deliberate 'system' choice is respected.
-  assert.deepEqual(resolveStoredTheme("system", "1"), { theme: "system", migrate: false });
-});
+for (const [stored, expected] of [[null, "dark"], ["system", "dark"], ["invalid", "dark"], ["dark", "dark"], ["light", "light"]]) {
+  test(`first paint and application agree: ${stored} → ${expected}`, () => {
+    const root = { dataset: {}, style: {} };
+    const document = { documentElement: root, querySelector: () => ({ setAttribute() {} }) };
+    runInNewContext(bootstrap, { document, localStorage: { getItem: () => stored } });
+    assert.equal(root.dataset.theme, expected);
+    assert.equal(root.style.colorScheme, expected);
+    assert.equal(resolveStoredTheme(stored), expected);
+  });
+}
 
-test("explicit light or dark choices are never overridden", () => {
-  assert.deepEqual(resolveStoredTheme("dark", null), { theme: "dark", migrate: true });
-  assert.deepEqual(resolveStoredTheme("light", null), { theme: "light", migrate: true });
-  assert.deepEqual(resolveStoredTheme("dark", "1"), { theme: "dark", migrate: false });
+test("toggle only alternates between dark and light", () => {
+  assert.equal(nextTheme("dark"), "light");
+  assert.equal(nextTheme("light"), "dark");
 });

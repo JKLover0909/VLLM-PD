@@ -53,6 +53,9 @@ MKAC_NO_INFORMATION_ANSWER = "Chưa tìm thấy thông tin phù hợp về nội
 RESEARCH_NO_INFORMATION_ANSWER = (
     "Không tìm thấy thông tin phù hợp trong nhóm tài liệu đã chọn."
 )
+RESEARCH_NO_INFORMATION_ANSWER_JA = (
+    "選択された資料グループ内には、ご質問に該当する情報が見つかりませんでした。"
+)
 MKAC_WEB_CONTEXT_MARKERS = (
     "mkac", "meiko", "công ty", "doanh nghiệp", "website", "trang web",
     "lĩnh vực hoạt động", "ngành nghề", "hồ sơ đăng ký", "đăng ký đầu tư",
@@ -67,11 +70,21 @@ def _has_mkac_web_context(question: str) -> bool:
 
 
 def _is_japanese_text(text: str) -> bool:
-    return bool(re.search(r"[\\u3040-\\u30ff\\u3400-\\u9fff]", text or ""))
+    raw = text or ""
+    if re.search(r"[぀-ヿ]", raw):
+        return True
+    return bool(re.search(r"[㐀-鿿]", raw)) and not bool(
+        re.search(
+            r"[ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]",
+            raw,
+        )
+    )
 
 
-def _no_information_answer(mode: str) -> str:
+def _no_information_answer(mode: str, question: str = "") -> str:
     if mode == "research":
+        if _is_japanese_text(question):
+            return RESEARCH_NO_INFORMATION_ANSWER_JA
         return RESEARCH_NO_INFORMATION_ANSWER
     return MKAC_NO_INFORMATION_ANSWER
 
@@ -315,7 +328,7 @@ class RAGPipeline:
             mode == "research" and not search_results and not image_paths
         ):
             return (
-                _no_information_answer(mode),
+                _no_information_answer(mode, question),
                 [],
                 routed_model,
                 answer_scope,
@@ -514,7 +527,7 @@ class RAGPipeline:
             mode == "research" and not search_results and not image_paths
         ):
             return (
-                _fixed_token_stream(_no_information_answer(mode)),
+                _fixed_token_stream(_no_information_answer(mode, question)),
                 [],
                 routed_model,
                 answer_scope,

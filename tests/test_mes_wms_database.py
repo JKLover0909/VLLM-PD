@@ -1036,3 +1036,24 @@ def test_partial_legacy_capability_is_preserved_in_result(wms_database):
 def test_japanese_quantity_uses_japanese_number_separators():
     assert MesWmsDatabase._quantity("1234", "ja") == "1,234"
     assert MesWmsDatabase._quantity("1234.5", "ja") == "1,234.5"
+
+
+def test_process_id_column_name_is_not_extracted_as_process_code(wms_database):
+    question = (
+        "Trong tồn kho hiện tại WMS, công đoạn (process_id) nào chứa nhiều mã "
+        "vật tư khác nhau nhất và có bao nhiêu mã?"
+    )
+    assert (
+        MesWmsDatabase._extract_code_after(question, MesWmsDatabase.PROCESS_LABEL)
+        is None
+    )
+    assert (
+        MesWmsDatabase._extract_code_after(
+            "Tồn kho process_id: PROC-A", MesWmsDatabase.PROCESS_LABEL
+        )
+        == "PROC-A"
+    )
+    result = wms_database.query_question(question, assume_wms=True)
+    assert result is not None
+    assert result.intent != "wms_not_found"
+    assert "_id" not in result.fallback_answer

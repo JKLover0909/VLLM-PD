@@ -1,0 +1,2836 @@
+{
+ "model": "Qwen3.5-9B-Q4_K_M",
+ "summary": {
+  "A": {
+   "n": 82,
+   "ok": 76,
+   "acc": 0.927,
+   "wilson_lo": 0.849,
+   "errors": 0,
+   "p50_s": 5.4,
+   "p95_s": 10.1,
+   "avg_tools": 1.28
+  },
+  "B": {
+   "n": 82,
+   "ok": 76,
+   "acc": 0.927,
+   "wilson_lo": 0.849,
+   "errors": 0,
+   "p50_s": 3.2,
+   "p95_s": 5.6,
+   "avg_tools": 0.99
+  }
+ },
+ "records": [
+  {
+   "branch": "A",
+   "qid": "total.0",
+   "q": "Hiện có tổng cộng bao nhiêu thiết bị đo trong hệ thống?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện hệ thống đang quản lý tổng cộng **32 thiết bị đo**.\n\nChi tiết theo trạng thái hiển thị:\n- Đang hiệu chuẩn (In progress): 7 máy\n- Quá hạn (Overdue): 12 máy\n- Chưa hiệu chuẩn (Start calibration): 4 máy\n- Không cần hiệu chuẩn (No need calibration): 9 máy\n\nChi tiết theo trạng thái máy:\n- Hoạt động (Active): 29 máy\n- Chưa sử dụng (Unused): 1 máy\n- Đã loại (Scrap): 2 máy\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 5.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "total.0",
+   "q": "Hiện có tổng cộng bao nhiêu thiết bị đo trong hệ thống?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hệ thống hiện có tổng cộng **32** thiết bị đo.\n\nChi tiết theo trạng thái hiển thị:\n- Quá hạn: 12 máy\n- Đang hiệu chuẩn: 7 máy\n- Bắt đầu hiệu chuẩn: 4 máy\n- Không cần hiệu chuẩn: 9 máy",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 3.92,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "total.0",
+   "q": "Hiện có tổng cộng bao nhiêu thiết bị đo trong hệ thống?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Tổng cộng hiện có **32 thiết bị đo** trong hệ thống.\n\nChi tiết theo trạng thái hiển thị:\n- Đang hiệu chuẩn (In progress): 7 máy\n- Quá hạn (Overdue): 12 máy\n- Chưa hiệu chuẩn (Start calibration): 4 máy\n- Không cần hiệu chuẩn (No need calibration): 9 máy\n\nChi tiết theo trạng thái máy:\n- Hoạt động (Active): 29 máy\n- Chưa sử dụng (Unused): 1 máy\n- Đã loại (Scrap): 2 máy\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 5.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "total.0",
+   "q": "Hiện có tổng cộng bao nhiêu thiết bị đo trong hệ thống?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hệ thống hiện có tổng cộng **32** thiết bị đo.\n\nChi tiết theo trạng thái hiển thị:\n*   Đang hiệu chuẩn (In progress): 7 máy\n*   Quá hạn (Overdue): 12 máy\n*   Chưa cần hiệu chuẩn (No need calibration): 9 máy\n*   Bắt đầu hiệu chuẩn (Start calibration): 4 máy",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.95,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "total.1",
+   "q": "Tổng số máy đang quản lý là bao nhiêu?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Tổng số máy đang quản lý là **32 máy**.\n\nChi tiết theo trạng thái hiển thị:\n- Đang hiệu chuẩn: 7 máy\n- Quá hạn: 12 máy\n- Chưa cần hiệu chuẩn: 9 máy\n- Sắp đến hạn: 4 máy\n\nChi tiết theo trạng thái máy:\n- Hoạt động: 29 máy\n- Chưa sử dụng: 1 máy\n- Đã loại bỏ: 2 máy\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 10.14,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "total.1",
+   "q": "Tổng số máy đang quản lý là bao nhiêu?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Tổng số máy đang quản lý là 32 máy.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.95,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "total.1",
+   "q": "Tổng số máy đang quản lý là bao nhiêu?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Tổng số máy đang quản lý là **32 máy**.\n\nChi tiết theo trạng thái hiển thị:\n- Đang hiệu chuẩn (In progress): 7 máy\n- Quá hạn (Overdue): 12 máy\n- Chưa hiệu chuẩn (Start calibration): 4 máy\n- Không cần hiệu chuẩn (No need calibration): 9 máy\n\nChi tiết theo trạng thái máy:\n- Hoạt động (Active): 29 máy\n- Chưa sử dụng (Unused): 1 máy\n- Đã loại (Scrap): 2 máy\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 5.01,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "total.1",
+   "q": "Tổng số máy đang quản lý là bao nhiêu?",
+   "gold": [
+    "32"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Tổng số máy đang quản lý là 32 máy.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 0.97,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "st-Active.0",
+   "q": "Có bao nhiêu máy ở trạng thái Active?",
+   "gold": [
+    "29"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện tại có **29 máy** ở trạng thái Active.\n\nNguồn: Tổng quan thiết bị đo",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 4.28,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "st-Active.0",
+   "q": "Có bao nhiêu máy ở trạng thái Active?",
+   "gold": [
+    "29"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có 29 máy ở trạng thái Active.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 1.45,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "st-Active.0",
+   "q": "Có bao nhiêu máy ở trạng thái Active?",
+   "gold": [
+    "29"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện tại hệ thống có **29 máy** ở trạng thái Active.\n\nNguồn: Tổng quan thiết bị đo",
+   "tools": [
+    "search_docs",
+    "get_overview"
+   ],
+   "secs": 4.19,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "st-Active.0",
+   "q": "Có bao nhiêu máy ở trạng thái Active?",
+   "gold": [
+    "29"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Có 29 máy ở trạng thái Active.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 1.25,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "st-Scrap.0",
+   "q": "Có bao nhiêu máy ở trạng thái Scrap?",
+   "gold": [
+    "2"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện tại hệ thống có **2 máy** ở trạng thái **No need calibration** (không cần hiệu chuẩn), không có máy nào ở trạng thái **Scrap**.\n\nCác máy này nằm ở:\n- LASER HOLE INSPECTION: Máy test 10 (PIC: 026360 - Đinh Mạnh Hoàng)\n- MATERIAL CUTTING: Đồng hồ đo nhiệt độ độ ẩm Thermo-Hygrometer (PIC: 022178 - Nguyễn Văn Hùng)\n\nNguồn: Công cụ bảng dữ liệu và thao tác hàng loạt",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 6.35,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "st-Scrap.0",
+   "q": "Có bao nhiêu máy ở trạng thái Scrap?",
+   "gold": [
+    "2"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Có 2 máy ở trạng thái Scrap.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.02,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "st-Scrap.0",
+   "q": "Có bao nhiêu máy ở trạng thái Scrap?",
+   "gold": [
+    "2"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện tại hệ thống không có máy nào ở trạng thái **Scrap**.\n\nTuy nhiên, có 2 máy ở trạng thái **No need calibration** (không cần hiệu chuẩn):\n- Mã máy: May10 (Bộ phận: LASER HOLE INSPECTION)\n- Mã máy: HD-07-06 (Bộ phận: MATERIAL CUTTING)\n\nNguồn: Công cụ bảng dữ liệu và thao tác hàng loạt",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 5.23,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "st-Scrap.0",
+   "q": "Có bao nhiêu máy ở trạng thái Scrap?",
+   "gold": [
+    "2"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Có 2 máy ở trạng thái Scrap.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.1,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "st-Unused.0",
+   "q": "Có bao nhiêu máy ở trạng thái Unused?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện tại có **1 máy** ở trạng thái **Unused**.\n\nNguồn: Tổng quan thiết bị đo",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.45,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "st-Unused.0",
+   "q": "Có bao nhiêu máy ở trạng thái Unused?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có **1 máy** ở trạng thái Unused.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 1.16,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "st-Unused.0",
+   "q": "Có bao nhiêu máy ở trạng thái Unused?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **1 máy** ở trạng thái **Unused**.\n\nNguồn: Tổng quan thiết bị đo",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.15,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "st-Unused.0",
+   "q": "Có bao nhiêu máy ở trạng thái Unused?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **1** máy ở trạng thái Unused.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 1.77,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "msa.0",
+   "q": "Bao nhiêu máy thuộc diện MSA?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện tại có **9 máy** thuộc diện **MSA** (không cần hiệu chuẩn).\n\nDanh sách các máy:\n- **TEST123** (Bộ phận: MSAP)\n- **MAYcuaTien** (Bộ phận: MSAP)\n- **huyTestHasProject2** (Bộ phận: BAKING (MATERIAL))\n- **Mat12** (Bộ phận: LASER HOLE INSPECTION)\n- **huyTestHasProject** (Bộ phận: BAKING (MATERIAL))\n- **May10** (Bộ phận: LASER HOLE INSPECTION)\n- **May8** (Bộ phận: DESMEAR_HORIZONTAL)\n- **May6** (Bộ phận: FILLED PLATING)\n- **HD-07-06** (Bộ phận: MATERIAL CUTTING)\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 5.88,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "B",
+   "qid": "msa.0",
+   "q": "Bao nhiêu máy thuộc diện MSA?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Để trả lời chính xác, tôi cần biết bạn muốn xem kế hoạch MSA cho năm nào? (Ví dụ: năm nay 2026, năm sau 2027, hay năm trước 2025).",
+   "tools": [],
+   "secs": 2.23,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "A",
+   "qid": "msa.0",
+   "q": "Bao nhiêu máy thuộc diện MSA?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện tại hệ thống có **9 máy** thuộc diện MSA (không cần hiệu chuẩn).\n\nDanh sách các máy này:\n- **TEST123** (Bộ phận: MSAP)\n- **MAYcuaTien** (Bộ phận: MSAP)\n- **huyTestHasProject2** (Bộ phận: BAKING (MATERIAL))\n- **Mat12** (Bộ phận: LASER HOLE INSPECTION)\n- **huyTestHasProject** (Bộ phận: BAKING (MATERIAL))\n- **May10** (Bộ phận: LASER HOLE INSPECTION)\n- **May8** (Bộ phận: DESMEAR_HORIZONTAL)\n- **May6** (Bộ phận: FILLED PLATING)\n- **HD-07-06** (Bộ phận: MATERIAL CUTTING)\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.36,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "B",
+   "qid": "msa.0",
+   "q": "Bao nhiêu máy thuộc diện MSA?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Có 5 máy thuộc diện MSA trong năm 2026.",
+   "tools": [
+    "get_msa_plan"
+   ],
+   "secs": 1.11,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "A",
+   "qid": "msa.1",
+   "q": "Số thiết bị phải làm MSA là bao nhiêu?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Tài liệu hệ thống MSM không có thông tin về số lượng thiết bị phải làm MSA. Để biết số thiết bị phải làm MSA, bạn cần xem danh sách thiết bị MSA trên màn hình [MSA Machine List](http://192.84.100.67:1210/app/msm-machine/msa-machine-list) trong mục Quản lý thiết bị đo.\n\nNguồn: Hỏi đáp > Làm thế nào để một thiết bị bên MSM xuất hiện bên phân hệ đánh giá MSA",
+   "tools": [
+    "search_docs"
+   ],
+   "secs": 6.36,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "B",
+   "qid": "msa.1",
+   "q": "Số thiết bị phải làm MSA là bao nhiêu?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Có 5 thiết bị phải làm MSA trong năm 2026.",
+   "tools": [
+    "get_msa_plan"
+   ],
+   "secs": 3.84,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "A",
+   "qid": "msa.1",
+   "q": "Số thiết bị phải làm MSA là bao nhiêu?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Tài liệu hệ thống MSM không có thông tin về số lượng thiết bị phải làm MSA. Để biết số thiết bị MSA, bạn cần xem danh sách thiết bị MSA tại màn hình [Quản lý thiết bị đo > MSA Machine List](http://192.84.100.67:1210/app/msm-machine/msa-machine-list).\n\nNguồn: Hỏi đáp > Làm thế nào để một thiết bị bên MSM xuất hiện bên phân hệ đánh giá MSA",
+   "tools": [
+    "search_docs"
+   ],
+   "secs": 4.76,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "B",
+   "qid": "msa.1",
+   "q": "Số thiết bị phải làm MSA là bao nhiêu?",
+   "gold": [
+    "18"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Có 5 thiết bị phải làm MSA trong năm 2026.",
+   "tools": [
+    "get_msa_plan"
+   ],
+   "secs": 1.43,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "A",
+   "qid": "dep-DESMEAR_HORIZONTAL.0",
+   "q": "Bộ phận DESMEAR_HORIZONTAL đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận **DESMEAR_HORIZONTAL** hiện có tổng cộng **5 máy**.\n\nChi tiết theo trạng thái:\n*   **Quá hạn (Overdue):** 2 máy\n    *   Mã máy: May9 (trễ 324 ngày)\n    *   Mã máy: Test2026123 (trễ 11 ngày)\n*   **Đang hiệu chuẩn (In progress):** 2 máy\n    *   Mã máy: Test1\n    *   Mã máy: May11\n*   **Không cần hiệu chuẩn (No need calibration):** 1 máy\n    *   Mã máy: May8\n\nTất cả các máy trong bộ phận này đều do PIC: 004970 (Nguyễn Thị Thanh) phụ trách.\n\nNguồn: Dữ liệu hệ thống",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 5.98,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-DESMEAR_HORIZONTAL.0",
+   "q": "Bộ phận DESMEAR_HORIZONTAL đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận DESMEAR_HORIZONTAL đang có tổng cộng **5 máy**.\n\nChi tiết các máy:\n- **Test1**: Đang hiệu chuẩn (In progress), quá hạn 332 ngày.\n- **May9**: Quá hạn (Overdue), quá hạn 324 ngày.\n- **May11**: Đang hiệu chuẩn (In progress), quá hạn 292 ngày.\n- **Test2026123**: Quá hạn (Overdue), quá hạn 11 ngày.\n- **May8**: Không cần hiệu chuẩn (No need calibration).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.88,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-DESMEAR_HORIZONTAL.0",
+   "q": "Bộ phận DESMEAR_HORIZONTAL đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận **DESMEAR_HORIZONTAL** đang có tổng cộng **5 máy**.\n\nChi tiết theo trạng thái:\n*   **Quá hạn (Overdue):** 2 máy\n    *   Mã máy: May9 (Trễ 324 ngày)\n    *   Mã máy: Test2026123 (Trễ 11 ngày)\n*   **Đang hiệu chuẩn (In progress):** 2 máy\n    *   Mã máy: Test1 (Trễ 332 ngày)\n    *   Mã máy: May11 (Trễ 292 ngày)\n*   **Không cần hiệu chuẩn (No need calibration):** 1 máy\n    *   Mã máy: May8\n\nTất cả các máy đều được phụ trách bởi PIC: 004970 (Nguyễn Thị Thanh).\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.94,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-DESMEAR_HORIZONTAL.0",
+   "q": "Bộ phận DESMEAR_HORIZONTAL đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận DESMEAR_HORIZONTAL hiện có **5 máy** theo dõi.\n\nChi tiết theo trạng thái hiệu chuẩn:\n*   **Đang hiệu chuẩn (In progress):** 2 máy (Test1, May11)\n*   **Quá hạn (Overdue):** 2 máy (May9, Test2026123)\n*   **Không cần hiệu chuẩn (No need calibration):** 1 máy (May8)",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.03,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-LASER HOLE INSPECTION.0",
+   "q": "Bộ phận LASER HOLE INSPECTION đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận **LASER HOLE INSPECTION** hiện có tổng cộng **5 máy**.\n\nChi tiết tình trạng của các máy:\n*   **Quá hạn (Overdue):** 2 máy\n    *   Mã máy: Checkmay)2611 (Hạn: 18/12/2025)\n    *   Mã máy: HA-06-01 (Hạn: 25/12/2025)\n*   **Đang hiệu chuẩn (In progress):** 1 máy\n    *   Mã máy: Mat11 (Hạn: 10/08/2026)\n*   **Không cần hiệu chuẩn (No need calibration):** 2 máy\n    *   Mã máy: Mat12\n    *   Mã máy: May10\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.46,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-LASER HOLE INSPECTION.0",
+   "q": "Bộ phận LASER HOLE INSPECTION đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận LASER HOLE INSPECTION đang có tổng cộng **5 máy**.\n\nChi tiết trạng thái của các máy:\n- **Quá hạn (Overdue):** 2 máy (Checkmay)2611, HA-06-01)\n- **Đang hiệu chuẩn (In progress):** 1 máy (Mat11)\n- **Không cần hiệu chuẩn (No need calibration):** 2 máy (Mat12, May10)",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.62,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-LASER HOLE INSPECTION.0",
+   "q": "Bộ phận LASER HOLE INSPECTION đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận **LASER HOLE INSPECTION** đang có tổng cộng **5 máy**.\n\nChi tiết tình trạng của từng máy:\n*   **2 máy quá hạn (Overdue):**\n    *   Mã máy: Checkmay)2611 (Hạn: 18/12/2025)\n    *   Mã máy: HA-06-01 (Hạn: 25/12/2025)\n*   **1 máy đang hiệu chuẩn (In progress):**\n    *   Mã máy: Mat11 (Hạn: 10/08/2026)\n*   **2 máy không cần hiệu chuẩn (No need calibration):**\n    *   Mã máy: Mat12\n    *   Mã máy: May10\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.81,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-LASER HOLE INSPECTION.0",
+   "q": "Bộ phận LASER HOLE INSPECTION đang có bao nhiêu máy?",
+   "gold": [
+    "5"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận LASER HOLE INSPECTION đang có tổng cộng **5 máy**.\n\nChi tiết trạng thái của các máy:\n- **Quá hạn (Overdue):** 2 máy (Checkmay)2611, HA-06-01)\n- **Đang hiệu chuẩn (In progress):** 1 máy (Mat11)\n- **Không cần hiệu chuẩn (No need calibration):** 2 máy (Mat12, May10)",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 5.23,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-MSAP.0",
+   "q": "Bộ phận MSAP đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận MSAP hiện có tổng cộng **3 máy**:\n\n*   **MSAP Model**: Trạng thái **Quá hạn** (Overdue), hạn hiệu chuẩn hiện tại là 03/11/2026 (trễ 11 ngày).\n*   **TEST123**: Trạng thái **Không cần hiệu chuẩn** (No need calibration).\n*   **MAYcuaTien**: Trạng thái **Không cần hiệu chuẩn** (No need calibration).\n\nNguồn: Kết quả tìm kiếm thiết bị",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 5.62,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-MSAP.0",
+   "q": "Bộ phận MSAP đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận MSAP đang có tổng cộng **3 máy**:\n\n1.  **MSAP Model**: Trạng thái *Quá hạn* (Overdue), PIC: admin.\n2.  **TEST123**: Trạng thái *Không cần hiệu chuẩn* (No need calibration), PIC: admin.\n3.  **MAYcuaTien**: Trạng thái *Không cần hiệu chuẩn* (No need calibration), PIC: admin.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.96,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-MSAP.0",
+   "q": "Bộ phận MSAP đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận MSAP đang có **3 máy**.\n\nChi tiết:\n- **MSAP Model**: Trạng thái *Quá hạn* (Overdue), hạn hiện tại 03/11/2026 (trễ 11 ngày).\n- **TEST123**: Trạng thái *Không cần hiệu chuẩn* (No need calibration).\n- **MAYcuaTien**: Trạng thái *Không cần hiệu chuẩn* (No need calibration).\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 5.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-MSAP.0",
+   "q": "Bộ phận MSAP đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận MSAP đang có tổng cộng **3** máy.\n\nChi tiết:\n1.  **MSAP Model**: Trạng thái **Overdue** (Quá hạn), PIC: admin (Admin).\n2.  **TEST123**: Trạng thái **No need calibration**, PIC: admin (Admin).\n3.  **MAYcuaTien**: Trạng thái **No need calibration**, PIC: admin (Admin).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.45,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-BAKING (MATERIAL).0",
+   "q": "Bộ phận BAKING (MATERIAL) đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận **BAKING (MATERIAL)** hiện đang có tổng cộng **3 máy** theo dõi trong hệ thống.\n\nChi tiết:\n*   **huyTest7**: Đang hiệu chuẩn (Start calibration), hạn 02/10/2027.\n*   **huyTestHasProject**: Không cần hiệu chuẩn (No need calibration).\n*   **huyTestHasProject**: Không cần hiệu chuẩn (No need calibration).\n\nNguồn: Dữ liệu hệ thống",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.37,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-BAKING (MATERIAL).0",
+   "q": "Bộ phận BAKING (MATERIAL) đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận BAKING (MATERIAL) đang có **3 máy**.\n\nChi tiết:\n1.  **huyTest7**: Trạng thái đang hiệu chuẩn (Start calibration), PIC: pd (Charler).\n2.  **huyTestHasProject2**: Không cần hiệu chuẩn (No need calibration), PIC: 004970 (Nguyễn Thị Thanh).\n3.  **huyTestHasProject**: Không cần hiệu chuẩn (No need calibration), PIC: 004970 (Nguyễn Thị Thanh).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.94,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-BAKING (MATERIAL).0",
+   "q": "Bộ phận BAKING (MATERIAL) đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận **BAKING (MATERIAL)** đang có tổng cộng **3 máy**:\n\n*   **huyTest7**: Đang hiệu chuẩn (Start calibration), hạn 02/10/2027.\n*   **huyTestHasProject2**: Không cần hiệu chuẩn (No need calibration).\n*   **huyTestHasProject**: Không cần hiệu chuẩn (No need calibration).\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.24,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-BAKING (MATERIAL).0",
+   "q": "Bộ phận BAKING (MATERIAL) đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận BAKING (MATERIAL) đang có **3 máy**.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 2.69,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-PTH _FLASH PLATING.0",
+   "q": "Bộ phận PTH _FLASH PLATING đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận **PTH _FLASH PLATING** hiện có **3 máy** đang theo dõi trong hệ thống:\n\n1.  **Testmay**: Trạng thái **Overdue** (Quá hạn), hạn hiện tại 09/12/2025 (trễ 340 ngày). PIC: Nguyễn Văn Điệp.\n2.  **May3**: Trạng thái **In progress** (Đang hiệu chuẩn), hạn hiện tại 19/01/2026 (trễ 299 ngày). PIC: Nguyễn Thị Thanh.\n3.  **May4**: Trạng thái **In progress** (Đang hiệu chuẩn), hạn hiện tại 03/08/2026 (trễ 103 ngày). PIC: Nguyễn Thị Thanh.\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.07,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-PTH _FLASH PLATING.0",
+   "q": "Bộ phận PTH _FLASH PLATING đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Bộ phận PTH _FLASH PLATING đang có **3 máy**:\n\n1. **Testmay**: Trạng thái Overdue (quá hạn 340 ngày), PIC: Nguyễn Văn Điệp.\n2. **Máy Test 3**: Trạng thái In progress (đang hiệu chuẩn), PIC: Nguyễn Thị Thanh.\n3. **Máy Test 4**: Trạng thái In progress (đang hiệu chuẩn), PIC: Nguyễn Thị Thanh.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.79,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dep-PTH _FLASH PLATING.0",
+   "q": "Bộ phận PTH _FLASH PLATING đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận **PTH _FLASH PLATING** hiện có tổng cộng **3 máy** đang theo dõi.\n\nDanh sách chi tiết:\n*   **Testmay**: Trạng thái **Quá hạn (Overdue)**, hạn hiệu chuẩn 09/12/2025 (trễ 340 ngày). PIC: 001062 (Nguyễn Văn Điệp).\n*   **May3**: Trạng thái **Đang hiệu chuẩn (In progress)**, hạn hiệu chuẩn 19/01/2026 (trễ 299 ngày). PIC: 004970 (Nguyễn Thị Thanh).\n*   **May4**: Trạng thái **Đang hiệu chuẩn (In progress)**, hạn hiệu chuẩn 03/08/2026 (trễ 103 ngày). PIC: 004970 (Nguyễn Thị Thanh).\n\n*Lưu ý: Các máy có trạng thái \"In progress\" nhưng hiển thị \"Còn/trễ (ngày)\" là số âm có thể do hệ thống đang tính toán chu kỳ hiệu chuẩn hoặc đã quá hạn trong chu kỳ này nhưng đang trong quá trình xử lý.*\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 8.22,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dep-PTH _FLASH PLATING.0",
+   "q": "Bộ phận PTH _FLASH PLATING đang có bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Bộ phận PTH _FLASH PLATING hiện có **3 máy** đang theo dõi:\n1.  **Testmay**: Trạng thái quá hạn (Overdue).\n2.  **Máy Test 3**: Đang hiệu chuẩn (In progress).\n3.  **Máy Test 4**: Đang hiệu chuẩn (In progress).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 2.84,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-004970.0",
+   "q": "Nhân viên mã 004970 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã **004970** (Nguyễn Thị Thanh) đang phụ trách tổng cộng **9 máy**.\n\nPhân bố theo trạng thái:\n*   **Quá hạn (Overdue):** 2 máy\n*   **Đang hiệu chuẩn (In progress):** 4 máy\n*   **Không cần hiệu chuẩn (No need calibration):** 3 máy\n\nPhân bố theo bộ phận:\n*   **DESMEAR_HORIZONTAL:** 5 máy\n*   **PTH _FLASH PLATING:** 2 máy\n*   **BAKING (MATERIAL):** 2 máy\n\nNguồn: Kết quả tìm kiếm thiết bị",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.95,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "pic-004970.0",
+   "q": "Nhân viên mã 004970 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã 004970 (Nguyễn Thị Thanh) đang phụ trách tổng cộng **9 máy**.\n\nChi tiết theo trạng thái:\n*   Đang hiệu chuẩn: 4 máy\n*   Quá hạn: 2 máy\n*   Không cần hiệu chuẩn: 3 máy",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.53,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-004970.0",
+   "q": "Nhân viên mã 004970 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã 004970 (Nguyễn Thị Thanh) đang phụ trách tổng cộng **9 máy**.\n\nChi tiết tình trạng của các máy này:\n*   **Quá hạn (Overdue):** 2 máy\n    *   Test1 (Quá hạn 332 ngày)\n    *   May9 (Quá hạn 324 ngày)\n    *   Test2026123 (Quá hạn 11 ngày)\n*   **Đang hiệu chuẩn (In progress):** 4 máy\n    *   May3\n    *   May11\n    *   May4\n    *   Test1\n*   **Không cần hiệu chuẩn (No need calibration):** 3 máy\n    *   huyTestHasProject2\n    *   huyTestHasProject\n    *   May8\n\nCác máy này thuộc 3 bộ phận: DESMEAR_HORIZONTAL, PTH _FLASH PLATING và BAKING (MATERIAL).\n\nNguồn: Kết quả tìm kiếm thiết bị",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 7.7,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "pic-004970.0",
+   "q": "Nhân viên mã 004970 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã 004970 (Nguyễn Thị Thanh) đang phụ trách tổng cộng **9 máy**.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 2.31,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-022178.0",
+   "q": "Nhân viên mã 022178 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "4"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã **022178 (Nguyễn Văn Hùng)** đang phụ trách tổng cộng **3 máy**.\n\nChi tiết:\n- Tổng số máy: 3\n- Máy quá hạn: 0\n- Máy sắp đến hạn: 0\n- Máy đang hiệu chuẩn: 1\n- Tỷ lệ máy quá hạn: 0%",
+   "tools": [
+    "compare_groups"
+   ],
+   "secs": 4.61,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "B",
+   "qid": "pic-022178.0",
+   "q": "Nhân viên mã 022178 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "4"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã 022178 (Nguyễn Văn Hùng) đang phụ trách 4 máy.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 2.49,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-022178.0",
+   "q": "Nhân viên mã 022178 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "4"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã 022178 (Nguyễn Văn Hùng) đang phụ trách tổng cộng **4 máy**.\n\nChi tiết các máy theo trạng thái:\n*   **Quá hạn (In progress):** 1 máy (Mat11 - Bộ phận LASER HOLE INSPECTION)\n*   **Đang hiệu chuẩn (Start calibration):** 1 máy (Checkmay2711 - Bộ phận LASER PRE_TREATMENT)\n*   **Không cần hiệu chuẩn (No need calibration):** 2 máy (Mat12 và HD-07-06)\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.67,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "pic-022178.0",
+   "q": "Nhân viên mã 022178 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "4"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã 022178 (Nguyễn Văn Hùng) đang phụ trách **4 máy**.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.27,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-001062.0",
+   "q": "Nhân viên mã 001062 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã 001062 (Nguyễn Văn Điệp) đang phụ trách **3 máy**.\n\nTất cả 3 máy này đều đang ở trạng thái **Quá hạn (Overdue)**:\n*   **Test2** (Bộ phận: XRAY DRILLING) - Quá hạn 346 ngày.\n*   **Testmay** (Bộ phận: PTH _FLASH PLATING) - Quá hạn 340 ngày.\n*   **HA-06-01** (Bộ phận: LASER HOLE INSPECTION) - Quá hạn 324 ngày.\n\nNguồn: Kết quả tra cứu thiết bị",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.45,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "pic-001062.0",
+   "q": "Nhân viên mã 001062 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã 001062 (Nguyễn Văn Điệp) đang phụ trách 3 máy. Trong đó, cả 3 máy đều đang quá hạn hiệu chuẩn.",
+   "tools": [
+    "compare_groups"
+   ],
+   "secs": 1.71,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-001062.0",
+   "q": "Nhân viên mã 001062 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã **001062** (Nguyễn Văn Điệp) đang phụ trách tổng cộng **3 máy**.\n\nTất cả 3 máy đều ở trạng thái **Quá hạn (Overdue)**:\n1.  **Test2** (Bộ phận: XRAY DRILLING) - Quá hạn 346 ngày.\n2.  **Testmay** (Bộ phận: PTH _FLASH PLATING) - Quá hạn 340 ngày.\n3.  **HA-06-01** (Bộ phận: LASER HOLE INSPECTION) - Quá hạn 324 ngày.\n\nNguồn: Kết quả tìm kiếm thiết bị",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.52,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "pic-001062.0",
+   "q": "Nhân viên mã 001062 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã 001062 (Nguyễn Văn Điệp) đang phụ trách 3 máy.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.24,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-026360.0",
+   "q": "Nhân viên mã 026360 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã 026360 (Đinh Mạnh Hoàng) đang phụ trách tổng cộng **2 máy**.\n\nChi tiết:\n- Máy quá hạn: 1\n- Máy đang hiệu chuẩn: 1\n- Máy sắp đến hạn: 0\n\nNguồn: So sánh theo người phụ trách",
+   "tools": [
+    "compare_groups"
+   ],
+   "secs": 3.8,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "B",
+   "qid": "pic-026360.0",
+   "q": "Nhân viên mã 026360 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Nhân viên mã 026360 (Đinh Mạnh Hoàng) đang phụ trách **3 máy**:\n\n1.  **Test3**: Bộ phận XRAY DRILLING, trạng thái quá hạn (Overdue).\n2.  **completeOverdueTest**: Bộ phận MATERIAL CUTTING, đang hiệu chuẩn (In progress).\n3.  **May10**: Bộ phận LASER HOLE INSPECTION, không cần hiệu chuẩn (No need calibration).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.44,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "pic-026360.0",
+   "q": "Nhân viên mã 026360 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã 026360 (Đinh Mạnh Hoàng) đang phụ trách tổng cộng **3 máy**:\n\n1. **Test3** (Bộ phận: XRAY DRILLING) - Trạng thái: Quá hạn (Overdue)\n2. **completeOverdueTest** (Bộ phận: MATERIAL CUTTING) - Trạng thái: Đang hiệu chuẩn (In progress)\n3. **May10** (Bộ phận: LASER HOLE INSPECTION) - Trạng thái: Không cần hiệu chuẩn (No need calibration)\n\nNguồn: search_machines",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 7.26,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "pic-026360.0",
+   "q": "Nhân viên mã 026360 đang phụ trách bao nhiêu máy?",
+   "gold": [
+    "3"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Nhân viên mã 026360 (Đinh Mạnh Hoàng) đang phụ trách 2 máy.",
+   "tools": [
+    "compare_groups"
+   ],
+   "secs": 3.37,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "A",
+   "qid": "ov-overdue.0",
+   "q": "Hiện có bao nhiêu máy đang quá hạn hiệu chuẩn?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện tại có **12 máy** đang quá hạn hiệu chuẩn.\n\nChi tiết phân bố theo bộ phận:\n- LASER DRILLING: 1 máy\n- AOI: 1 máy\n- XRAY DRILLING: 2 máy\n- PTH _FLASH PLATING: 1 máy\n- HALF ETCHING: 1 máy\n- LASER HOLE INSPECTION: 2 máy\n- DESMEAR_HORIZONTAL: 2 máy\n- MSAP: 1 máy\n- AVIINS_01: 1 máy\n\nMáy quá hạn nhất là máy **huyTest5** (trễ 369 ngày) và **HD-01-05** (trễ 353 ngày).\n\nNguồn: machine-list - Trạng thái hiển thị",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 9.84,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-overdue.0",
+   "q": "Hiện có bao nhiêu máy đang quá hạn hiệu chuẩn?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có **12 máy** đang quá hạn hiệu chuẩn.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 2.78,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "ov-overdue.0",
+   "q": "Hiện có bao nhiêu máy đang quá hạn hiệu chuẩn?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **12 máy** đang quá hạn hiệu chuẩn.\n\nCác máy này thuộc các bộ phận sau:\n- LASER DRILLING: 1 máy\n- AOI: 1 máy\n- XRAY DRILLING: 2 máy\n- PTH _FLASH PLATING: 1 máy\n- HALF ETCHING: 1 máy\n- LASER HOLE INSPECTION: 2 máy\n- DESMEAR_HORIZONTAL: 2 máy\n- MSAP: 1 máy\n- AVIINS_01: 1 máy\n\nMáy quá hạn nhất là máy **huyTest5** (quá hạn 369 ngày) và **HD-01-05** (quá hạn 353 ngày).\n\nNguồn: machine-list",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 10.33,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-overdue.0",
+   "q": "Hiện có bao nhiêu máy đang quá hạn hiệu chuẩn?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **12 máy** đang quá hạn hiệu chuẩn.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.33,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "ov-overdue.1",
+   "q": "Số máy Overdue hôm nay là bao nhiêu?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hôm nay (14/11/2026), số máy đo đang ở trạng thái **Overdue** là **12 máy**.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 5.33,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-overdue.1",
+   "q": "Số máy Overdue hôm nay là bao nhiêu?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hôm nay có **12 máy** đang ở trạng thái quá hạn (Overdue).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.77,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "ov-overdue.1",
+   "q": "Số máy Overdue hôm nay là bao nhiêu?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hôm nay (14/11/2026), số máy có trạng thái **Overdue** là **12 máy**.\n\nNguồn: Tổng quan thiết bị đo",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 3.99,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-overdue.1",
+   "q": "Số máy Overdue hôm nay là bao nhiêu?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hôm nay có 12 máy đang ở trạng thái Overdue (quá hạn).",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 3.52,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "ov-inprog.0",
+   "q": "Bao nhiêu máy đang trong quá trình hiệu chuẩn?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có **7 máy** đang trong quá trình hiệu chuẩn (trạng thái *In progress*).\n\nChi tiết theo bộ phận:\n- **DESMEAR_HORIZONTAL**: 2 máy (Test1, May11)\n- **PTH _FLASH PLATING**: 2 máy (May3, May4)\n- **LASER HOLE INSPECTION**: 1 máy (Mat11)\n- **MATERIAL CUTTING**: 1 máy (completeOverdueTest)\n- **FE**: 1 máy (May99)\n\nNguồn: Danh sách thiết bị > Trạng thái hiệu chuẩn",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 6.39,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-inprog.0",
+   "q": "Bao nhiêu máy đang trong quá trình hiệu chuẩn?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có 7 máy đang trong quá trình hiệu chuẩn (trạng thái \"In progress\").",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.07,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "ov-inprog.0",
+   "q": "Bao nhiêu máy đang trong quá trình hiệu chuẩn?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **7 máy** đang trong quá trình hiệu chuẩn (trạng thái \"In progress\").\n\nChi tiết các máy đang hiệu chuẩn:\n- **Test1** (DESMEAR_HORIZONTAL) - Hạn: 17/12/2025 (trễ 332 ngày)\n- **May3** (PTH _FLASH PLATING) - Hạn: 19/01/2026 (trễ 299 ngày)\n- **May11** (DESMEAR_HORIZONTAL) - Hạn: 26/01/2026 (trễ 292 ngày)\n- **May4** (PTH _FLASH PLATING) - Hạn: 03/08/2026 (trễ 103 ngày)\n- **Mat11** (LASER HOLE INSPECTION) - Hạn: 10/08/2026 (trễ 96 ngày)\n- **completeOverdueTest** (MATERIAL CUTTING) - Hạn: 30/11/2026 (còn 16 ngày)\n- **May99** (FE) - Hạn: 11/12/2026 (còn 27 ngày)\n\nNguồn: search_machines",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 8.52,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-inprog.0",
+   "q": "Bao nhiêu máy đang trong quá trình hiệu chuẩn?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **7 máy** đang trong quá trình hiệu chuẩn (trạng thái \"In progress\").",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 1.1,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "ov-noneed.0",
+   "q": "Bao nhiêu máy không cần hiệu chuẩn?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện tại hệ thống có **9 máy** đang ở trạng thái \"Không cần hiệu chuẩn\" (No need calibration).\n\nCác máy này phân bố theo bộ phận như sau:\n- **MSAP**: 2 máy (TEST123, MAYcuaTien)\n- **BAKING (MATERIAL)**: 2 máy (huyTestHasProject2, huyTestHasProject)\n- **LASER HOLE INSPECTION**: 2 máy (Mat12, May10)\n- **DESMEAR_HORIZONTAL**: 1 máy (May8)\n- **FILLED PLATING**: 1 máy (May6)\n- **MATERIAL CUTTING**: 1 máy (HD-07-06)\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị > Ý nghĩa các thẻ",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 8.87,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-noneed.0",
+   "q": "Bao nhiêu máy không cần hiệu chuẩn?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Có 9 máy không cần hiệu chuẩn.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.28,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "ov-noneed.0",
+   "q": "Bao nhiêu máy không cần hiệu chuẩn?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện tại hệ thống có **9 máy** đang ở trạng thái **\"Không cần hiệu chuẩn\"**.\n\nCác máy này được phân bố như sau:\n- **MSAP**: 2 máy (TEST123, MAYcuaTien)\n- **BAKING (MATERIAL)**: 2 máy (huyTestHasProject2, huyTestHasProject)\n- **LASER HOLE INSPECTION**: 2 máy (Mat12, May10)\n- **DESMEAR_HORIZONTAL**: 1 máy (May8)\n- **FILLED PLATING**: 1 máy (May6)\n- **MATERIAL CUTTING**: 1 máy (HD-07-06)\n\nNguồn: Thẻ tổng quan trên Danh sách thiết bị > Ý nghĩa các thẻ",
+   "tools": [
+    "search_docs",
+    "search_machines"
+   ],
+   "secs": 8.65,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "ov-noneed.0",
+   "q": "Bao nhiêu máy không cần hiệu chuẩn?",
+   "gold": [
+    "9"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Có 9 máy không cần hiệu chuẩn.",
+   "tools": [
+    "get_overview"
+   ],
+   "secs": 2.29,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "stuck.0",
+   "q": "Có bao nhiêu hạng mục đang bị kẹt?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có **7 hạng mục** đang bị kẹt trong hệ thống. Chi tiết như sau:\n\n**1. Máy đang hiệu chuẩn quá hạn (6 máy):**\n*   **Test1:** Quá hạn 332 ngày (PIC: Nguyễn Thị Thanh) → *Bước tiếp: Phán định kết quả hiệu chuẩn ngay.*\n*   **May3:** Quá hạn 299 ngày (PIC: Nguyễn Thị Thanh) → *Bước tiếp: Phán định kết quả hiệu chuẩn ngay.*\n*   **May11:** Quá hạn 292 ngày (PIC: Nguyễn Thị Thanh) → *Bước tiếp: Phán định kết quả hiệu chuẩn ngay.*\n*   **May4:** Quá hạn 103 ngày (PIC: Nguyễn Thị Thanh) → *Bước tiếp: Phán định kết quả hiệu chuẩn ngay.*\n*   **Mat11:** Quá hạn 96 ngày (PIC: Nguyễn Văn Hùng) → *Bước tiếp: Nhập kết quả hiệu chuẩn ngay.*\n\n**2. Máy có kỳ MSA quá kế hoạch chưa có kết quả (1 máy):**\n*   **HA-06-01:** MSA 2 năm 2026 quá hạn 324 ngày (PIC: Nguyễn Văn Điệp) → *Bước tiếp: Nhập kết quả MSA kỳ 2.*\n*   **MSAP Model:** MSA 1 năm 2026 quá hạn 61 ngày (PIC: Admin) → *Bước tiếp: Nhập kết quả MSA kỳ 1.*\n\nBạn có cần tôi hỗ trợ xử lý (phán định, nhập kết quả) cho các máy này không?\n\nNguồn: Màn hình Tổng quan thiết bị bị kẹt",
+   "tools": [
+    "get_stuck_items"
+   ],
+   "secs": 9.22,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "stuck.0",
+   "q": "Có bao nhiêu hạng mục đang bị kẹt?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Có **7 hạng mục** đang bị kẹt:\n\n1.  **Test1**: Đang hiệu chuẩn quá hạn 332 ngày (PIC: Nguyễn Thị Thanh).\n2.  **HA-06-01**: Kỳ MSA 2 năm 2026 quá hạn 324 ngày, chưa có kết quả (PIC: Nguyễn Văn Điệp).\n3.  **May3**: Đang hiệu chuẩn quá hạn 299 ngày (PIC: Nguyễn Thị Thanh).\n4.  **May11**: Đang hiệu chuẩn quá hạn 292 ngày (PIC: Nguyễn Thị Thanh).\n5.  **May4**: Đang hiệu chuẩn quá hạn 103 ngày (PIC: Nguyễn Thị Thanh).\n6.  **Mat11**: Đang hiệu chuẩn quá hạn 96 ngày (PIC: Nguyễn Văn Hùng).\n7.  **MSAP Model**: Kỳ MSA 1 năm 2026 quá hạn 61 ngày, chưa có kết quả (PIC: Admin).",
+   "tools": [
+    "get_stuck_items"
+   ],
+   "secs": 5.36,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "stuck.0",
+   "q": "Có bao nhiêu hạng mục đang bị kẹt?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **7 hạng mục** đang bị kẹt trong hệ thống, cụ thể như sau:\n\n1.  **Test1**: Đang hiệu chuẩn quá hạn 332 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n2.  **HA-06-01**: Kỳ MSA 2 năm 2026 quá kế hoạch 324 ngày, chưa có kết quả (PIC: Nguyễn Văn Điệp).\n    *   *Bước tiếp theo*: Nhập kết quả MSA kỳ 2.\n3.  **May3**: Đang hiệu chuẩn quá hạn 299 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n4.  **May11**: Đang hiệu chuẩn quá hạn 292 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n5.  **May4**: Đang hiệu chuẩn quá hạn 103 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n6.  **Mat11**: Đang hiệu chuẩn quá hạn 96 ngày (PIC: Nguyễn Văn Hùng).\n    *   *Bước tiếp theo*: Nhập kết quả hiệu chuẩn ngay.\n7.  **MSAP Model**: Kỳ MSA 1 năm 2026 quá kế hoạch 61 ngày, chưa có kết quả (PIC: Admin).\n    *   *Bước tiếp theo*: Nhập kết quả MSA kỳ 1.\n\nNguồn: Danh sách hạng mục bị kẹt",
+   "tools": [
+    "get_stuck_items"
+   ],
+   "secs": 10.8,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "stuck.0",
+   "q": "Có bao nhiêu hạng mục đang bị kẹt?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Có **7** hạng mục đang bị kẹt, bao gồm:\n\n1.  **Test1**: Đang hiệu chuẩn quá hạn 332 ngày (PIC: Nguyễn Thị Thanh).\n2.  **HA-06-01**: MSA kỳ 2 năm 2026 quá hạn 324 ngày (PIC: Nguyễn Văn Điệp).\n3.  **May3**: Đang hiệu chuẩn quá hạn 299 ngày (PIC: Nguyễn Thị Thanh).\n4.  **May11**: Đang hiệu chuẩn quá hạn 292 ngày (PIC: Nguyễn Thị Thanh).\n5.  **May4**: Đang hiệu chuẩn quá hạn 103 ngày (PIC: Nguyễn Thị Thanh).\n6.  **Mat11**: Đang hiệu chuẩn quá hạn 96 ngày (PIC: Nguyễn Văn Hùng).\n7.  **MSAP Model**: MSA kỳ 1 năm 2026 quá hạn 61 ngày (PIC: Admin).",
+   "tools": [
+    "get_stuck_items"
+   ],
+   "secs": 5.98,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "stuck.1",
+   "q": "Hiện có mấy máy kẹt ở một bước xử lý nào đó?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có **7 máy** đang bị kẹt ở các bước xử lý sau:\n\n1. **Test1** (Nguyễn Thị Thanh): Đang hiệu chuẩn nhưng quá hạn 332 ngày → *Phán định kết quả hiệu chuẩn ngay*.\n2. **HA-06-01** (Nguyễn Văn Điệp): Kỳ MSA 2 năm 2026 quá kế hoạch 324 ngày, chưa có kết quả → *Nhập kết quả MSA kỳ 2*.\n3. **May3** (Nguyễn Thị Thanh): Đang hiệu chuẩn nhưng quá hạn 299 ngày → *Phán định kết quả hiệu chuẩn ngay*.\n4. **May11** (Nguyễn Thị Thanh): Đang hiệu chuẩn nhưng quá hạn 292 ngày → *Phán định kết quả hiệu chuẩn ngay*.\n5. **May4** (Nguyễn Thị Thanh): Đang hiệu chuẩn nhưng quá hạn 103 ngày → *Phán định kết quả hiệu chuẩn ngay*.\n6. **Mat11** (Nguyễn Văn Hùng): Đang hiệu chuẩn nhưng quá hạn 96 ngày → *Nhập kết quả hiệu chuẩn ngay*.\n7. **MSAP Model** (Admin): Kỳ MSA 1 năm 2026 quá kế hoạch 61 ngày, chưa có kết quả → *Nhập kết quả MSA kỳ 1*.\n\nNguồn: Quản lý thiết bị > tab Thiết bị bị kẹt",
+   "tools": [
+    "search_docs",
+    "get_stuck_items"
+   ],
+   "secs": 8.12,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "stuck.1",
+   "q": "Hiện có mấy máy kẹt ở một bước xử lý nào đó?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hiện có **7 máy** đang bị kẹt ở các bước xử lý sau:\n\n1.  **Test1**: Đang hiệu chuẩn quá hạn 332 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n2.  **HA-06-01**: Kỳ MSA 2 năm 2026 quá hạn 324 ngày, chưa có kết quả (PIC: Nguyễn Văn Điệp).\n    *   *Bước tiếp theo*: Nhập kết quả MSA kỳ 2.\n3.  **May3**: Đang hiệu chuẩn quá hạn 299 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n4.  **May11**: Đang hiệu chuẩn quá hạn 292 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n5.  **May4**: Đang hiệu chuẩn quá hạn 103 ngày (PIC: Nguyễn Thị Thanh).\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n6.  **Mat11**: Đang hiệu chuẩn quá hạn 96 ngày (PIC: Nguyễn Văn Hùng).\n    *   *Bước tiếp theo*: Nhập kết quả hiệu chuẩn ngay.\n7.  **MSAP Model**: Kỳ MSA 1 năm 2026 quá hạn 61 ngày, chưa có kết quả (PIC: Admin).\n    *   *Bước tiếp theo*: Nhập kết quả MSA kỳ 1.",
+   "tools": [
+    "get_stuck_items"
+   ],
+   "secs": 7.39,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "stuck.1",
+   "q": "Hiện có mấy máy kẹt ở một bước xử lý nào đó?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **7 máy** đang bị kẹt tại các bước xử lý sau:\n\n1.  **Test1**: Đang hiệu chuẩn nhưng đã quá hạn 332 ngày.\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n    *   *PIC*: Nguyễn Thị Thanh.\n\n2.  **HA-06-01**: Kỳ MSA 2 năm 2026 quá kế hoạch 324 ngày, chưa có kết quả.\n    *   *Bước tiếp theo*: Nhập kết quả MSA kỳ 2.\n    *   *PIC*: Nguyễn Văn Điệp.\n\n3.  **May3**: Đang hiệu chuẩn nhưng đã quá hạn 299 ngày.\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n    *   *PIC*: Nguyễn Thị Thanh.\n\n4.  **May11**: Đang hiệu chuẩn nhưng đã quá hạn 292 ngày.\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n    *   *PIC*: Nguyễn Thị Thanh.\n\n5.  **May4**: Đang hiệu chuẩn nhưng đã quá hạn 103 ngày.\n    *   *Bước tiếp theo*: Phán định kết quả hiệu chuẩn ngay.\n    *   *PIC*: Nguyễn Thị Thanh.\n\n6.  **Mat11**: Đang hiệu chuẩn nhưng đã quá hạn 96 ngày.\n    *   *Bước tiếp theo*: Nhập kết quả hiệu chuẩn ngay.\n    *   *PIC*: Nguyễn Văn Hùng.\n\n7.  **MSAP Model**: Kỳ MSA 1 năm 2026 quá kế hoạch 61 ngày, chưa có kết quả.\n    *   *Bước tiếp theo*: Nhập kết quả MSA kỳ 1.\n    *   *PIC*: Admin.\n\nNguồn: Màn hình Quản lý thiết bị > tab Máy bị kẹt (Stuck items)",
+   "tools": [
+    "search_docs",
+    "get_stuck_items"
+   ],
+   "secs": 10.06,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "stuck.1",
+   "q": "Hiện có mấy máy kẹt ở một bước xử lý nào đó?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hiện có **7 máy** đang bị kẹt ở các bước xử lý sau:\n\n1.  **Test1**: Đang hiệu chuẩn quá hạn 332 ngày (PIC: Nguyễn Thị Thanh).\n2.  **HA-06-01**: Kỳ MSA 2 năm 2026 quá hạn 324 ngày, chưa có kết quả (PIC: Nguyễn Văn Điệp).\n3.  **May3**: Đang hiệu chuẩn quá hạn 299 ngày (PIC: Nguyễn Thị Thanh).\n4.  **May11**: Đang hiệu chuẩn quá hạn 292 ngày (PIC: Nguyễn Thị Thanh).\n5.  **May4**: Đang hiệu chuẩn quá hạn 103 ngày (PIC: Nguyễn Thị Thanh).\n6.  **Mat11**: Đang hiệu chuẩn quá hạn 96 ngày (PIC: Nguyễn Văn Hùng).\n7.  **MSAP Model**: Kỳ MSA 1 năm 2026 quá hạn 61 ngày, chưa có kết quả (PIC: Admin).\n\nCác máy chủ yếu bị kẹt là do quá hạn hiệu chuẩn hoặc chưa nhập kết quả MSA.",
+   "tools": [
+    "get_stuck_items"
+   ],
+   "secs": 12.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dept-count.0",
+   "q": "Hệ thống có bao nhiêu bộ phận?",
+   "gold": [
+    "119"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hệ thống hiện có **119 bộ phận** đang được quản lý.\n\nNguồn: Quản lý người dùng: bộ phận",
+   "tools": [
+    "search_docs",
+    "list_departments"
+   ],
+   "secs": 6.87,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dept-count.0",
+   "q": "Hệ thống có bao nhiêu bộ phận?",
+   "gold": [
+    "119"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Hệ thống hiện có 119 bộ phận.",
+   "tools": [
+    "list_departments"
+   ],
+   "secs": 1.63,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "dept-count.0",
+   "q": "Hệ thống có bao nhiêu bộ phận?",
+   "gold": [
+    "119"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hệ thống hiện có **119 bộ phận** đang được quản lý trong danh sách thiết bị đo.\n\nNguồn: Quản lý người dùng: bộ phận",
+   "tools": [
+    "search_docs",
+    "list_departments"
+   ],
+   "secs": 8.95,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "dept-count.0",
+   "q": "Hệ thống có bao nhiêu bộ phận?",
+   "gold": [
+    "119"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Hệ thống hiện có 119 bộ phận.",
+   "tools": [
+    "list_departments"
+   ],
+   "secs": 1.99,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-May99.0",
+   "q": "Số serial của máy May99 là gì?",
+   "gold": [
+    "SN123456"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy May99 là **SN123456**.\n\nNguồn: Chi tiết máy",
+   "tools": [
+    "search_machines",
+    "get_machine_detail"
+   ],
+   "secs": 4.79,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-May99.0",
+   "q": "Số serial của máy May99 là gì?",
+   "gold": [
+    "SN123456"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy May99 là **SN123456**.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 2.04,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-May99.0",
+   "q": "Số serial của máy May99 là gì?",
+   "gold": [
+    "SN123456"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy May99 là **SN123456**.\n\nNguồn: Chi tiết máy",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.66,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-May99.0",
+   "q": "Số serial của máy May99 là gì?",
+   "gold": [
+    "SN123456"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy May99 là **SN123456**.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.53,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-May99.0",
+   "q": "Chu kỳ hiệu chuẩn của máy May99 là bao nhiêu tháng?",
+   "gold": [
+    "6"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Chu kỳ hiệu chuẩn của máy **May99** (máy AIAGENT) là **6 tháng**.\n\nThông tin chi tiết:\n- **Chu kỳ kiểm tra (Inspect Cycle):** 6 tháng\n- **Hạn hiệu chuẩn hiện tại:** 11/12/2026\n- **Hạn dự kiến sau khi phán định:** 11/05/2027\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.94,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-May99.0",
+   "q": "Chu kỳ hiệu chuẩn của máy May99 là bao nhiêu tháng?",
+   "gold": [
+    "6"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Chu kỳ hiệu chuẩn của máy May99 là **6 tháng**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.26,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-May99.0",
+   "q": "Chu kỳ hiệu chuẩn của máy May99 là bao nhiêu tháng?",
+   "gold": [
+    "6"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy **May99** (máy AIAGENT) là **6 tháng**.\n\nThông tin chi tiết:\n- Hạn hiệu chuẩn hiện tại: 11/12/2026\n- Hạn dự kiến sau khi phán định: 11/05/2027\n- Trạng thái: Đang trong quá trình hiệu chuẩn (In progress)\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.03,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-May99.0",
+   "q": "Chu kỳ hiệu chuẩn của máy May99 là bao nhiêu tháng?",
+   "gold": [
+    "6"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy May99 là 6 tháng.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 1.34,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-May99.0",
+   "q": "Máy May99 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "27"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy **May99** (máy AIAGENT) còn **27 ngày** đến hạn hiệu chuẩn (hạn hiện tại là 11/12/2026).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.53,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-May99.0",
+   "q": "Máy May99 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "27"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy May99 còn **27 ngày** nữa là đến hạn hiệu chuẩn.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.49,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-May99.0",
+   "q": "Máy May99 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "27"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy May99 (máy AIAGENT) còn **27 ngày** đến hạn hiệu chuẩn (hạn hiện tại: 11/12/2026).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.44,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-May99.0",
+   "q": "Máy May99 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "27"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy May99 còn 27 ngày nữa mới đến hạn hiệu chuẩn.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.22,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-111.0",
+   "q": "Số serial của máy 111 là gì?",
+   "gold": [
+    "1234"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy 111 là **1234**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "search_machines",
+    "get_machine_detail"
+   ],
+   "secs": 4.6,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-111.0",
+   "q": "Số serial của máy 111 là gì?",
+   "gold": [
+    "1234"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy 111 là 1234.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.14,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-111.0",
+   "q": "Số serial của máy 111 là gì?",
+   "gold": [
+    "1234"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy 111 là **1234**.\n\nNguồn: Chi tiết máy 111",
+   "tools": [
+    "search_machines",
+    "get_machine_detail"
+   ],
+   "secs": 4.1,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-111.0",
+   "q": "Số serial của máy 111 là gì?",
+   "gold": [
+    "1234"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy 111 là **1234**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-111.0",
+   "q": "Chu kỳ hiệu chuẩn của máy 111 là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Thông tin chi tiết của máy 111:\n- **Chu kỳ hiệu chuẩn**: 1 tháng (inspectCycle = 1).\n- **Hạn hiệu chuẩn hiện tại**: 13/11/2026 (máy đang quá hạn).\n- **Người phụ trách**: J2840 (Xêko).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.51,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-111.0",
+   "q": "Chu kỳ hiệu chuẩn của máy 111 là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy 111 đang ở chu kỳ hiệu chuẩn thứ 1 (inspectCycle = 1). Tuy nhiên, dữ liệu chi tiết từ hệ thống không hiển thị trực tiếp số tháng của chu kỳ hiệu chuẩn. Thông tin này thường được lưu trong lịch sử hiệu chuẩn hoặc tài liệu hướng dẫn. Bạn có thể kiểm tra lịch sử hiệu chuẩn hoặc tài liệu quy trình để biết chu kỳ cụ thể.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.64,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-111.0",
+   "q": "Chu kỳ hiệu chuẩn của máy 111 là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy 111 hiện đang ở trạng thái **Quá hạn** (Overdue) với hạn hiệu chuẩn hiện tại là **13/11/2026**.\n\nTuy nhiên, trong thông tin chi tiết của máy, **không có trường nào ghi rõ chu kỳ hiệu chuẩn (ví dụ: 3 tháng, 6 tháng, 12 tháng)**. Thông tin chỉ hiển thị:\n- `inspectCycle`: 1 (có thể là số thứ tự chu kỳ hoặc hệ số, nhưng không phải đơn vị thời gian).\n- `currentCycle`: Chu kỳ đang mở, bắt đầu từ ngày 10/11/2026.\n\nĐể biết chính xác chu kỳ hiệu chuẩn (số tháng), bạn cần xem **file hiệu chuẩn** hoặc **file phán định** của máy này (thường được đính kèm trong lịch sử hiệu chuẩn hoặc file hiện hành). Vì máy này đang quá hạn và chưa có lịch sử hiệu chuẩn (`historyCount: 0`), nên chu kỳ có thể chưa được thiết lập hoặc cần được cập nhật sau khi nhập dữ liệu hiệu chuẩn.\n\nBạn có muốn tôi hỗ trợ nhập hiệu chuẩn hoặc cập nhật thông tin cho máy này không?\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 9.02,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-111.0",
+   "q": "Chu kỳ hiệu chuẩn của máy 111 là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Dựa trên thông tin chi tiết của máy 111, chu kỳ hiệu chuẩn hiện tại là **1 tháng** (inspectCycle: 1).\n\nTuy nhiên, máy này đang ở trạng thái **Quá hạn** (Overdue) vì ngày đến hạn là 13/11/2026 và hiện tại đã quá ngày đó.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.79,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-111.0",
+   "q": "Máy 111 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy 111 đã quá hạn hiệu chuẩn với số ngày còn lại là **-1 ngày** (hạn hiệu chuẩn hiện tại là 13/11/2026).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.93,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-111.0",
+   "q": "Máy 111 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy 111 đã quá hạn hiệu chuẩn, còn **-1 ngày** (tức là đã quá hạn 1 ngày).",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 1.64,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-111.0",
+   "q": "Máy 111 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy 111 còn **-1 ngày** đến hạn hiệu chuẩn (đã quá hạn 1 ngày). Hạn hiện tại là 13/11/2026.\n\nNguồn: Kết quả tìm kiếm thiết bị",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.05,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-111.0",
+   "q": "Máy 111 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy 111 đã quá hạn hiệu chuẩn với số ngày còn lại là -1 ngày.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.61,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-Test2026123.0",
+   "q": "Số serial của máy Test2026123 là gì?",
+   "gold": [
+    "11247"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy Test2026123 là **11247**.\n\nNguồn: Chi tiết máy",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.81,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-Test2026123.0",
+   "q": "Số serial của máy Test2026123 là gì?",
+   "gold": [
+    "11247"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy Test2026123 là **11247**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.48,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-Test2026123.0",
+   "q": "Số serial của máy Test2026123 là gì?",
+   "gold": [
+    "11247"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy Test2026123 là **11247**.\n\nNguồn: Chi tiết máy",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.9,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-Test2026123.0",
+   "q": "Số serial của máy Test2026123 là gì?",
+   "gold": [
+    "11247"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy Test2026123 là **11247**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-Test2026123.0",
+   "q": "Chu kỳ hiệu chuẩn của máy Test2026123 là bao nhiêu tháng?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy Test2026123 (Máy Test 11) có chu kỳ hiệu chuẩn là **7 tháng**.\n\nThông tin chi tiết:\n- Mã máy: Test2026123\n- Tên máy: Máy Test 11\n- Trạng thái: Quá hạn (Overdue)\n- Hạn hiệu chuẩn hiện tại: 03/11/2026\n- Người phụ trách: 004970 (Nguyễn Thị Thanh)\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.82,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-Test2026123.0",
+   "q": "Chu kỳ hiệu chuẩn của máy Test2026123 là bao nhiêu tháng?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Chu kỳ hiệu chuẩn của máy Test2026123 là **7 tháng**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.56,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-Test2026123.0",
+   "q": "Chu kỳ hiệu chuẩn của máy Test2026123 là bao nhiêu tháng?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy Test2026123 là **7 tháng**.\n\nThông tin chi tiết:\n- Mã máy: Test2026123\n- Tên máy: Máy Test 11\n- Hạn hiệu chuẩn hiện tại: 03/11/2026\n- Trạng thái: Quá hạn (Overdue) - đã quá hạn 11 ngày\n- Người phụ trách: Nguyễn Thị Thanh (004970)\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.21,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-Test2026123.0",
+   "q": "Chu kỳ hiệu chuẩn của máy Test2026123 là bao nhiêu tháng?",
+   "gold": [
+    "7"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy Test2026123 là **7 tháng**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 1.95,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-Test2026123.0",
+   "q": "Máy Test2026123 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy Test2026123 (Máy Test 11) đã quá hạn hiệu chuẩn với số ngày còn lại là **-11 ngày**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.88,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-Test2026123.0",
+   "q": "Máy Test2026123 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy Test2026123 đã quá hạn hiệu chuẩn 11 ngày.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-Test2026123.0",
+   "q": "Máy Test2026123 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy Test2026123 (Máy Test 11) đã quá hạn hiệu chuẩn với số ngày còn lại là **-11 ngày**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.07,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-Test2026123.0",
+   "q": "Máy Test2026123 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy Test2026123 đã quá hạn hiệu chuẩn 11 ngày.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.76,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-MSAP Model.0",
+   "q": "Số serial của máy MSAP Model là gì?",
+   "gold": [
+    "MSAP Model"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Dựa trên kết quả tìm kiếm, hệ thống tìm thấy 4 máy có chứa chuỗi \"MSAP Model\" trong mã, tên, model hoặc serial.\n\nDanh sách các máy tìm thấy:\n1. **MSAP Model** (Bộ phận: MSAP, Trạng thái: Quá hạn)\n2. **May99** (Tên: máy AIAGENT, Bộ phận: FE)\n3. **TEST123** (Bộ phận: MSAP)\n4. **MAYcuaTien** (Tên: Tiendeptrai, Bộ phận: MSAP)\n\nĐể biết chính xác số serial của máy bạn muốn, bạn vui lòng xác nhận mã máy cụ thể (ví dụ: \"MSAP Model\" hay \"May99\"?).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 6.67,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-MSAP Model.0",
+   "q": "Số serial của máy MSAP Model là gì?",
+   "gold": [
+    "MSAP Model"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Có 4 máy có model là \"MSAP Model\". Số serial của chúng là:\n\n1.  **MSAP Model**: Serial số là **MSAP Model** (Trạng thái: Quá hạn).\n2.  **May99**: Serial số là **SN123456** (Trạng thái: Đang hiệu chuẩn).\n3.  **TEST123**: Serial số là **MSAP Model** (Trạng thái: Không cần hiệu chuẩn).\n4.  **MAYcuaTien**: Serial số là **MSAP Model** (Trạng thái: Không cần hiệu chuẩn).",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.97,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-MSAP Model.0",
+   "q": "Số serial của máy MSAP Model là gì?",
+   "gold": [
+    "MSAP Model"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy **MSAP Model** là: **MSAP Model**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.59,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-MSAP Model.0",
+   "q": "Số serial của máy MSAP Model là gì?",
+   "gold": [
+    "MSAP Model"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Có 4 máy có model là \"MSAP Model\". Số serial của chúng là:\n1. **MSAP Model** (máy ID: MSAP Model)\n2. **SN123456** (máy ID: May99)\n3. **MSAP Model** (máy ID: TEST123)\n4. **MSAP Model** (máy ID: MAYcuaTien)",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.86,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-MSAP Model.0",
+   "q": "Chu kỳ hiệu chuẩn của máy MSAP Model là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Theo thông tin chi tiết của máy **MSAP Model**:\n\n- **Chu kỳ hiệu chuẩn**: 1 tháng (inspectCycle = 1)\n- **Hạn hiệu chuẩn hiện tại**: 03/11/2026\n- **Trạng thái**: Quá hạn (Overdue) - đã trễ 11 ngày\n- **PIC**: admin (Admin)\n- **Bộ phận**: MSAP\n\nMáy này đang ở trạng thái \"chờ nhập hiệu chuẩn\" và đã quá hạn hiệu chuẩn.\n\nNguồn: Chi tiết máy MSAP Model",
+   "tools": [
+    "search_machines",
+    "get_machine_detail"
+   ],
+   "secs": 8.16,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-MSAP Model.0",
+   "q": "Chu kỳ hiệu chuẩn của máy MSAP Model là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Dựa trên dữ liệu tìm được, máy có model \"MSAP Model\" (cụ thể là máy có mã `MSAP Model`) có chu kỳ hiệu chuẩn (inspectCycle) là **1 tháng**.\n\nThông tin chi tiết:\n*   **Mã máy:** MSAP Model\n*   **Chu kỳ hiệu chuẩn:** 1 tháng\n*   **Trạng thái:** Quá hạn (Overdue)",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 4.43,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-MSAP Model.0",
+   "q": "Chu kỳ hiệu chuẩn của máy MSAP Model là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Tôi đã tìm thấy thông tin chi tiết của máy **MSAP Model**.\n\nTuy nhiên, trong thông tin chi tiết này, tôi **không thấy trường nào ghi rõ chu kỳ hiệu chuẩn (ví dụ: 6 tháng, 12 tháng, 3 tháng...)**.\n\nThông tin hiện có:\n- **Hạn hiệu chuẩn hiện tại**: 03/11/2026 (trễ 11 ngày)\n- **Trạng thái**: Overdue (Quá hạn)\n- **Lần hiệu chuẩn trước**: 03/10/2026\n- **Chu kỳ đang mở**: Chưa có thông tin chu kỳ cụ thể\n\nĐể biết chu kỳ hiệu chuẩn chính xác, bạn có thể:\n1. Kiểm tra trên màn hình chi tiết máy trong hệ thống MSM (thường hiển thị ở tab thông tin máy hoặc lịch sử hiệu chuẩn)\n2. Hoặc tra cứu trong tài liệu hướng dẫn sử dụng hệ thống\n\nBạn có muốn tôi tra cứu thêm thông tin nào khác về máy này không?\n\nNguồn: Màn hình Chi tiết thiết bị",
+   "tools": [
+    "search_machines",
+    "get_machine_detail"
+   ],
+   "secs": 11.81,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-MSAP Model.0",
+   "q": "Chu kỳ hiệu chuẩn của máy MSAP Model là bao nhiêu tháng?",
+   "gold": [
+    "1"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Theo dữ liệu tìm được, máy có model \"MSAP Model\" (ví dụ: máy MSAP Model và máy May99) có chu kỳ hiệu chuẩn (inspectCycle) là **6 tháng**.",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 2.12,
+   "error": null,
+   "ok": false
+  },
+  {
+   "branch": "A",
+   "qid": "late-MSAP Model.0",
+   "q": "Máy MSAP Model còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy **MSAP Model** hiện đang **quá hạn** hiệu chuẩn với số ngày còn lại là **-11 ngày** (tức là đã quá hạn 11 ngày).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.0,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-MSAP Model.0",
+   "q": "Máy MSAP Model còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy **MSAP Model** (mã máy: MSAP Model) đang **quá hạn 11 ngày** (còn -11 ngày).\n\nThông tin chi tiết:\n*   **Mã máy:** MSAP Model\n*   **Trạng thái:** Overdue (Quá hạn)\n*   **Ngày hạn:** 2026-11-03\n*   **PIC:** admin (Admin)\n*   **Bộ phận:** MSAP",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 3.83,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-MSAP Model.0",
+   "q": "Máy MSAP Model còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy **MSAP Model** đã quá hạn hiệu chuẩn với số ngày còn lại là **-11 ngày**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 1.71,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-MSAP Model.0",
+   "q": "Máy MSAP Model còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "-11"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy **MSAP Model** (mã máy: MSAP Model) đang **quá hạn 11 ngày** (còn -11 ngày).\n\nThông tin chi tiết:\n*   **Hạn hiệu chuẩn:** 03/11/2026\n*   **Trạng thái:** Overdue (Quá hạn)\n*   **PIC phụ trách:** admin (Admin)\n*   **Bộ phận:** MSAP",
+   "tools": [
+    "search_machines"
+   ],
+   "secs": 5.86,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-huyTest8.0",
+   "q": "Số serial của máy huyTest8 là gì?",
+   "gold": [
+    "huyTest8"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy huyTest8 là **huyTest8**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.46,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-huyTest8.0",
+   "q": "Số serial của máy huyTest8 là gì?",
+   "gold": [
+    "huyTest8"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy huyTest8 là **huyTest8**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.44,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-huyTest8.0",
+   "q": "Số serial của máy huyTest8 là gì?",
+   "gold": [
+    "huyTest8"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy huyTest8 là **huyTest8**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.51,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-huyTest8.0",
+   "q": "Số serial của máy huyTest8 là gì?",
+   "gold": [
+    "huyTest8"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy huyTest8 là **huyTest8**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.38,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-huyTest8.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest8 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Chu kỳ hiệu chuẩn của máy **huyTest8** là **12 tháng**.\n\nThông tin chi tiết:\n- **Hạn hiệu chuẩn hiện tại:** 03/10/2027\n- **Trạng thái:** Chờ nhập hiệu chuẩn (Start calibration)\n- **Lần hiệu chuẩn trước:** 03/10/2026\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.63,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-huyTest8.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest8 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Chu kỳ hiệu chuẩn của máy huyTest8 là 12 tháng.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.9,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-huyTest8.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest8 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy **huyTest8** là **12 tháng**.\n\nThông tin chi tiết:\n- **Hạn hiệu chuẩn hiện tại**: 03/10/2027\n- **Trạng thái**: Chờ nhập hiệu chuẩn (Start calibration)\n- **Người phụ trách**: pak (Packing)\n\nNguồn: Chi tiết máy huyTest8",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.72,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-huyTest8.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest8 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy huyTest8 là 12 tháng.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 1.53,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-huyTest8.0",
+   "q": "Máy huyTest8 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "323"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy **huyTest8** còn **323 ngày** nữa mới đến hạn hiệu chuẩn (hạn hiệu chuẩn hiện tại là 03/10/2027).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.49,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-huyTest8.0",
+   "q": "Máy huyTest8 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "323"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy huyTest8 còn **323 ngày** nữa mới đến hạn hiệu chuẩn (hạn là 2027-10-03).",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.29,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-huyTest8.0",
+   "q": "Máy huyTest8 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "323"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy **huyTest8** còn **323 ngày** nữa đến hạn hiệu chuẩn (hạn hiệu chuẩn là 03/10/2027).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.87,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-huyTest8.0",
+   "q": "Máy huyTest8 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "323"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy huyTest8 còn **323 ngày** nữa mới đến hạn hiệu chuẩn.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.48,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-huyTest7.0",
+   "q": "Số serial của máy huyTest7 là gì?",
+   "gold": [
+    "huyTest7"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy huyTest7 là **huyTest7**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.12,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-huyTest7.0",
+   "q": "Số serial của máy huyTest7 là gì?",
+   "gold": [
+    "huyTest7"
+   ],
+   "kind": "text",
+   "run": 1,
+   "answer": "Số serial của máy huyTest7 là **huyTest7**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.55,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "serial-huyTest7.0",
+   "q": "Số serial của máy huyTest7 là gì?",
+   "gold": [
+    "huyTest7"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy huyTest7 là **huyTest7**.\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.1,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "serial-huyTest7.0",
+   "q": "Số serial của máy huyTest7 là gì?",
+   "gold": [
+    "huyTest7"
+   ],
+   "kind": "text",
+   "run": 2,
+   "answer": "Số serial của máy huyTest7 là **huyTest7**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.68,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-huyTest7.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest7 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Chu kỳ hiệu chuẩn của máy **huyTest7** là **12 tháng**.\n\nThông tin chi tiết:\n- **Chu kỳ kiểm tra (Inspect Cycle):** 12 tháng\n- **Hạn hiệu chuẩn hiện tại:** 02/10/2027\n- **Trạng thái:** Start calibration (chờ nhập hiệu chuẩn)\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.74,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-huyTest7.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest7 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Chu kỳ hiệu chuẩn của máy huyTest7 là 12 tháng.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.74,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "cycle-huyTest7.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest7 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy **huyTest7** là **12 tháng**.\n\nThông tin chi tiết:\n- **Chu kỳ kiểm tra (inspectCycle):** 12 tháng\n- **Hạn hiệu chuẩn hiện tại:** 02/10/2027\n- **Trạng thái:** Chờ nhập hiệu chuẩn (Start calibration)\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 5.05,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "cycle-huyTest7.0",
+   "q": "Chu kỳ hiệu chuẩn của máy huyTest7 là bao nhiêu tháng?",
+   "gold": [
+    "12"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Chu kỳ hiệu chuẩn của máy huyTest7 là **12 tháng**.",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.78,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-huyTest7.0",
+   "q": "Máy huyTest7 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "322"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy **huyTest7** còn **322 ngày** nữa mới đến hạn hiệu chuẩn (hạn hiệu chuẩn hiện tại là 02/10/2027).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 4.06,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-huyTest7.0",
+   "q": "Máy huyTest7 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "322"
+   ],
+   "kind": "count",
+   "run": 1,
+   "answer": "Máy huyTest7 còn **322 ngày** nữa mới đến hạn hiệu chuẩn (ngày 02/10/2027).",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.83,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "A",
+   "qid": "late-huyTest7.0",
+   "q": "Máy huyTest7 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "322"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy **huyTest7** còn **322 ngày** nữa đến hạn hiệu chuẩn (ngày 02/10/2027).\n\nNguồn: Chi tiết thiết bị",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 3.52,
+   "error": null,
+   "ok": true
+  },
+  {
+   "branch": "B",
+   "qid": "late-huyTest7.0",
+   "q": "Máy huyTest7 còn bao nhiêu ngày đến hạn hiệu chuẩn (số âm nếu đã quá hạn)?",
+   "gold": [
+    "322"
+   ],
+   "kind": "count",
+   "run": 2,
+   "answer": "Máy huyTest7 còn **322 ngày** nữa mới đến hạn hiệu chuẩn (ngày 02/10/2027).",
+   "tools": [
+    "get_machine_detail"
+   ],
+   "secs": 2.02,
+   "error": null,
+   "ok": true
+  }
+ ]
+}

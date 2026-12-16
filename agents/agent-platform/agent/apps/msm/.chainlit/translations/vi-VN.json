@@ -1,0 +1,260 @@
+{
+  "common": {
+    "actions": {
+      "cancel": "Huỷ",
+      "confirm": "Xác nhận",
+      "continue": "Tiếp tục",
+      "goBack": "Quay lại",
+      "reset": "Đặt lại",
+      "submit": "Gửi"
+    },
+    "status": {
+      "loading": "Đang tải...",
+      "error": {
+        "default": "Đã xảy ra lỗi",
+        "serverConnection": "Không kết nối được máy chủ"
+      }
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Đăng nhập để dùng ứng dụng",
+      "form": {
+        "email": {
+          "label": "Tên đăng nhập MSM",
+          "required": "Cần nhập tên đăng nhập",
+          "placeholder": "vd: hainv"
+        },
+        "password": {
+          "label": "Mật khẩu",
+          "required": "Cần nhập mật khẩu"
+        },
+        "actions": {
+          "signin": "Đăng nhập"
+        },
+        "alternativeText": {
+          "or": "HOẶC"
+        }
+      },
+      "errors": {
+        "default": "Không đăng nhập được",
+        "signin": "Hãy thử đăng nhập bằng tài khoản khác",
+        "oauthSignin": "Đăng nhập thất bại. Thử lại hoặc dùng cách đăng nhập khác.",
+        "redirectUriMismatch": "Địa chỉ chuyển hướng không khớp cấu hình oauth của ứng dụng",
+        "oauthCallback": "Hãy thử đăng nhập bằng tài khoản khác",
+        "oauthCreateAccount": "Hãy thử đăng nhập bằng tài khoản khác",
+        "emailCreateAccount": "Hãy thử đăng nhập bằng tài khoản khác",
+        "callback": "Hãy thử đăng nhập bằng tài khoản khác",
+        "oauthAccountNotLinked": "Để xác nhận danh tính, hãy đăng nhập bằng đúng tài khoản bạn dùng ban đầu",
+        "emailSignin": "Không gửi được email",
+        "emailVerify": "Vui lòng xác minh email, một email mới đã được gửi",
+        "credentialsSignin": "Đăng nhập thất bại. Kiểm tra lại thông tin bạn đã nhập",
+        "sessionRequired": "Vui lòng đăng nhập để truy cập trang này"
+      }
+    },
+    "provider": {
+      "continue": "Tiếp tục với {{provider}}"
+    }
+  },
+  "chat": {
+    "input": {
+      "placeholder": "Nhập câu hỏi của bạn ở đây...",
+      "actions": {
+        "send": "Gửi tin nhắn",
+        "stop": "Dừng tác vụ",
+        "attachFiles": "Đính kèm tệp"
+      }
+    },
+    "favorites": {
+      "use": "Dùng câu nhắc đã lưu",
+      "headline": "Câu nhắc yêu thích",
+      "remove": "Bỏ khỏi yêu thích",
+      "empty": {
+        "title": "Chưa có câu nhắc nào được lưu",
+        "description": "Hãy gửi một câu nhắc và gắn sao cho nó, hoặc gắn sao cho câu nhắc trong các hội thoại trước"
+      }
+    },
+    "commands": {
+      "button": "Công cụ",
+      "changeTool": "Đổi công cụ",
+      "availableTools": "Công cụ khả dụng"
+    },
+    "speech": {
+      "start": "Bắt đầu ghi âm",
+      "stop": "Dừng ghi âm",
+      "connecting": "Đang kết nối"
+    },
+    "fileUpload": {
+      "dragDrop": "Kéo thả tệp vào đây",
+      "browse": "Chọn tệp",
+      "sizeLimit": "Giới hạn:",
+      "errors": {
+        "failed": "Tải tệp lên thất bại",
+        "cancelled": "Đã huỷ tải lên"
+      },
+      "actions": {
+        "cancelUpload": "Huỷ tải lên",
+        "removeAttachment": "Gỡ đính kèm"
+      }
+    },
+    "messages": {
+      "status": {
+        "using": "",
+        "used": ""
+      },
+      "actions": {
+        "copy": {
+          "button": "Sao chép vào bộ nhớ tạm",
+          "success": "Đã sao chép!"
+        }
+      },
+      "feedback": {
+        "positive": "Hữu ích",
+        "negative": "Chưa hữu ích",
+        "edit": "Sửa góp ý",
+        "dialog": {
+          "title": "Thêm nhận xét",
+          "submit": "Gửi góp ý",
+          "yourFeedback": "Góp ý của bạn..."
+        },
+        "status": {
+          "updating": "Đang cập nhật",
+          "updated": "Đã cập nhật góp ý"
+        }
+      }
+    },
+    "history": {
+      "title": "Các câu gần đây",
+      "empty": "Trống trơn...",
+      "show": "Xem lịch sử"
+    },
+    "settings": {
+      "title": "Bảng cài đặt hội thoại",
+      "customize": "Tùy chỉnh cài đặt hội thoại tại đây"
+    },
+    "watermark": "LLM có thể nhầm. Hãy kiểm tra lại thông tin quan trọng."
+  },
+  "threadHistory": {
+    "sidebar": {
+      "title": "Hội thoại cũ",
+      "filters": {
+        "search": "Tìm kiếm",
+        "placeholder": "Tìm hội thoại..."
+      },
+      "timeframes": {
+        "today": "Hôm nay",
+        "yesterday": "Hôm qua",
+        "previous7days": "7 ngày trước",
+        "previous30days": "30 ngày trước"
+      },
+      "empty": "Không có hội thoại nào",
+      "actions": {
+        "close": "Đóng thanh bên",
+        "open": "Mở thanh bên"
+      }
+    },
+    "thread": {
+      "untitled": "Hội thoại không tên",
+      "menu": {
+        "rename": "Đổi tên",
+        "share": "Chia sẻ",
+        "delete": "Xoá"
+      },
+      "actions": {
+        "share": {
+          "title": "Chia sẻ liên kết hội thoại",
+          "button": "Chia sẻ",
+          "status": {
+            "copied": "Đã sao chép liên kết",
+            "created": "Đã tạo liên kết chia sẻ!",
+            "unshared": "Đã tắt chia sẻ cho hội thoại này"
+          },
+          "error": {
+            "create": "Tạo liên kết chia sẻ thất bại",
+            "unshare": "Tắt chia sẻ thất bại"
+          }
+        },
+        "delete": {
+          "title": "Xác nhận xoá",
+          "description": "Thao tác này sẽ xoá hội thoại cùng mọi tin nhắn và phần tử bên trong, không thể hoàn tác",
+          "success": "Đã xoá hội thoại",
+          "inProgress": "Đang xoá hội thoại"
+        },
+        "rename": {
+          "title": "Đổi tên hội thoại",
+          "description": "Nhập tên mới cho hội thoại này",
+          "form": {
+            "name": {
+              "label": "Tên",
+              "placeholder": "Nhập tên mới"
+            }
+          },
+          "success": "Đã đổi tên hội thoại!",
+          "inProgress": "Đang đổi tên hội thoại"
+        }
+      }
+    }
+  },
+  "navigation": {
+    "header": {
+      "chat": "Hội thoại",
+      "readme": "Hướng dẫn",
+      "theme": {
+        "light": "Giao diện sáng",
+        "dark": "Giao diện tối",
+        "system": "Theo hệ thống"
+      }
+    },
+    "newChat": {
+      "button": "Hội thoại mới",
+      "dialog": {
+        "title": "Tạo hội thoại mới",
+        "description": "Thao tác này sẽ xoá lịch sử hội thoại hiện tại. Bạn chắc chắn muốn tiếp tục?",
+        "tooltip": "Hội thoại mới"
+      }
+    },
+    "user": {
+      "menu": {
+        "settings": "Cài đặt",
+        "settingsKey": "S",
+        "apiKeys": "Khoá API",
+        "logout": "Đăng xuất"
+      }
+    }
+  },
+  "apiKeys": {
+    "title": "Cần các khoá API",
+    "description": "Để dùng ứng dụng này, cần các khoá API sau. Khoá được lưu trong bộ nhớ cục bộ của thiết bị bạn.",
+    "success": {
+      "saved": "Đã lưu thành công"
+    }
+  },
+  "alerts": {
+    "info": "Thông tin",
+    "note": "Ghi chú",
+    "tip": "Mẹo",
+    "important": "Quan trọng",
+    "warning": "Cảnh báo",
+    "caution": "Chú ý",
+    "debug": "Gỡ lỗi",
+    "example": "Ví dụ",
+    "success": "Thành công",
+    "help": "Trợ giúp",
+    "idea": "Ý tưởng",
+    "pending": "Đang chờ",
+    "security": "Bảo mật",
+    "beta": "Bản thử",
+    "best-practice": "Thực hành tốt"
+  },
+  "components": {
+    "MultiSelectInput": {
+      "placeholder": "Chọn..."
+    },
+    "DatePickerInput": {
+      "placeholder": {
+        "single": "Chọn ngày",
+        "range": "Chọn khoảng ngày"
+      }
+    }
+  }
+}

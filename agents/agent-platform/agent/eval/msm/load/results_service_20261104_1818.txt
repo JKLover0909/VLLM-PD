@@ -1,0 +1,123 @@
+# bench_service — 2026-11-04 18:18:27
+base=http://127.0.0.1:8720 users=8 minutes=5
+câu hỏi/người: 8 (chỉ đọc)
+
+user | câu hỏi | mã | giây
+--- | --- | --- | ---
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 7.78
+admin | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 9.68
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 10.46
+admin | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 12.19
+018137 | Máy May11 đang ở bước nào trong quy trình? | 200 | 13.06
+018137 | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 14.54
+018137 | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 18.46
+admin | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 14.53
+admin | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 23.32
+admin | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 12.72
+018137 | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 11.88
+018137 | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 12.94
+018137 | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 18.02
+admin | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 22.79
+admin | Máy May11 đang ở bước nào trong quy trình? | 200 | 10.69
+admin | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 13.64
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 9.89
+018137 | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 14.99
+admin | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 18.21
+018137 | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 24.25
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 17.78
+admin | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 18.17
+018137 | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 25.87
+018137 | Máy May11 đang ở bước nào trong quy trình? | 200 | 12.59
+018137 | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 18.53
+018137 | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 24.48
+admin | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 31.70
+admin | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 12.10
+admin | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 24.03
+018137 | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 13.07
+018137 | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 18.58
+admin | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 24.29
+admin | Máy May11 đang ở bước nào trong quy trình? | 200 | 15.72
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 22.64
+018137 | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 22.45
+018137 | Máy May11 đang ở bước nào trong quy trình? | 200 | 14.74
+admin | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 22.27
+admin | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 27.22
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 18.02
+018137 | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 18.72
+admin | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 21.96
+018137 | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 44.13
+admin | Máy May11 đang ở bước nào trong quy trình? | 200 | 23.19
+admin | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 46.61
+admin | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 28.58
+018137 | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 42.00
+018137 | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 18.54
+018137 | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 45.00
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 16.41
+admin | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 12.30
+admin | Máy May11 đang ở bước nào trong quy trình? | 200 | 25.46
+admin | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 10.38
+018137 | Máy May11 đang ở bước nào trong quy trình? | 200 | 11.67
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 17.58
+018137 | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 19.64
+018137 | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 54.14
+admin | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 20.83
+admin | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 25.59
+018137 | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 23.69
+admin | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 26.47
+018137 | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 17.35
+admin | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 10.64
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 42.48
+admin | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 16.89
+018137 | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 30.08
+018137 | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 19.29
+admin | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 32.16
+018137 | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 26.82
+018137 | Máy May11 đang ở bước nào trong quy trình? | 200 | 10.47
+admin | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 27.08
+admin | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 22.10
+018137 | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 52.53
+018137 | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 18.52
+018137 | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 26.81
+admin | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 34.45
+admin | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 22.53
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 15.41
+admin | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 33.89
+admin | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 24.63
+018137 | Máy May11 đang ở bước nào trong quy trình? | 200 | 12.79
+admin | Máy May11 đang ở bước nào trong quy trình? | 200 | 15.08
+018137 | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 19.73
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 33.54
+018137 | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 17.72
+018137 | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 48.51
+admin | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 25.90
+admin | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 38.67
+admin | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 34.08
+018137 | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 20.67
+018137 | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 22.17
+admin | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 28.94
+018137 | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 31.76
+admin | Tổng quan tình trạng thiết bị đo hôm nay thế nào? | 200 | 21.78
+admin | Máy May11 đang ở bước nào trong quy trình? | 200 | 29.71
+admin | Máy May11 đang ở bước nào trong quy trình? | 200 | 9.48
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 48.80
+018137 | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 44.03
+018137 | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 25.33
+018137 | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 15.19
+018137 | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 33.49
+018137 | Ai đang nhận email cảnh báo hiệu chuẩn? | 200 | 10.87
+admin | Những máy nào đang quá hạn hiệu chuẩn? | 200 | 19.41
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 21.45
+018137 | Máy May11 đang ở bước nào trong quy trình? | 200 | 12.61
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 17.31
+admin | Kết quả MSA năm 2026 của máy HA-06-01 thế nào? | 200 | 24.23
+018137 | Những máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới? | 200 | 22.45
+018137 | Quy trình phán định khi kết quả hiệu chuẩn không đạt là gì? | 200 | 18.43
+admin | Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào? | 200 | 36.83
+
+# Tổng hợp
+câu: 109
+lỗi: 0
+p50: 20.83 s
+p95: 45.00 s
+max: 54.14 s
+KẾT LUẬN: KHÔNG ĐẠT (yêu cầu: 0 lỗi, p95 ≤ 20 s)

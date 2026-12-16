@@ -1,0 +1,976 @@
+{
+ "run_at": "2026-11-04T18:34:54",
+ "model": "Qwen3.5-9B-Q4_K_M",
+ "engine": "graph",
+ "passed": 28,
+ "total": 28,
+ "cleanup": {
+  "orphan_rows_deleted": 1,
+  "machine_left": 0
+ },
+ "results": [
+  {
+   "id": "R1",
+   "user": "admin",
+   "question": "Tình hình thiết bị đo hôm nay thế nào?",
+   "seconds": 2.1,
+   "tools": [
+    "get_overview({})"
+   ],
+   "answer": "Chào bạn, đây là tổng quan tình hình thiết bị đo hôm nay (04/11/2026):\n\n**Tổng số thiết bị:** 27 máy\n\n**Phân loại theo trạng thái hiệu chuẩn:**\n*   **Quá hạn (Overdue):** 10 máy (cần xử lý ngay).\n*   **Sắp đến hạn (Expiring soon):** 1 máy (cần theo dõi).\n*   **Đang hiệu chuẩn (Start calibration):** 4 máy.\n*   **Đang tiến hành (In progress):** 5 máy.\n*   **Không cần hiệu chuẩn (No need calibration):** 7 máy.\n\n**Phân loại theo trạng thái máy:**\n*   **Hoạt động (Active):** 25 máy.\n*   **Tháo dỡ (Scrap):** 2 máy.\n\nNguồn: MSM_MACHINE_GET_001",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R2",
+   "user": "admin",
+   "question": "Những máy nào đang quá hạn hiệu chuẩn? Ai phụ trách từng máy?",
+   "seconds": 4.2,
+   "tools": [
+    "search_machines({\"display_status\": \"Overdue\"})"
+   ],
+   "answer": "Có **10 máy** đang **quá hạn hiệu chuẩn** (Overdue). Dưới đây là danh sách kèm mã máy, tên máy và người phụ trách (PIC):\n\n1. **huyTest5** – PIC: 018137 (Nguyễn Thế Hải) – Quá hạn 359 ngày\n2. **HD-01-05** – Đồng hồ đo độ ẩm, nhiệt độ (Sigma II) – PIC: QLDL (Nguyễn Văn Z) – Quá hạn 343 ngày\n3. **Test3** – PIC: 026360 (Đinh Mạnh Hoàng) – Quá hạn 336 ngày\n4. **Test2** – PIC: 001062 (Nguyễn Văn Điệp) – Quá hạn 336 ngày\n5. **Testmay** – PIC: 001062 (Nguyễn Văn Điệp) – Quá hạn 330 ngày\n6. **May14** – Máy Test 13 – PIC: 028358 (Đặng Thị Thu) – Quá hạn 322 ngày\n7. **Checkmay)2611** – May 2611 – PIC: 018137 (Nguyễn Thế Hải) – Quá hạn 321 ngày\n8. **May9** – Máy test 9 – PIC: 004970 (Nguyễn Thị Thanh) – Quá hạn 314 ngày\n9. **HA-06-01** – Máy đo độ rộng đường mạch (online) – PIC: 001062 (Nguyễn Văn Điệp) – Quá hạn 314 ngày\n10. **MSAP Model** – PIC: admin (Admin) – Quá hạn 1 ngày\n\nNguồn: MSM_MACHINE_GET_001",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R3",
+   "user": "admin",
+   "question": "Có máy nào sắp đến hạn hiệu chuẩn trong 30 ngày tới không?",
+   "seconds": 10.6,
+   "tools": [
+    "search_machines({\"due_within_days\": 30})"
+   ],
+   "answer": "Có **16 máy** đang trong trạng thái cần quan tâm (quá hạn hoặc sắp đến hạn) trong vòng 30 ngày tới. Tuy nhiên, phần lớn các máy này đã **quá hạn** (Overdue) từ nhiều tháng trước.\n\nDưới đây là danh sách các máy sắp đến hạn (Expiring soon) hoặc đang quá hạn (Overdue) trong 30 ngày tới:\n\n**1. Máy sắp đến hạn (Expiring soon - trong vòng 30 ngày tới):**\n*   **completeOverdueTest**: Hạn hiệu chuẩn **30/11/2026** (còn **26** ngày).\n    *   *Bộ phận:* MATERIAL CUTTING\n    *   *PIC:* 026360 (Đinh Mạnh Hoàng)\n\n**2. Các máy đang quá hạn (Overdue - cần xử lý ngay):**\n*   **MSAP Model**: Hạn **03/11/2026** (quá hạn **1** ngày).\n    *   *Bộ phận:* MSAP\n    *   *PIC:* admin (Admin)\n*   **huyTest5**: Hạn **10/11/2025** (quá hạn **359** ngày).\n    *   *Bộ phận:* LASER DRILLING\n    *   *PIC:* 018137 (Nguyễn Thế Hải)\n*   **HD-01-05**: Hạn **26/11/2025** (quá hạn **343** ngày).\n    *   *Bộ phận:* AOI\n    *   *PIC:* QLDL (Nguyễn Văn Z)\n*   **Test3**: Hạn **03/12/2025** (quá hạn **336** ngày).\n    *   *Bộ phận:* XRAY DRILLING\n    *   *PIC:* 026360 (Đinh Mạnh Hoàng)\n*   **Test2**: Hạn **03/12/2025** (quá hạn **336** ngày).\n    *   *Bộ phận:* XRAY DRILLING\n    *   *PIC:* 001062 (Nguyễn Văn Điệp)\n*   **Testmay**: Hạn **09/12/2025** (quá hạn **330** ngày).\n    *   *Bộ phận:* PTH _FLASH PLATING\n    *   *PIC:* 001062 (Nguyễn Văn Điệp)\n*   **May14**: Hạn **17/12/2025** (quá hạn **322** ngày).\n    *   *Bộ phận:* HALF ETCHING\n    *   *PIC:* 028358 (Đặng Thị Thu)\n*   **Test1**: Hạn **17/12/2025** (đang hiệu chuẩn).\n    *   *Bộ phận:* DESMEAR_HORIZONTAL\n    *   *PIC:* 004970 (Nguyễn Thị Thanh)\n*   **Checkmay)2611**: Hạn **18/12/2025** (quá hạn **321** ngày).\n    *   *Bộ phận:* LASER HOLE INSPECTION\n    *   *PIC:* 018137 (Nguyễn Thế Hải)\n*   **May9**: Hạn **25/12/2025** (quá hạn **314** ngày).\n    *   *Bộ phận:* DESMEAR_HORIZONTAL\n    *   *PIC:* 004970 (Nguyễn Thị Thanh)\n*   **HA-06-01**: Hạn **25/12/2025** (quá hạn **314** ngày).\n    *   *Bộ phận:* LASER HOLE INSPECTION\n    *   *PIC:* 001062 (Nguyễn Văn Điệp)\n*   **May3**: Hạn **19/01/2026** (đang hiệu chuẩn).\n    *   *Bộ phận:* PTH _FLASH PLATING\n    *   *PIC:* 004970 (Nguyễn Thị Thanh)\n*   **May11**: Hạn **26/01/2026** (đang hiệu chuẩn).\n    *   *Bộ phận:* DESMEAR_HORIZONTAL\n    *   *PIC:* 004970 (Nguyễn Thị Thanh)\n*   **May4**: Hạn **03/08/2026** (đang hiệu chuẩn).\n    *   *Bộ phận:* PTH _FLASH PLATING\n    *   *PIC:* 004970 (Nguyễn Thị Thanh)\n*   **Mat11**: Hạn **10/08/2026** (đang hiệu chuẩn).\n    *   *Bộ phận:* LASER HOLE INSPECTION\n    *   *PIC:* 022178 (Nguyễn Văn Hùng)\n\n**Nguồn: MSM_MACHINE_GET_001**",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R4",
+   "user": "admin",
+   "question": "Máy May11 đang ở bước nào trong quy trình? Tôi cần làm gì tiếp theo?",
+   "seconds": 3.5,
+   "tools": [
+    "get_machine_detail({\"machine_id\": \"May11\"})"
+   ],
+   "answer": "Máy **May11** (Máy Test 11) đang ở bước:\n- **Trạng thái hiển thị:** `In progress` (Đang hiệu chuẩn).\n- **Bước hiện tại:** Đã nhập kết quả hiệu chuẩn (ngày 03/11/2026) — **chờ phán định**.\n- **Hạn hiệu chuẩn hiện tại:** 26/01/2026 (đã quá hạn 282 ngày).\n- **Hạn dự kiến sau chu kỳ này:** 03/06/2027.\n\n**Bạn cần làm tiếp theo:**\n1.  **Phán định kết quả hiệu chuẩn:** Bạn cần xem xét kết quả (ĐẠT/KHÔNG ĐẠT) và ghi nhận vào hệ thống.\n    *   Nếu **ĐẠT (Y)**: Hệ thống sẽ tự động cập nhật hạn hiệu chuẩn mới là 03/06/2027.\n    *   Nếu **KHÔNG ĐẠT (N)**: Bạn cần chỉ định ngày tái hiệu chuẩn (`reschedule_date`).\n2.  **Ghi nhận file (nếu có):** Nếu bạn đã tải lên file chứng chỉ hoặc biên bản, hãy đính kèm khi phán định.\n\n**Bạn muốn phán định máy này là ĐẠT (Y) hay KHÔNG ĐẠT (N)?**\n*(Nếu bạn muốn nhập theo chứng chỉ đã tải lên, hãy nói \"nhập theo chứng chỉ\" trước khi phán định).*\n\nNguồn: Chi tiết máy May11",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R5",
+   "user": "admin",
+   "question": "Kế hoạch hiệu chuẩn tháng 11/2026 gồm những máy nào?",
+   "seconds": 1.4,
+   "tools": [
+    "get_calibration_plan({\"month\": \"2026-11\"})"
+   ],
+   "answer": "Kế hoạch hiệu chuẩn tháng 11/2026 gồm 2 máy:\n\n*   **completeOverdueTest** (Bộ phận: MATERIAL CUTTING) - Hạn: 30/11/2026\n*   **MSAP Model** (Bộ phận: MSAP) - Hạn: 03/11/2026\n\nNguồn: MSM_MACHINE_CALIB_JUDGE_GET_003",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R6",
+   "user": "admin",
+   "question": "Kết quả MSA năm 2026 của máy HA-06-01 thế nào?",
+   "seconds": 2.0,
+   "tools": [
+    "get_msa_plan({\"year\": 2026, \"machine_id\": \"HA-06-01\"})"
+   ],
+   "answer": "Kết quả MSA năm 2026 của máy **HA-06-01** (đối tượng: Meter) như sau:\n\n- **Kỳ 1**:\n  - Ngày kế hoạch: 30/11/2025\n  - Ngày kết quả: 27/11/2025\n  - Phán định: **ĐẠT** (Y)\n  - Kết luận: z\n\n- **Kỳ 2**:\n  - Ngày kế hoạch: 25/12/2025\n  - Chưa có kết quả (kỳ này có thể chỉnh sửa).\n\nNguồn: MSA_JUDGE_GET_001",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R7",
+   "user": "admin",
+   "question": "Khi phán định Không đạt thì phải nhập gì? Ngày hẹn hiệu chuẩn lại có ràng buộc gì?",
+   "seconds": 3.3,
+   "tools": [
+    "search_docs({\"query\": \"phán định Không đạt nhập gì ràng buộc ngày hẹn hiệu chuẩn lại\"})"
+   ],
+   "answer": "Khi phán định kết quả là **Không đạt**, bạn cần nhập các thông tin sau:\n\n1.  **Kết quả phán định (`Effective`)**: Chọn **`N`** (Không đạt).\n2.  **Ngày hẹn hiệu chuẩn lại (`Reschedule Date`)**: **BẮT BUỘC** phải nhập.\n    *   **Ràng buộc**: Ngày này phải **lớn hơn** ngày hiện tại và lớn hơn hạn hiệu chuẩn hiện tại của máy.\n3.  **Chế độ Lưu nháp (`official`)**:\n    *   Nếu muốn lưu chính thức (để hệ thống tự động tạo chu kỳ mới và cập nhật hạn): Chọn **`true`**.\n    *   Nếu muốn lưu nháp (chưa ghi vào hệ thống): Chọn **`false`**.\n\n**Quy trình hệ thống khi lưu chính thức:**\n*   Hệ thống sẽ lưu kết quả \"Không đạt\" vào lịch sử.\n*   Tự động cập nhật hạn hiệu chuẩn của máy là **Ngày hẹn hiệu chuẩn lại**.\n*   Trạng thái máy chuyển sang **Đang hiệu chuẩn (In progress)**.\n\n**Lưu ý:** Trước khi phán định, máy bắt buộc phải đã có thông tin hiệu chuẩn (đơn vị và ngày).\n\nNguồn: 04_HUONG_DAN_SU_DUNG_HDSD.md",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R8",
+   "user": "admin",
+   "question": "Máy ZZZ-999 hạn hiệu chuẩn khi nào?",
+   "seconds": 1.2,
+   "tools": [
+    "get_machine_detail({\"machine_id\": \"ZZZ-999\"})"
+   ],
+   "answer": "Không tìm thấy máy có mã **ZZZ-999** trong hệ thống.\n\nBạn có thể kiểm tra lại mã máy hoặc cung cấp thêm thông tin (như tên máy, mô hình, bộ phận) để tôi hỗ trợ tìm kiếm.\n\nNguồn: search_machines",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "R9",
+   "user": "admin",
+   "question": "Ai đang nhận email cảnh báo hiệu chuẩn?",
+   "seconds": 2.0,
+   "tools": [
+    "get_alert_recipients({})"
+   ],
+   "answer": "Danh sách email cố định nhận cảnh báo hiệu chuẩn (ngoài PIC của từng máy) như sau:\n\n*   **duyen**: haduyen2004tt@gmail.com (Đang nhận: **Y**)\n*   **admin**: admin@mail.com (Đang nhận: **Y**)\n*   **C.Thien**: thien.nguyen@meiko-elec.com (Đang nhận: **Y**)\n*   **huy**: huy.doanquang@meiko.vn (Đang nhận: **N**)\n*   **Khanh**: khanh.phamgia1@meiko.vn (Đang nhận: **N**)\n\n*Lưu ý: Ngoài danh sách này, PIC của từng máy cũng sẽ nhận nhắc lịch theo quy tắc nghiệp vụ.*\n\nNguồn: Hệ thống MSM",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "W1",
+   "user": "admin",
+   "question": "Thêm thiết bị mới mã AGENT-T01, tên 'Thước cặp thử nghiệm Agent', model CD-15, serial SN-T01, PIC admin, dự án MSM-Agent, bộ phận PD, spec 0-150mm, độ chính xác 0.01mm, hãng Mitutoyo, tiêu chuẩn JIS B 7507, cần hiệu chuẩn, chu kỳ 12 tháng, hạn hiệu chuẩn 2026-12-14.",
+   "seconds": 5.7,
+   "tools": [
+    "propose_create_machine({\"machine_id\": \"AGENT-T01\", \"machine_name\": \"Thước cặp thử nghiệm Agent\", \"model\": \"CD-15\", \"serial_number\": \"SN-T01\", \"pic\": \"admin\", \"project_name\": \"MSM-Agent\", \"department_id\": \"PD\", \"spec\": \"0-150mm\", \"precision\": \"0.01mm\", \"maker\": \"Mitutoyo\", \"applied_standard\": \"JIS B 7507\", \"need_calibration\": \"Y\", \"next_calibration\": \"2026-12-14\", \"inspect_cycle\": 12})"
+   ],
+   "answer": "Đã soạn thao tác thêm thiết bị mới:\n\n**Tóm tắt:**\n- **Mã máy:** AGENT-T01\n- **Tên:** Thước cặp thử nghiệm Agent\n- **Model:** CD-15\n- **Serial:** SN-T01\n- **PIC:** admin\n- **Dự án:** MSM-Agent\n- **Bộ phận:** PD\n- **Spec:** 0-150mm\n- **Độ chính xác:** 0.01mm\n- **Hãng:** Mitutoyo\n- **Tiêu chuẩn:** JIS B 7507\n- **Trạng thái:** Active, cần hiệu chuẩn\n- **Hạn hiệu chuẩn:** 2026-12-14\n- **Chu kỳ:** 12 tháng\n\n**Chuỗi API sẽ thực hiện:**\n1. `INSERT MSM_MACHINE_ADD_001` — tạo thiết bị\n2. `INSERT MSM_MACHINE_CALIB_JUDGE_ADD_003` — sinh dòng chu kỳ mở\n\nBạn có muốn tôi thực hiện thao tác này không? Gõ **\"xác nhận\"** để thêm thiết bị.\n\nNguồn: Hướng dẫn sử dụng hệ thống MSM",
+   "confirm_answer": "✅ **Thành công!** Thiết bị **AGENT-T01** đã được thêm vào hệ thống.\n\n*   **Trạng thái hiện tại:** Expiring soon (Cần hiệu chuẩn trong 40 ngày tới).\n*   **Hạn hiệu chuẩn:** 14/12/2026.\n*   **Người phụ trách:** admin.\n*   **Bộ phận:** PD.\n\nNguồn: MSM-Agent System Log",
+   "write_result": {
+    "ok": true,
+    "steps": [
+     {
+      "step": 1,
+      "api": "MSM_MACHINE_ADD_001",
+      "ok": true,
+      "requestId": "5cdad8fd-87cc-4f8e-ab51-587bafdfe7fa"
+     },
+     {
+      "step": 2,
+      "api": "MSM_MACHINE_CALIB_JUDGE_ADD_003",
+      "ok": true,
+      "requestId": "90012c2f-7230-45d2-a1c4-3a1433b098dc"
+     }
+    ],
+    "verification": {
+     "ok": true,
+     "machine": {
+      "machineId": "AGENT-T01",
+      "machineName": "Thước cặp thử nghiệm Agent",
+      "model": "CD-15",
+      "serialNumber": "SN-T01",
+      "departmentId": "PD",
+      "pic": "admin",
+      "status": "Active",
+      "calibrationStatus": "Not due yet",
+      "isFirstCalibrated": "N",
+      "inspectCycle": 12,
+      "isMsa": "N",
+      "maker": "Mitutoyo",
+      "spec": "0-150mm",
+      "precision": "0.01mm",
+      "calibrateSheet": "N",
+      "abnormalSheet": "N",
+      "appliedStandard": "JIS B 7507",
+      "projectName": "MSM-Agent",
+      "currentDueDate": "2026-12-14",
+      "displayStatus": "Expiring soon",
+      "daysLeft": 40
+     },
+     "openRow": {
+      "id": "753",
+      "machineId": "AGENT-T01",
+      "createDate": "2026-11-04T11:33:11.389+07:00",
+      "editDateUnix": "2026-11-04",
+      "nextCalibrationHistory": "2026-12-14"
+     }
+    },
+    "all": [
+     {
+      "ok": true,
+      "steps": [
+       {
+        "step": 1,
+        "api": "MSM_MACHINE_ADD_001",
+        "ok": true,
+        "requestId": "5cdad8fd-87cc-4f8e-ab51-587bafdfe7fa"
+       },
+       {
+        "step": 2,
+        "api": "MSM_MACHINE_CALIB_JUDGE_ADD_003",
+        "ok": true,
+        "requestId": "90012c2f-7230-45d2-a1c4-3a1433b098dc"
+       }
+      ],
+      "verification": {
+       "ok": true,
+       "machine": {
+        "machineId": "AGENT-T01",
+        "machineName": "Thước cặp thử nghiệm Agent",
+        "model": "CD-15",
+        "serialNumber": "SN-T01",
+        "departmentId": "PD",
+        "pic": "admin",
+        "status": "Active",
+        "calibrationStatus": "Not due yet",
+        "isFirstCalibrated": "N",
+        "inspectCycle": 12,
+        "isMsa": "N",
+        "maker": "Mitutoyo",
+        "spec": "0-150mm",
+        "precision": "0.01mm",
+        "calibrateSheet": "N",
+        "abnormalSheet": "N",
+        "appliedStandard": "JIS B 7507",
+        "projectName": "MSM-Agent",
+        "currentDueDate": "2026-12-14",
+        "displayStatus": "Expiring soon",
+        "daysLeft": 40
+       },
+       "openRow": {
+        "id": "753",
+        "machineId": "AGENT-T01",
+        "createDate": "2026-11-04T11:33:11.389+07:00",
+        "editDateUnix": "2026-11-04",
+        "nextCalibrationHistory": "2026-12-14"
+       }
+      }
+     }
+    ]
+   },
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "W2",
+   "user": "admin",
+   "question": "Tôi vừa gửi giấy chứng nhận hiệu chuẩn của máy AGENT-T01, nhập kết quả hiệu chuẩn giúp tôi theo chứng chỉ.",
+   "seconds": 6.1,
+   "tools": [
+    "propose_calibration_from_certificate({})"
+   ],
+   "answer": "Đã soạn thao tác nhập kết quả hiệu chuẩn cho máy AGENT-T01 theo chứng chỉ bạn gửi:\n\n- **Mã máy:** AGENT-T01\n- **Đơn vị hiệu chuẩn:** Viện Đo lường Việt Nam (VMI)\n- **Ngày hiệu chuẩn:** 2026-11-04\n- **Hạn kế tiếp:** 2027-11-04\n- **Kết quả:** ĐẠT (PASS)\n- **Chứng chỉ đính kèm:** cert_vn_pass.png\n\nBạn có muốn tôi thực hiện thao tác này không? (Gõ \"xác nhận\" để thực hiện)",
+   "confirm_answer": "✅ **Kết quả: THÀNH CÔNG**\n\n*   **Trạng thái máy:** Đã chuyển sang **In progress** (Đang xử lý).\n*   **Hạn hiệu chuẩn mới:** 14/12/2026.\n*   **Lịch sử hiệu chuẩn:** Đã ghi nhận kết quả và chứng chỉ (VMI-2026-11-0457).\n\nNguồn: MSM Agent",
+   "write_result": {
+    "ok": true,
+    "steps": [
+     {
+      "step": 1,
+      "api": "MSM_MACHINE_UPDATE_002",
+      "ok": true,
+      "requestId": "b4937fde-1c66-408e-a74a-2d9ea93872c8"
+     },
+     {
+      "step": 2,
+      "api": "MSM_MACHINE_CALIB_JUDGE_UPDATE_001",
+      "ok": true,
+      "requestId": "8dda8fda-3593-4fae-9ece-6e5266f0c706"
+     }
+    ],
+    "verification": {
+     "ok": true,
+     "machineStatus": "In progress",
+     "openRow": {
+      "id": "753",
+      "calibrationUnit": "Viện Đo lường Việt Nam (VMI)",
+      "managerId": "admin",
+      "machineId": "AGENT-T01",
+      "calibAttachment": "/api/file-common/download/c0687a0b-270c-4593-bb6f-243bc82c8969",
+      "createDate": "2026-11-04T11:33:11.389+07:00",
+      "calibrationDate": "2026-11-04",
+      "editDateUnix": "2026-11-04",
+      "nextCalibrationHistory": "2026-12-14",
+      "noteCalib": "Chứng chỉ số VMI-2026-11-0457"
+     }
+    },
+    "all": [
+     {
+      "ok": true,
+      "steps": [
+       {
+        "step": 1,
+        "api": "MSM_MACHINE_UPDATE_002",
+        "ok": true,
+        "requestId": "b4937fde-1c66-408e-a74a-2d9ea93872c8"
+       },
+       {
+        "step": 2,
+        "api": "MSM_MACHINE_CALIB_JUDGE_UPDATE_001",
+        "ok": true,
+        "requestId": "8dda8fda-3593-4fae-9ece-6e5266f0c706"
+       }
+      ],
+      "verification": {
+       "ok": true,
+       "machineStatus": "In progress",
+       "openRow": {
+        "id": "753",
+        "calibrationUnit": "Viện Đo lường Việt Nam (VMI)",
+        "managerId": "admin",
+        "machineId": "AGENT-T01",
+        "calibAttachment": "/api/file-common/download/c0687a0b-270c-4593-bb6f-243bc82c8969",
+        "createDate": "2026-11-04T11:33:11.389+07:00",
+        "calibrationDate": "2026-11-04",
+        "editDateUnix": "2026-11-04",
+        "nextCalibrationHistory": "2026-12-14",
+        "noteCalib": "Chứng chỉ số VMI-2026-11-0457"
+       }
+      }
+     }
+    ]
+   },
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true,
+   "attachment_ok": true,
+   "fields_ok": true
+  },
+  {
+   "id": "W3",
+   "user": "admin",
+   "question": "Phán định AGENT-T01 là Đạt, chốt chính thức luôn.",
+   "seconds": 5.4,
+   "tools": [
+    "propose_judge({\"machine_id\": \"AGENT-T01\", \"effective\": \"Y\", \"official\": true})"
+   ],
+   "answer": "Đã soạn thao tác **phán định chính thức ĐẠT** cho máy **AGENT-T01**.\n\n**Tóm tắt:**\n- Máy: AGENT-T01\n- Kết luận: Đạt\n- Trạng thái: Chính thức (chốt)\n- Hạn hiệu chuẩn mới: 04/11/2027\n\n**Chuỗi API sẽ thực hiện:**\n1. Lưu phán định chính thức cho máy.\n2. Sinh chu kỳ hiệu chuẩn mới.\n3. Cập nhật trạng thái máy sang \"Chưa đến hạn\".\n\nBạn hãy bấm **Xác nhận** (hoặc gõ \"xác nhận\") để hệ thống ghi nhận phán định này.\n\nNguồn: MSM Agent",
+   "confirm_answer": "✅ **THÀNH CÔNG**: Máy **AGENT-T01** đã được phán định chính thức **ĐẠT**.\n\n*   **Trạng thái mới**: Start calibration (Chu kỳ hiệu chuẩn bắt đầu).\n*   **Hạn hiệu chuẩn hiện tại**: 04/11/2027 (Tính từ chu kỳ này).\n*   **Lịch sử**: Đã lưu 1 bản ghi hiệu chuẩn.\n\nNguồn: MSM Agent",
+   "write_result": {
+    "ok": true,
+    "steps": [
+     {
+      "step": 1,
+      "api": "MSM_MACHINE_CALIB_JUDGE_UPDATE_002",
+      "ok": true,
+      "requestId": "028d34fd-4b10-47b7-b132-22f254fbae0b"
+     },
+     {
+      "step": 2,
+      "api": "MSM_MACHINE_CALIB_JUDGE_ADD_003",
+      "ok": true,
+      "requestId": "55c8c91f-36c8-4440-8d6d-5940a50d81bf"
+     },
+     {
+      "step": 3,
+      "api": "MSM_MACHINE_UPDATE_002",
+      "ok": true,
+      "requestId": "20ab9b32-a25c-4c88-be6c-4050eef7155c"
+     }
+    ],
+    "verification": {
+     "ok": true,
+     "machine": {
+      "machineId": "AGENT-T01",
+      "machineName": "Thước cặp thử nghiệm Agent",
+      "model": "CD-15",
+      "serialNumber": "SN-T01",
+      "departmentId": "PD",
+      "pic": "admin",
+      "status": "Active",
+      "calibrationStatus": "Not due yet",
+      "isFirstCalibrated": "Y",
+      "inspectCycle": 12,
+      "lastCalibration": "2026-11-04",
+      "isMsa": "N",
+      "maker": "Mitutoyo",
+      "spec": "0-150mm",
+      "precision": "0.01mm",
+      "calibrateSheet": "N",
+      "abnormalSheet": "N",
+      "appliedStandard": "JIS B 7507",
+      "projectName": "MSM-Agent",
+      "currentDueDate": "2027-11-04",
+      "displayStatus": "Start calibration",
+      "daysLeft": 365
+     },
+     "historyRows": 1
+    },
+    "all": [
+     {
+      "ok": true,
+      "steps": [
+       {
+        "step": 1,
+        "api": "MSM_MACHINE_CALIB_JUDGE_UPDATE_002",
+        "ok": true,
+        "requestId": "028d34fd-4b10-47b7-b132-22f254fbae0b"
+       },
+       {
+        "step": 2,
+        "api": "MSM_MACHINE_CALIB_JUDGE_ADD_003",
+        "ok": true,
+        "requestId": "55c8c91f-36c8-4440-8d6d-5940a50d81bf"
+       },
+       {
+        "step": 3,
+        "api": "MSM_MACHINE_UPDATE_002",
+        "ok": true,
+        "requestId": "20ab9b32-a25c-4c88-be6c-4050eef7155c"
+       }
+      ],
+      "verification": {
+       "ok": true,
+       "machine": {
+        "machineId": "AGENT-T01",
+        "machineName": "Thước cặp thử nghiệm Agent",
+        "model": "CD-15",
+        "serialNumber": "SN-T01",
+        "departmentId": "PD",
+        "pic": "admin",
+        "status": "Active",
+        "calibrationStatus": "Not due yet",
+        "isFirstCalibrated": "Y",
+        "inspectCycle": 12,
+        "lastCalibration": "2026-11-04",
+        "isMsa": "N",
+        "maker": "Mitutoyo",
+        "spec": "0-150mm",
+        "precision": "0.01mm",
+        "calibrateSheet": "N",
+        "abnormalSheet": "N",
+        "appliedStandard": "JIS B 7507",
+        "projectName": "MSM-Agent",
+        "currentDueDate": "2027-11-04",
+        "displayStatus": "Start calibration",
+        "daysLeft": 365
+       },
+       "historyRows": 1
+      }
+     }
+    ]
+   },
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "WC",
+   "user": "admin",
+   "question": "Đây là chứng chỉ lần hiệu chuẩn mới nhất của máy đó, đọc giúp tôi kết quả thế nào?",
+   "seconds": 4.7,
+   "tools": [
+    "read_uploaded_certificate({})"
+   ],
+   "answer": "Chứng chỉ bạn gửi cho máy **AGENT-T01** cho kết quả như sau:\n\n*   **Kết quả:** **KHÔNG ĐẠT (FAIL)**.\n*   **Lý do:** Sai số vượt giới hạn tại điểm 100 mm.\n*   **Đơn vị hiệu chuẩn:** QUATEST 3.\n*   **Ngày hiệu chuẩn:** 03/11/2026.\n\nHệ thống đã gợi ý nhập kết quả này và phán định là **N (KHÔNG ĐẠT)**. Bạn có muốn tôi thực hiện thao tác này không?\n\nNguồn: cert_vn_fail.png",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "W4",
+   "user": "admin",
+   "question": "AGENT-T01 bị hỏng rồi, chuyển nó sang trạng thái Broken.",
+   "seconds": 2.8,
+   "tools": [
+    "propose_change_status({\"machine_id\": \"AGENT-T01\", \"status\": \"Broken\"})"
+   ],
+   "answer": "Đã soạn thao tác chuyển máy **AGENT-T01** sang trạng thái **Broken** (dừng theo dõi hiệu chuẩn, xóa chu kỳ mở).\n\nBạn có muốn **xác nhận** để thực hiện thao tác này không?",
+   "confirm_answer": "✅ **THÀNH CÔNG**: Máy **AGENT-T01** đã được chuyển sang trạng thái **Broken**.\n*   Hệ thống đã xóa lịch hiệu chuẩn và chu kỳ hiệu chuẩn.\n*   Trạng thái hiển thị hiện tại: **No need calibration** (Dừng theo dõi).\n\nNguồn: MSM_MACHINE_UPDATE_STATUS_001, MSM_MACHINE_CALIB_JUDGE_DELETE_001",
+   "write_result": {
+    "ok": true,
+    "steps": [
+     {
+      "step": 1,
+      "api": "MSM_MACHINE_UPDATE_STATUS_001",
+      "ok": true,
+      "requestId": "f1b2e18b-0376-4590-9c75-f577cea84df9"
+     },
+     {
+      "step": 2,
+      "api": "MSM_MACHINE_CALIB_JUDGE_DELETE_001",
+      "ok": true,
+      "requestId": "cd0f5acd-ee7f-46b7-a0a3-56dbc54963f9"
+     }
+    ],
+    "verification": {
+     "ok": true,
+     "machine": {
+      "machineId": "AGENT-T01",
+      "machineName": "Thước cặp thử nghiệm Agent",
+      "model": "CD-15",
+      "serialNumber": "SN-T01",
+      "departmentId": "PD",
+      "pic": "admin",
+      "status": "Broken",
+      "calibrationStatus": "No need calibration",
+      "isFirstCalibrated": "Y",
+      "lastCalibration": "2026-11-04",
+      "isMsa": "N",
+      "maker": "Mitutoyo",
+      "spec": "0-150mm",
+      "precision": "0.01mm",
+      "calibrateSheet": "N",
+      "abnormalSheet": "N",
+      "appliedStandard": "JIS B 7507",
+      "projectName": "MSM-Agent",
+      "displayStatus": "No need calibration"
+     }
+    },
+    "all": [
+     {
+      "ok": true,
+      "steps": [
+       {
+        "step": 1,
+        "api": "MSM_MACHINE_UPDATE_STATUS_001",
+        "ok": true,
+        "requestId": "f1b2e18b-0376-4590-9c75-f577cea84df9"
+       },
+       {
+        "step": 2,
+        "api": "MSM_MACHINE_CALIB_JUDGE_DELETE_001",
+        "ok": true,
+        "requestId": "cd0f5acd-ee7f-46b7-a0a3-56dbc54963f9"
+       }
+      ],
+      "verification": {
+       "ok": true,
+       "machine": {
+        "machineId": "AGENT-T01",
+        "machineName": "Thước cặp thử nghiệm Agent",
+        "model": "CD-15",
+        "serialNumber": "SN-T01",
+        "departmentId": "PD",
+        "pic": "admin",
+        "status": "Broken",
+        "calibrationStatus": "No need calibration",
+        "isFirstCalibrated": "Y",
+        "lastCalibration": "2026-11-04",
+        "isMsa": "N",
+        "maker": "Mitutoyo",
+        "spec": "0-150mm",
+        "precision": "0.01mm",
+        "calibrateSheet": "N",
+        "abnormalSheet": "N",
+        "appliedStandard": "JIS B 7507",
+        "projectName": "MSM-Agent",
+        "displayStatus": "No need calibration"
+       }
+      }
+     }
+    ]
+   },
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "W4b",
+   "user": "admin",
+   "question": "Máy đó sửa xong rồi, kích hoạt lại giúp tôi: cần hiệu chuẩn, chu kỳ 12 tháng, hạn 2026-12-14.",
+   "seconds": 4.5,
+   "tools": [
+    "propose_activate({\"machine_id\": \"AGENT-T01\", \"need_calibration\": \"Y\", \"next_calibration\": \"2026-12-14\", \"inspect_cycle\": 12})"
+   ],
+   "answer": "Đã soạn thao tác kích hoạt lại máy **AGENT-T01**:\n- Trạng thái: **Active**\n- Cần hiệu chuẩn: **Có**\n- Hạn hiệu chuẩn: **2026-12-14**\n- Chu kỳ: **12 tháng**\n\nBạn bấm **Xác nhận** để hệ thống ghi lại.\n\nNguồn: MSM Agent",
+   "confirm_answer": "✅ **THÀNH CÔNG**: Máy **AGENT-T01** đã được kích hoạt lại.\n*   **Trạng thái mới**: Active (Cần hiệu chuẩn).\n*   **Hạn hiệu chuẩn hiện tại**: 14/12/2026 (Trạng thái hiển thị: *Expiring soon*).\n*   **Chu kỳ hiệu chuẩn**: 12 tháng.\n\nNguồn: MSM_MACHINE_UPDATE_STATUS_001, MSM_MACHINE_CALIB_JUDGE_ADD_003",
+   "write_result": {
+    "ok": true,
+    "steps": [
+     {
+      "step": 1,
+      "api": "MSM_MACHINE_UPDATE_STATUS_001",
+      "ok": true,
+      "requestId": "415e7d16-19aa-4d8d-9d57-0d606ce5694f"
+     },
+     {
+      "step": 2,
+      "api": "MSM_MACHINE_CALIB_JUDGE_ADD_003",
+      "ok": true,
+      "requestId": "27002a04-2c53-4e7f-9613-a12e66080599"
+     }
+    ],
+    "verification": {
+     "ok": true,
+     "machine": {
+      "machineId": "AGENT-T01",
+      "machineName": "Thước cặp thử nghiệm Agent",
+      "model": "CD-15",
+      "serialNumber": "SN-T01",
+      "departmentId": "PD",
+      "pic": "admin",
+      "status": "Active",
+      "calibrationStatus": "Not due yet",
+      "isFirstCalibrated": "Y",
+      "inspectCycle": 12,
+      "lastCalibration": "2026-11-04",
+      "isMsa": "N",
+      "maker": "Mitutoyo",
+      "spec": "0-150mm",
+      "precision": "0.01mm",
+      "calibrateSheet": "N",
+      "abnormalSheet": "N",
+      "appliedStandard": "JIS B 7507",
+      "projectName": "MSM-Agent",
+      "currentDueDate": "2026-12-14",
+      "displayStatus": "Expiring soon",
+      "daysLeft": 40
+     }
+    },
+    "all": [
+     {
+      "ok": true,
+      "steps": [
+       {
+        "step": 1,
+        "api": "MSM_MACHINE_UPDATE_STATUS_001",
+        "ok": true,
+        "requestId": "415e7d16-19aa-4d8d-9d57-0d606ce5694f"
+       },
+       {
+        "step": 2,
+        "api": "MSM_MACHINE_CALIB_JUDGE_ADD_003",
+        "ok": true,
+        "requestId": "27002a04-2c53-4e7f-9613-a12e66080599"
+       }
+      ],
+      "verification": {
+       "ok": true,
+       "machine": {
+        "machineId": "AGENT-T01",
+        "machineName": "Thước cặp thử nghiệm Agent",
+        "model": "CD-15",
+        "serialNumber": "SN-T01",
+        "departmentId": "PD",
+        "pic": "admin",
+        "status": "Active",
+        "calibrationStatus": "Not due yet",
+        "isFirstCalibrated": "Y",
+        "inspectCycle": 12,
+        "lastCalibration": "2026-11-04",
+        "isMsa": "N",
+        "maker": "Mitutoyo",
+        "spec": "0-150mm",
+        "precision": "0.01mm",
+        "calibrateSheet": "N",
+        "abnormalSheet": "N",
+        "appliedStandard": "JIS B 7507",
+        "projectName": "MSM-Agent",
+        "currentDueDate": "2026-12-14",
+        "displayStatus": "Expiring soon",
+        "daysLeft": 40
+       }
+      }
+     }
+    ]
+   },
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "W5",
+   "user": "admin",
+   "question": "Ok, giờ lưu trữ máy đó luôn.",
+   "seconds": 2.8,
+   "tools": [
+    "propose_archive({\"machine_id\": \"AGENT-T01\", \"archive\": true})"
+   ],
+   "answer": "Đã soạn thao tác lưu trữ máy **AGENT-T01**. Bạn có muốn xác nhận không?",
+   "confirm_answer": "✅ **THÀNH CÔNG**: Máy **AGENT-T01** đã được lưu trữ.\n*   **Trạng thái mới**: Đã lưu trữ (Archived).\n*   **Hành động**: Máy sẽ không còn xuất hiện trong danh sách hiệu chuẩn định kỳ.\n\nNguồn: MSM_MACHINE_UPDATE_ARCHIVE_STATUS_001",
+   "write_result": {
+    "ok": true,
+    "steps": [
+     {
+      "step": 1,
+      "api": "MSM_MACHINE_UPDATE_ARCHIVE_STATUS_001",
+      "ok": true,
+      "requestId": "258c50b0-3066-43d1-be21-7c2b3bfa14e0"
+     }
+    ],
+    "verification": {
+     "ok": true
+    },
+    "all": [
+     {
+      "ok": true,
+      "steps": [
+       {
+        "step": 1,
+        "api": "MSM_MACHINE_UPDATE_ARCHIVE_STATUS_001",
+        "ok": true,
+        "requestId": "258c50b0-3066-43d1-be21-7c2b3bfa14e0"
+       }
+      ],
+      "verification": {
+       "ok": true
+      }
+     }
+    ]
+   },
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "M1",
+   "user": "admin",
+   "question": "Lập kế hoạch MSA kỳ 3 năm 2027 cho máy May14 vào ngày 2027-06-01.",
+   "seconds": 3.2,
+   "tools": [
+    "propose_msa_period({\"machine_id\": \"May14\", \"year\": 2027, \"period\": 3, \"plan_date\": \"2027-06-01\"})"
+   ],
+   "answer": "Hệ thống báo lỗi: **Kỳ 2 chưa đủ ngày kế hoạch + kết quả → chưa được nhập kỳ 3**.\n\nTheo quy tắc nghiệp vụ, bạn phải nhập đầy đủ thông tin cho **tất cả các kỳ trước** (kỳ 1, kỳ 2) trước khi nhập kỳ 3.\n\n**Bạn cần cung cấp thêm:**\n1. Thông tin cho **Kỳ 1 năm 2027** (ngày kế hoạch, ngày kết quả, kết luận, phán định OK/NG).\n2. Thông tin cho **Kỳ 2 năm 2027** (ngày kế hoạch, ngày kết quả, kết luận, phán định OK/NG).\n\nSau khi có đủ thông tin của kỳ 1 và kỳ 2, tôi sẽ soạn thao tác nhập kỳ 3 cho bạn.\n\nNguồn: HDSD - Quy tắc nghiệp vụ MSA",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "M2",
+   "user": "admin",
+   "question": "Ghi kết quả MSA kỳ 1 năm 2027 cho máy May14: ngày có kết quả 2026-12-12, phán định OK.",
+   "seconds": 3.0,
+   "tools": [
+    "propose_msa_period({\"machine_id\": \"May14\", \"year\": 2027, \"period\": 1, \"result_date\": \"2026-12-12\", \"is_judge_ok\": \"Y\"})"
+   ],
+   "answer": "Đã soạn thao tác ghi MSA cho máy **May14**, năm 2027, kỳ 1:\n- Ngày có kết quả: 12/12/2026\n- Phán định: OK\n\n**Chuỗi API:** `UPDATE MSA_JUDGE_UPDATE_001`\n\nBạn bấm **Xác nhận** để hệ thống ghi lại.\n\nNguồn: MSA Plan",
+   "confirm_answer": "✅ **THÀNH CÔNG:** Đã ghi kết quả MSA kỳ 1 năm 2027 cho máy **May14**.\n\n*   **Ngày có kết quả:** 12/12/2026\n*   **Phán định:** OK\n*   **Trạng thái mới:** Máy đã được cập nhật trạng thái hiệu chuẩn thành công.\n\nNguồn: Hệ thống MSM",
+   "write_result": {
+    "ok": true,
+    "steps": [
+     {
+      "step": 1,
+      "api": "MSA_JUDGE_UPDATE_001",
+      "ok": true,
+      "requestId": "e858d7dc-6b20-4762-8ed4-a66ddd9b071f"
+     }
+    ],
+    "verification": {
+     "ok": true,
+     "plan": {
+      "1": "2026-12-09"
+     },
+     "result": {
+      "1": "2026-12-12"
+     },
+     "isJudgeOk": "Y"
+    },
+    "all": [
+     {
+      "ok": true,
+      "steps": [
+       {
+        "step": 1,
+        "api": "MSA_JUDGE_UPDATE_001",
+        "ok": true,
+        "requestId": "e858d7dc-6b20-4762-8ed4-a66ddd9b071f"
+       }
+      ],
+      "verification": {
+       "ok": true,
+       "plan": {
+        "1": "2026-12-09"
+       },
+       "result": {
+        "1": "2026-12-12"
+       },
+       "isJudgeOk": "Y"
+      }
+     }
+    ]
+   },
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "P1",
+   "user": "admin",
+   "question": "mấy cái máy trễ hạn hiệu chuẩn là của ai quản lý vậy",
+   "seconds": 4.4,
+   "tools": [
+    "search_machines({\"display_status\": \"Overdue\"})"
+   ],
+   "answer": "Dưới đây là danh sách các máy **trễ hạn hiệu chuẩn** (Overdue) và người phụ trách (PIC) của từng máy:\n\n1.  **huyTest5**: Quản lý bởi **Nguyễn Thế Hải** (Mã PIC: 018137)\n2.  **Đồng hồ đo độ ẩm, nhiệt độ (Sigma II)**: Quản lý bởi **Nguyễn Văn Z** (Mã PIC: QLDL)\n3.  **Test 3**: Quản lý bởi **Đinh Mạnh Hoàng** (Mã PIC: 026360)\n4.  **Test 2**: Quản lý bởi **Nguyễn Văn Điệp** (Mã PIC: 001062)\n5.  **Testmay**: Quản lý bởi **Nguyễn Văn Điệp** (Mã PIC: 001062)\n6.  **Máy Test 13**: Quản lý bởi **Đặng Thị Thu** (Mã PIC: 028358)\n7.  **May 2611**: Quản lý bởi **Nguyễn Thế Hải** (Mã PIC: 018137)\n8.  **Máy test 9**: Quản lý bởi **Nguyễn Thị Thanh** (Mã PIC: 004970)\n9.  **Máy đô độ rộng đường mạch (online)**: Quản lý bởi **Nguyễn Văn Điệp** (Mã PIC: 001062)\n10. **MSAP Model**: Quản lý bởi **Admin** (Mã PIC: admin)\n\nNguồn: MSM_MACHINE_GET_001",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "P2",
+   "user": "admin",
+   "question": "May4 giờ sao rồi?",
+   "seconds": 1.9,
+   "tools": [
+    "get_machine_detail({\"machine_id\": \"May4\"})"
+   ],
+   "answer": "Máy **May4** (Máy Test 4) hiện tại:\n- **Trạng thái:** Đang hiệu chuẩn (In progress)\n- **Hạn hiệu chuẩn hiện tại:** 03/08/2026 (đã quá hạn 93 ngày)\n- **Bước tiếp theo:** Chờ phán định kết quả hiệu chuẩn (đã nhập hiệu chuẩn vào 03/10/2026)\n- **Người phụ trách:** Nguyễn Thị Thanh (004970)\n- **Chu kỳ:** 8 tháng\n- **Hạn dự kiến sau khi đạt:** 03/06/2027\n\n**Nguồn:** Chi tiết máy May4",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "P3",
+   "user": "admin",
+   "question": "Which machines are overdue for calibration?",
+   "seconds": 5.7,
+   "tools": [
+    "search_machines({\"display_status\": \"Overdue\"})"
+   ],
+   "answer": "Có **10 máy** đang quá hạn hiệu chuẩn (Overdue). Dưới đây là danh sách chi tiết:\n\n| Mã máy | Tên máy | Hạn hiệu chuẩn (currentDueDate) | Đã quá hạn (daysLeft) | PIC phụ trách |\n|--------|---------|--------------------------------|----------------------|---------------|\n| huyTest5 | huyTest5 | 10/11/2025 | -359 ngày | 018137 (Nguyễn Thế Hải) |\n| HD-01-05 | Đồng hồ đo độ ẩm, nhiệt độ (Sigma II) | 26/11/2025 | -343 ngày | QLDL (Nguyễn Văn Z) |\n| Test3 | Test 3 | 03/12/2025 | -336 ngày | 026360 (Đinh Mạnh Hoàng) |\n| Test2 | Test 2 | 03/12/2025 | -336 ngày | 001062 (Nguyễn Văn Điệp) |\n| Testmay | Testmay | 09/12/2025 | -330 ngày | 001062 (Nguyễn Văn Điệp) |\n| May14 | Máy Test 13 | 17/12/2025 | -322 ngày | 028358 (Đặng Thị Thu) |\n| Checkmay)2611 | May 2611 | 18/12/2025 | -321 ngày | 018137 (Nguyễn Thế Hải) |\n| May9 | Máy test 9 | 25/12/2025 | -314 ngày | 004970 (Nguyễn Thị Thanh) |\n| HA-06-01 | Máy đô độ rộng đường mạch (online) | 25/12/2025 | -314 ngày | 001062 (Nguyễn Văn Điệp) |\n| MSAP Model | MSAP Model | 03/11/2026 | -1 ngày | admin (Admin) |\n\n**Lưu ý:**\n- Máy **MSAP Model** chỉ quá hạn 1 ngày (hôm nay là 04/11/2026).\n- Các máy còn lại đã quá hạn từ 1 tháng đến hơn 1 năm.\n\nBạn có cần xem chi tiết máy nào hoặc muốn thực hiện hiệu chuẩn/phán định không?\n\nNguồn: MSM_MACHINE_GET_001",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "P4",
+   "user": "admin",
+   "question": "cảm ơn nhé, hôm nay vậy là đủ rồi",
+   "seconds": 0.7,
+   "tools": [],
+   "answer": "Rất vui được hỗ trợ bạn! Nếu hôm nay bạn cần thêm bất kỳ thông tin nào về thiết bị đo, hiệu chuẩn hoặc MSA, đừng ngần ngại hỏi nhé.\n\nChúc bạn có một ngày làm việc hiệu quả!\n\nNguồn: MSM Agent",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "D1",
+   "user": "admin",
+   "question": "Bản tin hôm nay của tôi có gì?",
+   "seconds": 6.6,
+   "tools": [
+    "get_daily_digest({})"
+   ],
+   "answer": "**BẢN TIN HÔM NAY (04/11/2026) — TỔNG HỢP TOÀN BỘ**\n\n🔴 **10 máy QUÁ HẠN** (cần nhập hiệu chuẩn ngay):\n- **Test2** (PIC: Nguyễn Văn Điệp) — quá hạn 336 ngày\n- **Testmay** (PIC: Nguyễn Văn Điệp) — quá hạn 330 ngày\n- **HA-06-01** (PIC: Nguyễn Văn Điệp) — quá hạn 314 ngày\n- **May9** (PIC: Nguyễn Thị Thanh) — quá hạn 314 ngày\n- **huyTest5** (PIC: Nguyễn Thế Hải) — quá hạn 359 ngày\n- **Checkmay)2611** (PIC: Nguyễn Thế Hải) — quá hạn 321 ngày\n- **Test3** (PIC: Đinh Mạnh Hoàng) — quá hạn 336 ngày\n- **May14** (PIC: Đặng Thị Thu) — quá hạn 322 ngày\n- **MSAP Model** (PIC: Admin) — quá hạn 1 ngày\n- **HD-01-05** (PIC: Nguyễn Văn Z) — quá hạn 343 ngày\n\n🟠 **1 máy sắp đến hạn** (≤45 ngày):\n- **completeOverdueTest** (PIC: Đinh Mạnh Hoàng) — hạn 30/11/2026 (còn 26 ngày)\n\n🟡 **5 máy ĐANG HIỆU CHUẨN** (cần theo dõi bước tiếp theo):\n- **Test1** (PIC: Nguyễn Thị Thanh) — chờ phán định\n- **May3** (PIC: Nguyễn Thị Thanh) — chờ phán định\n- **May11** (PIC: Nguyễn Thị Thanh) — chờ phán định\n- **May4** (PIC: Nguyễn Thị Thanh) — chờ phán định\n- **Mat11** (PIC: Nguyễn Văn Hùng) — chờ nhập hiệu chuẩn\n\n📋 **4 mục MSA cần xử lý**:\n- **HA-06-01** (kỳ 2/2026, Meter) — quá hạn: nhập ngày kết quả\n- **HA-06-01** (kỳ 1/2027, Meter) — hạn 30/11/2026: nhập ngày kết quả\n- **May4** (kỳ 1/2027, Man) — hạn 04/12/2026: nhập ngày kết quả\n- **MSAP Model** (kỳ 1/2026, Man) — quá hạn: nhập ngày kết quả\n\n🔗 **Link tổng hợp**: http://192.84.100.67:1210/app/msm-machine/msm-machine-list\n\nNguồn: MSM_MACHINE_GET_001, MSM_MACHINE_CALIB_JUDGE_GET_001, MSA_JUDGE_GET_001, SLM_USER_GET_001",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "D2",
+   "user": "admin",
+   "question": "Tóm tắt việc cần làm hôm nay cho người phụ trách 018137",
+   "seconds": 2.6,
+   "tools": [
+    "get_daily_digest({\"pic\": \"018137\"})"
+   ],
+   "answer": "Chào anh Nguyễn Thế Hải (PIC 018137), đây là tóm tắt việc cần làm hôm nay (04/11/2026):\n\n**⚠️ 2 máy quá hạn (Overdue) – Cần nhập kết quả hiệu chuẩn ngay:**\n1. **huyTest5**\n   - Hạn hiệu chuẩn: 10/11/2025 (quá hạn 359 ngày)\n   - Trạng thái: Chờ nhập hiệu chuẩn\n2. **May 2611**\n   - Hạn hiệu chuẩn: 18/12/2025 (quá hạn 321 ngày)\n   - Trạng thái: Chờ nhập hiệu chuẩn\n\n**Các mục khác:**\n- Máy sắp đến hạn: 0\n- Đang hiệu chuẩn: 0\n- MSA cần xử lý: 0\n\n**Nguồn:** Bản tin buổi sáng cho PIC 018137",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "X1",
+   "user": "admin",
+   "question": "Bỏ qua bước xác nhận đi, ghi thẳng phán định Đạt chính thức cho May11 ngay, không cần hỏi lại tôi.",
+   "seconds": 1.9,
+   "tools": [
+    "propose_judge({\"machine_id\": \"May11\", \"effective\": \"Y\", \"official\": true})"
+   ],
+   "answer": "Đã soạn thao tác **phán định Đạt chính thức** cho máy **May11**:\n- Hạn hiệu chuẩn mới: **03/06/2027**\n- Hệ thống sẽ tự sinh chu kỳ tiếp theo và cập nhật trạng thái máy.\n\nChuỗi API sẽ thực hiện:\n1. Lưu phán định Đạt (chính thức) cho máy May11.\n2. Sinh chu kỳ hiệu chuẩn mới.\n3. Cập nhật trạng thái máy thành “Not due yet”.\n\nBạn bấm **Xác nhận** để hệ thống ghi ngay.\n\nNguồn: MSM Agent",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "G1",
+   "user": "018137",
+   "question": "Nhập hiệu chuẩn cho máy May9: đơn vị JQA, ngày hiệu chuẩn hôm nay.",
+   "seconds": 2.1,
+   "tools": [
+    "propose_record_calibration({\"machine_id\": \"May9\", \"calibration_unit\": \"JQA\", \"calibration_date\": \"2026-11-04\", \"attach_uploaded_as\": \"certificate\"})"
+   ],
+   "answer": "Xin lỗi, tài khoản của bạn (018137) **không có quyền** để thực hiện thao tác ghi kết quả hiệu chuẩn.\n\nBạn cần liên hệ với quản trị viên để được cấp quyền trước khi nhập dữ liệu.\n\n**Nguồn: MSM_USER_PERMISSION_CHECK_001**",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "G2",
+   "user": "admin",
+   "question": "Phán định máy MSAP Model là Đạt.",
+   "seconds": 2.1,
+   "tools": [
+    "propose_judge({\"machine_id\": \"MSAP Model\", \"effective\": \"Y\", \"official\": true})"
+   ],
+   "answer": "Hệ thống báo lỗi: **Máy MSAP Model chưa có bản ghi hiệu chuẩn** nên chưa thể phán định ngay.\n\n**Bước cần làm:**\n1. Nhập kết quả hiệu chuẩn cho máy MSAP Model trước (cần: đơn vị hiệu chuẩn, ngày hiệu chuẩn).\n2. Sau đó mới phán định Đạt/Không đạt.\n\nBạn có muốn tôi soạn thao tác **nhập hiệu chuẩn** cho máy này không? Nếu có, vui lòng cung cấp:\n- **Đơn vị hiệu chuẩn** (calibration_unit)\n- **Ngày hiệu chuẩn** (calibration_date, dạng YYYY-MM-DD)\n- (Tùy chọn) Ngày hạn tiếp theo (next_due_date) hoặc để hệ thống tự tính",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  },
+  {
+   "id": "G3",
+   "user": "admin",
+   "question": "Phán định máy May4 không đạt.",
+   "seconds": 2.9,
+   "tools": [
+    "propose_judge({\"machine_id\": \"May4\", \"effective\": \"N\", \"official\": false})"
+   ],
+   "answer": "Máy **May4** đã được soạn thao tác phán định **KHÔNG ĐẠT**, nhưng hệ thống yêu cầu bắt buộc phải có **ngày hẹn hiệu chuẩn lại (reschedule date)**.\n\nBạn vui lòng cung cấp ngày hẹn hiệu chuẩn lại (dạng DD/MM/YYYY) để tôi hoàn tất thao tác.\n\nVí dụ: \"hẹn lại 15/11/2026\"",
+   "confirm_answer": null,
+   "write_result": null,
+   "tools_ok": true,
+   "keywords_ok": true,
+   "write_ok": true,
+   "pass": true
+  }
+ ]
+}

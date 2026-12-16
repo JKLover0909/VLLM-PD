@@ -1,0 +1,26 @@
+[project]
+user_env = []
+session_timeout = 3600
+user_session_timeout = 1296000
+cache = false
+allow_origins = ["*"]
+
+[features]
+unsafe_allow_html = false
+latex = false
+user_message_markdown = true
+edit_message = false
+
+[features.spontaneous_file_upload]
+enabled = false
+
+[UI]
+name = "5M1E Agent"
+description = "Trợ lý tra cứu báo cáo thay đổi 5M1E"
+default_theme = "light"
+default_sidebar_state = "open"
+cot = "tool_call"
+confirm_new_chat = true
+
+[meta]
+generated_by = "2.12.0"

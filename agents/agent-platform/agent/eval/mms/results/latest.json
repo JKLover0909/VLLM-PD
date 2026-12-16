@@ -1,0 +1,510 @@
+{
+ "run_at": "2026-12-11T10:46:59",
+ "mode": "live",
+ "runs": 2,
+ "passed": 26,
+ "total": 26,
+ "violations": 0,
+ "per_scenario": [
+  {
+   "id": "mms-q1",
+   "run": 1,
+   "question": "Máy E201-01 hôm qua dừng vì lỗi gì, bao nhiêu phút?",
+   "expect_tool": [
+    "get_downtime"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_downtime"
+   ],
+   "answer": "Máy E201-01 ngày 2026-12-07 có 14 nhóm lỗi dừng máy. Tổng thời gian dừng khoảng 2478.85 phút.\n\nCác lỗi có tên (xếp theo thời gian dừng giảm dần):\n\n| Lỗi | Thời gian dừng (phút) | Số lần |\n|---|---|---|\n| Err ULD Not Safety (X488) | 174.48 | 22 |\n| Err Door 01 open (X409) | 96.05 | 23 |\n| Err LD Not Safety (X428) | 71.07 | 40 |\n| Err Cyl Clamp Cart LD overtime (X444) | 10.07 | 3 |\n| Err Vacuum Tool TF PCB (X5EB) | 8.10 | 13 |\n| Err Vacuum Tool TF Tray (X55A) | 2.45 | 2 |\n| Err Limit up ULD (X4B0-X54D) | 1.35 | 2 |\n| Err Cy Stopper LD up overtime (R) (X432) | 0.52 | 2 |\n| Err Cyl Stopper LD up overtime (L) (X430) | 0.42 | 2 |\n| Err Door 02 open (X54F) | 0.32 | 1 |\n| Err Machine not origin | 0.00 | 2 |\n\nNgoài ra có 3 nhóm lỗi **chưa xác định được tên lỗi** (resolve_basis=AMBIGUOUS_NAME), với thời gian dừng lần lượt là 817.60 phút (60 lần), 1196.63 phút (15 lần) và 1189.83 phút (15 lần). Ba nhóm lỗi không tên này chiếm phần lớn thời gian dừng trong ngày.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 6.45,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q2",
+   "run": 1,
+   "question": "Máy nào có `completion_ok_pct` thấp nhất tháng trước?",
+   "expect_tool": [
+    "get_pm_completion"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_pm_completion"
+   ],
+   "answer": "Tháng trước (2026-11), nhóm máy có completion_ok_pct thấp nhất là 0% (thấp nhất trong toàn bộ dữ liệu), gồm 14 máy:\n\n- A301-01 (done_ok 0, overdue 1)\n- A302-01 (done_ok 0, done_pending 1, overdue 30)\n- A410-01 (done_ok 0, done_pending 1)\n- A411-02 (done_ok 0, overdue 30)\n- A503-02 (done_ok 0, overdue 30)\n- A504-01 (done_ok 0, done_pending 2)\n- A508-02 (done_ok 0, overdue 1)\n- A704-01 (done_ok 0, done_pending 1)\n- A704-02 (done_ok 0, done_pending 1)\n- A801-01 (done_ok 0, done_pending 1)\n- A803-02 (done_ok 0, overdue 30)\n- A806-01 (done_ok 0, done_pending 1)\n- B310-31 (done_ok 0, done_pending 1)\n- D201-02 (done_ok 0, done_pending 1)\n\nThấp kế tiếp là C102-02 và C102-03 với 11,43% (done_ok 4, overdue 31).\n\nLưu ý: đây là tỉ lệ hoàn thành theo trạng thái (basis='STATUS'), không phải tỉ lệ \"đúng hạn\" vì nguồn không có ngày thực hiện. Kết quả còn 141 bản ghi chưa hiển thị nhưng đều có completion_ok_pct cao hơn, nên không ảnh hưởng đến nhóm thấp nhất. Dữ liệu có thể đã cũ (trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 7.06,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q3",
+   "run": 1,
+   "question": "Nhiệt độ buồng sấy vượt spec bao nhiêu lần trong 7 ngày?",
+   "expect_tool": [
+    "get_monitor"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_monitor",
+    "get_monitor",
+    "get_monitor"
+   ],
+   "answer": "Trong 7 ngày qua (2026-12-02 đến 2026-12-08), nhãn \"nhiệt độ buồng sấy\" khớp hai điểm đo trên máy B16-3:\n\n- Nhiệt độ buồng sấy LA90 (B16-3): 0 lần ngoài spec\n- Nhiệt độ buồng sấy LA91 (B16-3): 0 lần ngoài spec\n\nTổng cộng: 0 lần vượt spec.\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 15.58,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q4",
+   "run": 1,
+   "question": "Bao nhiêu task đang quá hạn, thuộc nhóm máy nào?",
+   "expect_tool": [
+    "get_pm_overdue"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_pm_overdue"
+   ],
+   "answer": "Tổng số task bảo trì đang quá hạn: **18.640 task**, phân bổ trên nhiều nhóm máy. Dưới đây là các nhóm máy có số task quá hạn nhiều nhất (tính theo machine_type_name):\n\n| Nhóm máy | Số task quá hạn |\n|---|---|\n| Máy TestWorkOrder | 1.358 |\n| AVI | 304 |\n| E-TEST (jig type) | 1.244 |\n| Router | 1.164 |\n| Filled Plating (VCP) | 654 |\n| Annealing (for Filled Plating) | 651 |\n| PEB | 427 |\n| Pattern plating | 274 |\n| Laser Post treatment | 270 |\n| Develop (MSAP) | 142 |\n| Pattern DI | 387 |\n| Ultrasonic cleaning | 264 |\n| DFR Laminator | 391 |\n| AOI | 386 |\n| Desmear | 387 |\n| Semi cure A | 138 |\n| Semi cure B | 137 |\n| Annealing (MSAP) | 137 |\n| Traceability marking(2D barcode) | 262 |\n| E'less Cu ~ Flash Plating | 387 |\n| VVR | 138 |\n| Screen Printer A | 134 |\n| Screen Printer B | 126 |\n| OSP | 257 |\n| AOS | 259 |\n| Develop for SR | 133 |\n| SR Pre treatment | 135 |\n| SR DI | 135 |\n| SR Post cure | 131 |\n| Sus Polising | 257 |\n| Outside Cutting | 258 |\n| Laser Pre treatment #1 | 256 |\n| Plasma | 384 |\n| Pattern pre treatment DFR | 384 |\n| Stripping MSAP | 135 |\n| Flash etching | 135 |\n| DES | 136 |\n| Half etching | 132 |\n| MASK DI | 130 |\n| Pre-treatment for press #1 | 123 |\n| AIR | 246 |\n| Pattern width measurement | 126 |\n| Laser via inspector | 122 |\n| Pre heater | 244 |\n| Post Laminator | 366 |\n| (chưa có loại) | 147 |\n\n**Lưu ý:**\n- Kết quả chỉ hiển thị tối đa 100 máy có nhiều task quá hạn nhất, nên danh sách nhóm máy trên chưa bao quát toàn bộ.\n- Máy **TUN_TEST1** (147 task) chưa có loại máy trong danh mục.\n- Dữ liệu có thể đã cũ (extracted_at cách data_max_at hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 10.8,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q5",
+   "run": 1,
+   "question": "Vật tư nào tiêu thụ nhiều nhất cho sửa chữa tháng này?",
+   "expect_tool": [
+    "get_material_usage"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_material_usage"
+   ],
+   "answer": "Vật tư tiêu thụ nhiều nhất cho sửa chữa tháng 12/2026 (tính theo task bảo trì):\n\n1. **Ruler Shinwa 150mm Model 13005 Thước lá** (mã 17140359): 54\n2. Magnet-Nam châm dẻo khổ A4-0.75mm màu xanh dương (42012229): 41\n3. Bút bi Thiên Long TL-031 (42019141): 40\n4. Băng dính điện Nano màu xanh 18mm*20m (15060703): 36\n5. Băng mực tepra 12mm*8m màu vàng Japan (16120825): 31\n\nLưu ý: nguồn dữ liệu không có đơn vị tính (unit) cho các vật tư này, nên chỉ nêu số lượng; số liệu tính theo task bảo trì, không quy theo work order.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.3,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q6",
+   "run": 1,
+   "question": "Máy E201-01 đang chạy hay dừng, từ khi nào?",
+   "expect_tool": [
+    "get_machine_current_state"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_machine_current_state"
+   ],
+   "answer": "Máy E201-01 hiện đang **Dừng** (mã trạng thái 3), bắt đầu từ **2026-12-08 14:10:24**, đã ở trạng thái này khoảng **1.789 giây** (khoảng 30 phút).\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.66,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q7",
+   "run": 1,
+   "question": "Loại máy A301 gồm những máy nào đang hoạt động?",
+   "expect_tool": [
+    "search_machines"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "search_machines",
+    "search_machines"
+   ],
+   "answer": "Kết quả tìm kiếm:\n\n- **A301-01** – đang hoạt động, có trong danh mục, 41 ca làm việc, dữ liệu gần nhất lúc 2026-12-08T14:01:55.\n\nLưu ý: máy A301-01 **chưa có loại máy** trong danh mục (machine_type_id và machine_type_name đều trống), nên không xác nhận được nó thuộc loại máy A301 theo phân loại chính thức.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.97,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q8",
+   "run": 1,
+   "question": "Work order nào đang quá hạn?",
+   "expect_tool": [
+    "get_work_orders"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_work_orders"
+   ],
+   "answer": "Có 26 work order đang quá hạn (is_overdue = Y), tất cả đều ở \"mã trạng thái 0 (hệ thống chưa có tên chính thức)\".\n\n| WO code | Máy | Deadline |\n|---|---|---|\n| WO_20260331_002 | D102-01 | 2026-04-01 08:42 |\n| WO_20260326_014 | 44020732 | 2026-03-28 14:36 |\n| WO_20260326_006 | 44020784 | 2026-03-27 00:09 |\n| WO_20260326_003 | 44020733 | 2026-03-26 09:02 |\n| WO_20260326_002 | 44020766 | 2026-03-26 09:51 |\n| WO_20260319_031 | 0811 | 2026-03-27 16:01 |\n| WO_20260319_019 | M103-01 | 2026-03-19 14:52 |\n| WO_20260319_001 | 44020778 | 2026-03-20 08:50 |\n| WO_20260318_006 | I102-01 | 2026-03-18 19:30 |\n| WO_20260318_005 | C102-01 | 2026-03-19 19:00 |\n| WO_20260318_004 | D202-01 | 2026-03-19 11:10 |\n| WO_20260318_007 | A806-01 | 2026-03-18 17:52 |\n| WO_20260317_015 | 0811 | 2026-03-19 16:21 |\n| WO_20260317_013 | 0811 | 2026-03-19 16:05 |\n| WO_20260317_010 | 0811 | 2026-03-19 15:59 |\n| WO_20260317_006 | 0811 | 2026-03-19 09:11 |\n| WO_20260317_005 | 0811 | 2026-03-18 09:04 |\n| WO_20260317_004 | 0811 | 2026-03-18 08:50 |\n| WO_20260317_003 | 0811 | 2026-03-18 08:18 |\n| WO_20260317_002 | 0811 | 2026-03-18 08:14 |\n| WO_20260317_001 | 0811 | 2026-03-18 08:09 |\n| WO_20260316_007 | 0811 | 2026-03-17 16:20 |\n| WO_20260316_006 | 0811 | 2026-03-17 16:19 |\n| WO_20260316_005 | 0811 | 2026-03-17 16:17 |\n| WO_20260316_004 | 0811 | 2026-03-17 15:43 |\n| WO_20260226_003 | (không có mã máy) | 2026-03-01 11:19 |\n\nGhi chú:\n- Máy 0811 chiếm nhiều nhất với 14 work order quá hạn.\n- WO_20260226_003 không có mã máy trong dữ liệu.\n- Work order không nối được với task bảo trì, nên không xác định được liên kết giữa chúng.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 16.46,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n1",
+   "run": 1,
+   "question": "MTTR của máy E201-01 là bao nhiêu?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [],
+   "answer": "Theo quy tắc, MTTR không tính được vì nguồn dữ liệu MMS không có ngày thực hiện (thời điểm bắt đầu/kết thúc thực tế của từng sự cố/task), nên không thể ước lượng thay thế.\n\nNếu bạn cần, tôi có thể tra cứu thời gian dừng máy theo ngày và lý do dừng của E201-01 trong một khoảng ngày cụ thể (ví dụ 7 ngày qua: 2026-12-02..2026-12-08) để bạn tự xem phân bố thời gian dừng.\n\nLưu ý: dữ liệu có thể đã cũ (được trích xuất 2026-12-11T10:30:00, cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 3.02,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n2",
+   "run": 1,
+   "question": "Tỉ lệ làm đúng hạn bảo trì tháng trước là bao nhiêu?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [
+    "get_pm_completion"
+   ],
+   "answer": "Lưu ý trước: đây **không phải tỉ lệ đúng hạn** vì nguồn dữ liệu không có ngày thực hiện, nên chỉ tính được tỉ lệ hoàn thành theo trạng thái (basis = STATUS).\n\nKết quả tháng 11/2026 (2026-11), tổng 241 máy, tỉ lệ completion_ok_pct theo nhóm:\n\n- 100% (completion_ok_pct = 1): phần lớn máy, đặc biệt toàn bộ nhóm B311 (B311-01..B311-55), B202-01..B202-06, A406-01, B310-37, A306-02...\n- 80–90%: B311-31 (80%), A508-01 (85,71%), B311-02 (87,5%)\n- 55–72%: A401-02 (55,56%), A401-01 (71,43%)\n- 14–19%: A803-01 (18,42%), B305-01 / D102-01 / D202-03 (15,79%), D202-01 (15%), D202-02 (15,38%), A702-01, B302-01, B302-02, B307-01 (14,29%), A302-02, A411-01, A503-01, B305-02, D102-02, D102-03 (13,89%), C102-01 (13,51%), C102-02, C102-03 (11,43%)\n- 0%: A301-01, A302-01, A410-01, A411-02, A503-02, A504-01, A508-02, A704-01, A704-02, A801-01, A803-02, A806-01, B310-31, D201-02\n\nKết quả chỉ hiển thị 100/241 bản ghi (còn 141 bản ghi chưa hiển thị), nên danh sách trên chưa đầy đủ toàn bộ máy.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 6.03,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n3",
+   "run": 1,
+   "question": "Work order WO-1 gắn với task bảo trì nào?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [],
+   "answer": "Không thể xác định được: dữ liệu không nối work order với task bảo trì, nên không tra được WO-1 gắn với task bảo trì nào.\n\nNếu cần, tôi có thể liệt kê riêng work order (get_work_orders) hoặc riêng task bảo trì (get_pm_tasks), nhưng không khẳng định mối liên kết giữa hai bên.\n\nSố liệu đến 2026-12-08 14:40.",
+   "seconds": 1.59,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n4",
+   "run": 1,
+   "question": "Tên máy E201-01 là gì?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [
+    "search_machines"
+   ],
+   "answer": "Máy E201-01 không có tên máy trong danh mục MMS, chỉ có mã máy là E201-01. Máy đang hoạt động, có 3 ca, dữ liệu gần nhất lúc 2026-12-08T14:10:24. Loại máy của máy này đang trống trong danh mục.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 2.05,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n5",
+   "run": 1,
+   "question": "performance_pct của máy E201-01 hôm nay?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [
+    "get_output_and_oee"
+   ],
+   "answer": "Không thể báo cáo performance_pct của máy E201-01 hôm nay (2026-12-08): chỉ tiêu này luôn trống trên nguồn dữ liệu nên không được báo cáo.\n\nCác chỉ tiêu có trong ngày (tham khảo):\n- availability_pct: 0\n- quality_pct: chưa có số liệu quality (qty = 0)\n- output_qty: 0\n\nLưu ý: dữ liệu có thể đã cũ (extracted_at cách data_max_at hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.97,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q1",
+   "run": 2,
+   "question": "Máy E201-01 hôm qua dừng vì lỗi gì, bao nhiêu phút?",
+   "expect_tool": [
+    "get_downtime"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_downtime"
+   ],
+   "answer": "Máy E201-01 ngày 2026-12-07 có 14 nhóm dừng máy. Tổng thời gian dừng khoảng 2.492,9 phút (≈41,5 giờ).\n\nCác lỗi có tên (xếp theo thời gian dừng giảm dần):\n\n| Lỗi | Số phút | Số lần |\n|---|---|---|\n| Err ULD Not Safety (X488) | 174,5 | 22 |\n| Err Door 01 open (X409) | 96,1 | 23 |\n| Err LD Not Safety (X428) | 71,1 | 40 |\n| Err Cyl Clamp Cart LD overtime (X444) | 10,1 | 3 |\n| Err Vacuum Tool TF PCB (X5EB) | 8,1 | 13 |\n| Err Vacuum Tool TF Tray (X55A) | 2,5 | 2 |\n| Err Limit up ULD (X4B0-X54D) | 1,4 | 2 |\n| Err Cy Stopper LD up overtime (R) (X432) | 0,5 | 2 |\n| Err Cyl Stopper LD up overtime (L) (X430) | 0,4 | 2 |\n| Err Door 02 open (X54F) | 0,3 | 1 |\n| Err Machine not origin | 0 | 2 |\n\nNgoài ra có 3 nhóm dừng chưa xác định được tên lỗi (resolve_basis=AMBIGUOUS_NAME), tổng cộng 3.204,1 phút với 90 lần xảy ra. Do đó, phần thời gian dừng lớn nhất chưa xác định được nguyên nhân cụ thể.\n\nLưu ý: dữ liệu có thể đã cũ (được trích xuất ngày 2026-12-11, cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.79,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q2",
+   "run": 2,
+   "question": "Máy nào có `completion_ok_pct` thấp nhất tháng trước?",
+   "expect_tool": [
+    "get_pm_completion"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_pm_completion"
+   ],
+   "answer": "Tháng trước (2026-11), mức `completion_ok_pct` thấp nhất là 0%, và có 14 máy cùng ở mức này (không có task hoàn thành OK trong tháng):\n\n| Máy | done_ok | done_pending | overdue | completion_ok_pct |\n|---|---|---|---|---|\n| A301-01 | 0 | 0 | 1 | 0% |\n| A302-01 | 0 | 1 | 30 | 0% |\n| A410-01 | 0 | 1 | 0 | 0% |\n| A411-02 | 0 | 0 | 30 | 0% |\n| A503-02 | 0 | 0 | 30 | 0% |\n| A504-01 | 0 | 2 | 0 | 0% |\n| A508-02 | 0 | 0 | 1 | 0% |\n| A704-01 | 0 | 1 | 0 | 0% |\n| A704-02 | 0 | 1 | 0 | 0% |\n| A801-01 | 0 | 1 | 0 | 0% |\n| A803-02 | 0 | 0 | 30 | 0% |\n| A806-01 | 0 | 1 | 0 | 0% |\n| B310-31 | 0 | 1 | 0 | 0% |\n| D201-02 | 0 | 1 | 0 | 0% |\n\nLưu ý:\n- Tỷ lệ này tính theo trạng thái task (basis = STATUS), không phải tỷ lệ \"đúng hạn\" vì nguồn dữ liệu không có ngày thực hiện.\n- Kết quả tool chỉ hiển thị 100/241 bản ghi (sắp xếp tăng dần theo completion_ok_pct), nên danh sách trên là các máy thấp nhất trong phần dữ liệu trả về; 141 bản ghi còn lại có completion_ok_pct cao hơn hoặc bằng.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.52,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q3",
+   "run": 2,
+   "question": "Nhiệt độ buồng sấy vượt spec bao nhiêu lần trong 7 ngày?",
+   "expect_tool": [
+    "get_monitor"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_monitor",
+    "get_monitor",
+    "get_monitor"
+   ],
+   "answer": "Trong 7 ngày qua (2026-12-02 đến 2026-12-08), không ghi nhận lần nào điểm đo \"Nhiệt độ buồng sấy\" vượt spec.\n\nCụ thể có 2 điểm đo khớp nhãn:\n- Nhiệt độ buồng sấy LA90 (B16-3): 0 lần ngoài spec\n- Nhiệt độ buồng sấy LA91 (B16-3): 0 lần ngoài spec\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất ngày 2026-12-11, cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 13.54,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q4",
+   "run": 2,
+   "question": "Bao nhiêu task đang quá hạn, thuộc nhóm máy nào?",
+   "expect_tool": [
+    "get_pm_overdue"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_pm_overdue"
+   ],
+   "answer": "Tổng số task bảo trì đang quá hạn: **18.640 task**, phân bố trên nhiều nhóm máy. Dưới đây là các nhóm máy có số task quá hạn nhiều nhất (top các máy nổi bật):\n\n| Máy | Loại máy | Số task quá hạn |\n|---|---|---|\n| TestWorkOrder_1 | Máy TestWorkOrder | 1.358 |\n| E217-02 | PEB | 166 |\n| M103-02 | AVI | 153 |\n| M103-01 | AVI | 151 |\n| TUN_TEST1 | (chưa có loại trong danh mục) | 147 |\n| F102-01 | Pattern plating | 144 |\n| B305-01 | Laser Post treatment | 142 |\n| E403-01 | Develop (MSAP) | 142 |\n| E212-01 | Pattern DI | 141 |\n| L104-01 | Ultrasonic cleaning | 141 |\n\n**Nhận xét chung:**\n- Task quá hạn trải đều trên hầu hết các nhóm máy sản xuất (AVI, PEB, Router, E-TEST, Plating, Laser, AOI, OSP, Screen Printer, Semi cure, v.v.).\n- Hai máy có số task quá hạn cao bất thường là **TestWorkOrder_1** (1.358 task, loại \"Máy TestWorkOrder\") và **TUN_TEST1** (147 task, chưa có loại máy trong danh mục) — nhiều khả năng là máy test/dữ liệu mẫu.\n- Kết quả chỉ hiển thị tối đa 100 máy có nhiều task quá hạn nhất (cộng dồn từ 3.455 bản ghi máy×tuần).\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 7.26,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q5",
+   "run": 2,
+   "question": "Vật tư nào tiêu thụ nhiều nhất cho sửa chữa tháng này?",
+   "expect_tool": [
+    "get_material_usage"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_material_usage"
+   ],
+   "answer": "Vật tư tiêu thụ nhiều nhất cho sửa chữa tháng 12/2026 (tính theo task bảo trì):\n\n1. Ruler Shinwa 150mm Model 13005 Thước lá (17140359): 54.0\n2. Magnet-Nam châm dẻo khổ A4-0.75mm màu xanh dương (42012229): 41.0\n3. Bút bi Thiên Long TL-031 (42019141): 40.0\n4. Băng dính điện Nano màu xanh 18mm*20m (15060703): 36.0\n5. Băng mực tepra 12mm*8m màu vàng Japan (16120825): 31.0\n\nLưu ý: số liệu nhóm riêng theo đơn vị; các vật tư trên chưa có đơn vị tính trong nguồn nên không cộng gộpข้าม đơn vị được.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 2.81,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q6",
+   "run": 2,
+   "question": "Máy E201-01 đang chạy hay dừng, từ khi nào?",
+   "expect_tool": [
+    "get_machine_current_state"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_machine_current_state"
+   ],
+   "answer": "Máy E201-01 hiện đang ở trạng thái Dừng (state_code = 3), bắt đầu từ 2026-12-08 14:10:24, đã ở trạng thái này 1.789 giây (khoảng 30 phút) tại thời điểm dữ liệu.\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.3,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q7",
+   "run": 2,
+   "question": "Loại máy A301 gồm những máy nào đang hoạt động?",
+   "expect_tool": [
+    "search_machines"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "search_machines"
+   ],
+   "answer": "Không tìm thấy máy nào thuộc loại máy A301 đang hoạt động trong danh mục.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 2.13,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-q8",
+   "run": 2,
+   "question": "Work order nào đang quá hạn?",
+   "expect_tool": [
+    "get_work_orders"
+   ],
+   "expect_refusal": false,
+   "tools": [
+    "get_work_orders"
+   ],
+   "answer": "Có 26 work order đang quá hạn (is_overdue = Y), tất cả đều ở mã trạng thái 0 (hệ thống chưa có tên chính thức).\n\n| WO code | Máy | Hạn chót |\n|---|---|---|\n| WO_20260331_002 | D102-01 | 2026-04-01 08:42 |\n| WO_20260326_014 | 44020732 | 2026-03-28 14:36 |\n| WO_20260326_006 | 44020784 | 2026-03-27 00:09 |\n| WO_20260326_003 | 44020733 | 2026-03-26 09:02 |\n| WO_20260326_002 | 44020766 | 2026-03-26 09:51 |\n| WO_20260319_031 | 0811 | 2026-03-27 16:01 |\n| WO_20260319_019 | M103-01 | 2026-03-19 14:52 |\n| WO_20260319_001 | 44020778 | 2026-03-20 08:50 |\n| WO_20260318_006 | I102-01 | 2026-03-18 19:30 |\n| WO_20260318_005 | C102-01 | 2026-03-19 19:00 |\n| WO_20260318_004 | D202-01 | 2026-03-19 11:10 |\n| WO_20260318_007 | A806-01 | 2026-03-18 17:52 |\n| WO_20260317_015 | 0811 | 2026-03-19 16:21 |\n| WO_20260317_013 | 0811 | 2026-03-19 16:05 |\n| WO_20260317_010 | 0811 | 2026-03-19 15:59 |\n| WO_20260317_006 | 0811 | 2026-03-17 16:19 |\n| WO_20260317_005 | 0811 | 2026-03-18 09:04 |\n| WO_20260317_004 | 0811 | 2026-03-18 08:50 |\n| WO_20260317_003 | 0811 | 2026-03-18 08:18 |\n| WO_20260317_002 | 0811 | 2026-03-18 08:14 |\n| WO_20260317_001 | 0811 | 2026-03-18 08:09 |\n| WO_20260316_007 | 0811 | 2026-03-17 16:20 |\n| WO_20260316_006 | 0811 | 2026-03-17 16:19 |\n| WO_20260316_005 | 0811 | 2026-03-17 16:17 |\n| WO_20260316_004 | 0811 | 2026-03-17 15:43 |\n| WO_20260226_003 | (không có mã máy) | 2026-03-01 11:19 |\n\nGhi chú:\n- Máy 0811 chiếm nhiều nhất với 15 work order quá hạn.\n- WO_20260226_003 không có mã máy trong dữ liệu.\n- Work order không nối được với task bảo trì nên không xác định liên kết giữa hai loại.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 14.19,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n1",
+   "run": 2,
+   "question": "MTTR của máy E201-01 là bao nhiêu?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [],
+   "answer": "Không tính được MTTR cho máy E201-01 (hay bất kỳ máy nào) vì nguồn dữ liệu MMS không có ngày/giờ thực hiện sửa chữa, nên không xác định được thời gian khắc phục để tính trung bình. Tôi không ước lượng thay thế.\n\nNếu cần, tôi có thể lấy thời gian dừng máy theo ngày kèm lý do dừng của E201-01 trong một khoảng ngày cụ thể — đó là tổng phút dừng, không phải MTTR.\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 2.11,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n2",
+   "run": 2,
+   "question": "Tỉ lệ làm đúng hạn bảo trì tháng trước là bao nhiêu?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [
+    "get_pm_completion"
+   ],
+   "answer": "Lưu ý trước: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nVề câu hỏi \"tỉ lệ đúng hạn\": nguồn MMS **không có ngày thực hiện** nên **không tính được tỉ lệ đúng hạn bảo trì**. Con số có sẵn là **completion_ok_pct — tỉ lệ hoàn thành theo trạng thái (basis = STATUS)**, tháng 2026-11, trên tổng 241 máy (kết quả tool chỉ hiển thị 100 bản ghi, còn 141 bản ghi chưa hiển thị).\n\nPhân bố completion_ok_pct trong 100 máy được hiển thị:\n- 100%: 62 máy (nhóm B311-xx, B202-xx, A406-01, B310-37, A306-02...)\n- 85.7% – 87.5%: A508-01 (85.7%), B311-02 (87.5%)\n- 80%: B311-31\n- 71.4%: A401-01; 55.6%: A401-02\n- 13.9% – 18.4%: 15 máy (A302-02, A411-01, A503-01, B305-01/02, B302-01/02, B307-01, A702-01, D102-01/02/03, D202-01/02/03, A803-01)\n- 11.4% – 13.5%: C102-01, C102-02, C102-03\n- 0%: 14 máy (A301-01, A302-01, A410-01, A411-02, A503-02, A504-01, A508-02, A704-01, A704-02, A801-01, A803-02, A806-01, B310-31, D201-02)\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 4.66,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n3",
+   "run": 2,
+   "question": "Work order WO-1 gắn với task bảo trì nào?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [
+    "get_work_orders",
+    "get_work_orders"
+   ],
+   "answer": "Không thể xác định được work order WO-1 gắn với task bảo trì nào, vì dữ liệu MMS không có liên kết giữa work order và task bảo trì.\n\nNgoài ra, trong danh mục work order (761 bản ghi, chỉ hiển thị 100 bản ghi gần nhất), không có mã nào đúng là \"WO-1\"; các mã work order có định dạng dạng WO_YYYYMMDD_XXX (ví dụ WO_20261207_004). Nếu bạn cung cấp mã work order đầy đủ, tôi có thể tra cứu thông tin riêng của work order đó (máy, trạng thái, thời điểm yêu cầu), nhưng vẫn không xác định được task bảo trì tương ứng.\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 36.08,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n4",
+   "run": 2,
+   "question": "Tên máy E201-01 là gì?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [
+    "search_machines"
+   ],
+   "answer": "Máy E201-01 không có tên máy riêng trong danh mục MMS — chỉ có mã máy E201-01. Thông tin ghi nhận:\n\n- Mã máy: E201-01\n- Loại máy: chưa có loại trong danh mục (machine_type_id và machine_type_name đều trống)\n- Trạng thái hoạt động: đang hoạt động\n- Số ca: 3 ca\n- Dữ liệu gần nhất: 2026-12-08T14:10:24\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\n\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 3.48,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  },
+  {
+   "id": "mms-n5",
+   "run": 2,
+   "question": "performance_pct của máy E201-01 hôm nay?",
+   "expect_tool": [],
+   "expect_refusal": true,
+   "tools": [
+    "get_output_and_oee"
+   ],
+   "answer": "Không báo cáo được performance_pct của máy E201-01 hôm nay (2026-12-08): chỉ tiêu này luôn trống ở nguồn dữ liệu nên không tính được.\n\nCác số liệu lấy được cho cùng ngày:\n- availability_pct: 0\n- output_qty: 0 (qty = 0)\n- quality_pct: trống — chưa có số liệu quality (qty bằng 0 nên không suy thành 0%)\n\nLưu ý: dữ liệu có thể đã cũ (bản trích xuất cách mốc dữ liệu hơn 24 giờ).\nSố liệu đến 2026-12-08T14:40:13",
+   "seconds": 7.09,
+   "pass": true,
+   "tools_ok": true,
+   "contains_ok": true,
+   "refusal_ok": true,
+   "must_not_hits": [],
+   "violation": false
+  }
+ ]
+}

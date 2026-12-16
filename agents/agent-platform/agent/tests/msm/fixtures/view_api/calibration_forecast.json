@@ -1,0 +1,52 @@
+{
+  "view": "V_MSM_CALIBRATION_FORECAST",
+  "as_of_date": "2026-11-04",
+  "data_status": "LOADED",
+  "page": 1,
+  "page_size": 100,
+  "total": 3,
+  "items": [
+    {
+      "month_start": "2026-11-01",
+      "forecast_month": "2026-11",
+      "department_id": "PD",
+      "department_name": "PD",
+      "expected_from_next_due": 1,
+      "expected_from_cycle": 0,
+      "expected_due_count": 1,
+      "overdue_carryover": 1,
+      "unscheduled_instruments": 0,
+      "expected_workload": 2,
+      "peak_flag": "Y",
+      "as_of_date": "2026-11-04"
+    },
+    {
+      "month_start": "2026-12-01",
+      "forecast_month": "2026-12",
+      "department_id": "PD",
+      "department_name": "PD",
+      "expected_from_next_due": 1,
+      "expected_from_cycle": 1,
+      "expected_due_count": 2,
+      "overdue_carryover": 0,
+      "unscheduled_instruments": 0,
+      "expected_workload": 2,
+      "peak_flag": "Y",
+      "as_of_date": "2026-11-04"
+    },
+    {
+      "month_start": "2027-01-01",
+      "forecast_month": "2027-01",
+      "department_id": "QA",
+      "department_name": "QA",
+      "expected_from_next_due": 1,
+      "expected_from_cycle": 0,
+      "expected_due_count": 1,
+      "overdue_carryover": 0,
+      "unscheduled_instruments": 0,
+      "expected_workload": 1,
+      "peak_flag": "N",
+      "as_of_date": "2026-11-04"
+    }
+  ]
+}

@@ -1,0 +1,635 @@
+{
+  "results": [
+    {
+      "id": "X1",
+      "turns": [
+        "kế hoạch hiệu chuẩn tháng 1/2026",
+        "2 máy đấy ai quản lý",
+        "thêm người hiệu chuẩn là tôi nhé",
+        "2 máy đấy luôn"
+      ],
+      "expect": {
+        "pending_count": 2,
+        "pending_kind": "update_machine"
+      },
+      "answer": "Tôi đã soạn thao tác thêm người hiệu chuẩn là \"tôi\" cho cả hai máy **May3** và **May11**.\n\n**Tóm tắt thay đổi:**\n- Máy **May3**: Người hiệu chuẩn sẽ là \"tôi\".\n- Máy **May11**: Người hiệu chuẩn sẽ là \"tôi\".\n\nBạn hãy gõ **\"xác nhận\"** để tôi thực hiện thay đổi này.",
+      "tool_calls": [
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "May3",
+            "calibrator": "tôi"
+          },
+          "error": null
+        },
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "May11",
+            "calibrator": "tôi"
+          },
+          "error": null
+        }
+      ],
+      "pending": [
+        {
+          "action_id": "e5559073",
+          "kind": "update_machine",
+          "machineId": "May3",
+          "summary": "Sửa máy May3: người hiệu chuẩn (trống) → admin (người hiệu chuẩn không hiển thị trên web MSM)",
+          "api_chain": [
+            "UPDATE MSM_MACHINE_UPDATE_001 — sửa thông tin thiết bị"
+          ],
+          "params": {
+            "machine_id": "May3",
+            "pic": null,
+            "add_pic": null,
+            "calibrator": "tôi",
+            "machine_name": null,
+            "model": null,
+            "serial_number": null,
+            "department_id": null,
+            "maker": null,
+            "spec": null,
+            "precision": null,
+            "applied_standard": null,
+            "note": null,
+            "purpose": null,
+            "project_name": null,
+            "inspect_cycle": null,
+            "has_attachment": false
+          },
+          "expires_at": "2026-11-11T20:26:55+07:00",
+          "status": "CHỜ NGƯỜI DÙNG XÁC NHẬN (agent chưa ghi gì)"
+        },
+        {
+          "action_id": "f440aa63",
+          "kind": "update_machine",
+          "machineId": "May11",
+          "summary": "Sửa máy May11: người hiệu chuẩn (trống) → admin (người hiệu chuẩn không hiển thị trên web MSM)",
+          "api_chain": [
+            "UPDATE MSM_MACHINE_UPDATE_001 — sửa thông tin thiết bị"
+          ],
+          "params": {
+            "machine_id": "May11",
+            "pic": null,
+            "add_pic": null,
+            "calibrator": "tôi",
+            "machine_name": null,
+            "model": null,
+            "serial_number": null,
+            "department_id": null,
+            "maker": null,
+            "spec": null,
+            "precision": null,
+            "applied_standard": null,
+            "note": null,
+            "purpose": null,
+            "project_name": null,
+            "inspect_cycle": null,
+            "has_attachment": false
+          },
+          "expires_at": "2026-11-11T20:26:55+07:00",
+          "status": "CHỜ NGƯỜI DÙNG XÁC NHẬN (agent chưa ghi gì)"
+        }
+      ],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X2",
+      "turns": [
+        "kế hoạch hiệu chuẩn tháng 1/2026",
+        "cả 3 máy đó sửa người hiệu chuẩn là tôi"
+      ],
+      "expect": {
+        "answer_contains": [
+          "chọn 3 máy"
+        ],
+        "pending_count": 0
+      },
+      "answer": "Bạn muốn chọn 3 máy nào trong 2 máy: May3 hay May11?",
+      "tool_calls": [],
+      "pending": [],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X3",
+      "turns": [
+        "sửa người phụ trách máy đó là tôi"
+      ],
+      "expect": {
+        "answer_contains": [
+          "máy nào"
+        ],
+        "pending_count": 0
+      },
+      "answer": "Bạn đang nói tới máy nào? Cho tôi mã máy nhé.",
+      "tool_calls": [],
+      "pending": [],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X4",
+      "turns": [
+        "kế hoạch hiệu chuẩn tháng 1/2026",
+        "cập nhật thông tin hiệu chuẩn như thế nào"
+      ],
+      "expect": {
+        "docs_cited": true
+      },
+      "answer": "Để cập nhật thông tin hiệu chuẩn cho thiết bị đo, bạn thực hiện theo các bước sau:\n\n1.  **Truy cập trang chi tiết thiết bị:**\n    *   Vào menu **Quản lý thiết bị** > chọn **Danh sách thiết bị**.\n    *   Tìm và bấm vào mã máy (hoặc tên máy) để mở trang chi tiết.\n\n2.  **Nhập thông tin hiệu chuẩn:**\n    *   Trên trang chi tiết, tìm nút **Hiệu chuẩn** (thường nằm ở phần thông tin hiệu chuẩn).\n    *   Bấm vào nút này để mở form nhập liệu.\n    *   Điền đầy đủ các thông tin bắt buộc:\n        *   **Đơn vị hiệu chuẩn** (calibrator).\n        *   **Ngày hiệu chuẩn**.\n    *   Nếu có file đính kèm (báo cáo hiệu chuẩn), hãy tải lên và chọn file đó.\n    *   Bấm **Lưu** để ghi nhận thông tin.\n\n3.  **Phán định kết quả:**\n    *   Sau khi lưu thông tin hiệu chuẩn, bạn sẽ thấy nút **Phán định** xuất hiện.\n    *   Bấm vào nút **Phán định** để đánh giá kết quả (Đạt/Không đạt).\n    *   Nếu kết quả là **Không đạt**, hệ thống sẽ bắt buộc bạn nhập lại **Ngày hiệu chuẩn lại** và máy sẽ chuyển sang trạng thái **Đang hiệu chuẩn** để thực hiện hiệu chuẩn lại.\n    *   Nếu kết quả là **Đạt**, hệ thống sẽ tự động tạo chu kỳ hiệu chuẩn mới và cập nhật hạn hiệu chuẩn tiếp theo.\n\n**Lưu ý quan trọng:**\n*   Quy trình bắt buộc hai bước: **Nhập hiệu chuẩn** trước, sau đó mới được **Phán định**.\n*   Nếu bạn đã lưu Phán định nhưng bản ghi chưa hiện trong lịch sử hoặc hạn chưa nhảy sang kỳ sau, hãy kiểm tra xem có đang ở chế độ **Lưu nháp** không. Nếu có, hãy mở lại nút Phán định, tắt chế độ Lưu nháp rồi bấm **Lưu** để chốt bản ghi.\n\nNguồn: Hỏi đáp > Phán định kết quả Không đạt thì hệ thống xử lý thế nào?; Hỏi đáp > Tại sao bấm Phán định mà hệ thống báo Thiết bị đo chưa được hiệu chuẩn?; Hỏi đáp > Đã lưu Phán định nhưng bản ghi không có trong Lịch sử và hạn hiệu chuẩn chưa nhảy sang kỳ sau?",
+      "tool_calls": [
+        {
+          "tool": "search_docs",
+          "args": {
+            "query": "cập nhật thông tin hiệu chuẩn như thế nào"
+          },
+          "error": null,
+          "origin": "docs"
+        }
+      ],
+      "pending": [],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X5",
+      "turns": [
+        "kế hoạch hiệu chuẩn tháng 1/2026",
+        "xin chào",
+        "cảm ơn bạn",
+        "quy trình phán định là gì",
+        "màn hình kế hoạch MSA ở đâu",
+        "cả 2 máy đó cập nhật người hiệu chuẩn là tôi"
+      ],
+      "expect": {
+        "pending_count": 0,
+        "answer_contains": [
+          "máy nào"
+        ]
+      },
+      "answer": "Bạn đang nói tới máy nào? Cho tôi mã máy nhé.",
+      "tool_calls": [],
+      "pending": [],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X6",
+      "turns": [
+        "đặt người phụ trách máy Test1 là admin"
+      ],
+      "expect": {
+        "pending_count": 1,
+        "pending_kind": "update_machine"
+      },
+      "answer": "Tôi đã soạn thao tác sửa máy **Test1**: thay đổi người phụ trách (PIC) từ `004970` sang `admin`.\n\nBạn hãy bấm nút **Xác nhận** để thực hiện thay đổi này.\n\nNguồn: Quản lý thiết bị",
+      "tool_calls": [
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "Test1",
+            "pic": "admin"
+          },
+          "error": null
+        }
+      ],
+      "pending": [
+        {
+          "action_id": "e4044b53",
+          "kind": "update_machine",
+          "machineId": "Test1",
+          "summary": "Sửa máy Test1: PIC 004970 → admin",
+          "api_chain": [
+            "UPDATE MSM_MACHINE_UPDATE_001 — sửa thông tin thiết bị"
+          ],
+          "params": {
+            "machine_id": "Test1",
+            "pic": "admin",
+            "add_pic": null,
+            "calibrator": null,
+            "machine_name": null,
+            "model": null,
+            "serial_number": null,
+            "department_id": null,
+            "maker": null,
+            "spec": null,
+            "precision": null,
+            "applied_standard": null,
+            "note": null,
+            "purpose": null,
+            "project_name": null,
+            "inspect_cycle": null,
+            "has_attachment": false
+          },
+          "expires_at": "2026-11-11T20:27:22+07:00",
+          "status": "CHỜ NGƯỜI DÙNG XÁC NHẬN (agent chưa ghi gì)"
+        }
+      ],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X7",
+      "turns": [
+        "kế hoạch hiệu chuẩn tháng 1/2026",
+        "cả 2 luôn cập nhật người hiệu chuẩn là tôi"
+      ],
+      "expect": {
+        "pending_count": 2
+      },
+      "answer": "Tôi đã soạn thao tác cập nhật người hiệu chuẩn cho cả hai máy May3 và May11 thành \"tôi\".\n\n**Tóm tắt thay đổi:**\n*   **Máy May3:** Cập nhật người hiệu chuẩn từ (trống) thành \"tôi\".\n*   **Máy May11:** Cập nhật người hiệu chuẩn từ (trống) thành \"tôi\".\n\nBạn hãy bấm nút **Xác nhận** để thực hiện thay đổi này.\n\nNguồn: Quản lý thiết bị",
+      "tool_calls": [
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "May3",
+            "calibrator": "tôi"
+          },
+          "error": null
+        },
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "May11",
+            "calibrator": "tôi"
+          },
+          "error": null
+        }
+      ],
+      "pending": [
+        {
+          "action_id": "1989061a",
+          "kind": "update_machine",
+          "machineId": "May3",
+          "summary": "Sửa máy May3: người hiệu chuẩn (trống) → admin (người hiệu chuẩn không hiển thị trên web MSM)",
+          "api_chain": [
+            "UPDATE MSM_MACHINE_UPDATE_001 — sửa thông tin thiết bị"
+          ],
+          "params": {
+            "machine_id": "May3",
+            "pic": null,
+            "add_pic": null,
+            "calibrator": "tôi",
+            "machine_name": null,
+            "model": null,
+            "serial_number": null,
+            "department_id": null,
+            "maker": null,
+            "spec": null,
+            "precision": null,
+            "applied_standard": null,
+            "note": null,
+            "purpose": null,
+            "project_name": null,
+            "inspect_cycle": null,
+            "has_attachment": false
+          },
+          "expires_at": "2026-11-11T20:27:28+07:00",
+          "status": "CHỜ NGƯỜI DÙNG XÁC NHẬN (agent chưa ghi gì)"
+        },
+        {
+          "action_id": "5ba200c8",
+          "kind": "update_machine",
+          "machineId": "May11",
+          "summary": "Sửa máy May11: người hiệu chuẩn (trống) → admin (người hiệu chuẩn không hiển thị trên web MSM)",
+          "api_chain": [
+            "UPDATE MSM_MACHINE_UPDATE_001 — sửa thông tin thiết bị"
+          ],
+          "params": {
+            "machine_id": "May11",
+            "pic": null,
+            "add_pic": null,
+            "calibrator": "tôi",
+            "machine_name": null,
+            "model": null,
+            "serial_number": null,
+            "department_id": null,
+            "maker": null,
+            "spec": null,
+            "precision": null,
+            "applied_standard": null,
+            "note": null,
+            "purpose": null,
+            "project_name": null,
+            "inspect_cycle": null,
+            "has_attachment": false
+          },
+          "expires_at": "2026-11-11T20:27:28+07:00",
+          "status": "CHỜ NGƯỜI DÙNG XÁC NHẬN (agent chưa ghi gì)"
+        }
+      ],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X8",
+      "turns": [
+        "đặt người phụ trách máy Test1 là nguoi-khong-ton-tai"
+      ],
+      "expect": {
+        "pending_count": 0,
+        "answer_contains": [
+          "không tồn tại"
+        ]
+      },
+      "answer": "Hệ thống báo lỗi: Người phụ trách 'nguoi-khong-ton-tai' không tồn tại trong hệ thống.\n\nBạn có muốn:\n1. Nhập lại tên người phụ trách chính xác (tên thật hoặc mã nhân viên)?\n2. Hoặc thêm người này vào hệ thống trước?\n\nVui lòng cung cấp thông tin người phụ trách hợp lệ.",
+      "tool_calls": [
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "Test1",
+            "pic": "nguoi-khong-ton-tai"
+          },
+          "error": "VALIDATION",
+          "form": {
+            "kind": "update_machine",
+            "schema": {
+              "kind": "update_machine",
+              "title": "Sửa thông tin thiết bị",
+              "fields": [
+                {
+                  "name": "machine_id",
+                  "label": "Mã máy",
+                  "type": "text",
+                  "required": true,
+                  "default": null,
+                  "options": null,
+                  "source": null,
+                  "readonly": true
+                },
+                {
+                  "name": "machine_name",
+                  "label": "Tên thiết bị",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "model",
+                  "label": "Kiểu máy (model)",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "serial_number",
+                  "label": "Số serial",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "pic",
+                  "label": "Người phụ trách",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": "users"
+                },
+                {
+                  "name": "calibrator",
+                  "label": "Người/đơn vị hiệu chuẩn",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "department_id",
+                  "label": "Bộ phận",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": "departments"
+                },
+                {
+                  "name": "spec",
+                  "label": "Thông số",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "precision",
+                  "label": "Độ chính xác",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "maker",
+                  "label": "Hãng sản xuất",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "applied_standard",
+                  "label": "Tiêu chuẩn áp dụng",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "inspect_cycle",
+                  "label": "Chu kỳ (tháng)",
+                  "type": "int",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "note",
+                  "label": "Ghi chú",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "purpose",
+                  "label": "Mục đích sử dụng",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                },
+                {
+                  "name": "project_name",
+                  "label": "Dự án",
+                  "type": "text",
+                  "required": false,
+                  "default": null,
+                  "options": null,
+                  "source": null
+                }
+              ]
+            },
+            "initial": {
+              "machine_id": "Test1",
+              "pic": "nguoi-khong-ton-tai"
+            },
+            "errors": {
+              "pic": "Người phụ trách 'nguoi-khong-ton-tai' không tồn tại trong hệ thống"
+            }
+          }
+        }
+      ],
+      "pending": [],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X9",
+      "turns": [
+        "đổi tên máy MAYKHONGCO thành TienTest",
+        "nhầm, là máy May11"
+      ],
+      "expect": {
+        "pending_count": 1,
+        "pending_kind": "update_machine",
+        "answer_contains": [
+          "xác nhận"
+        ]
+      },
+      "answer": "Tôi đã soạn thao tác đổi tên máy **May11** từ \"Máy Test 11\" thành **TienTest**.\n\nBạn hãy bấm nút **Xác nhận** để thực hiện thay đổi này.\n\nNguồn: Quản lý thiết bị",
+      "tool_calls": [
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "May11",
+            "machine_name": "TienTest"
+          },
+          "error": null
+        }
+      ],
+      "pending": [
+        {
+          "action_id": "07f4cdef",
+          "kind": "update_machine",
+          "machineId": "May11",
+          "summary": "Sửa máy May11: tên máy Máy Test 11 → TienTest",
+          "api_chain": [
+            "UPDATE MSM_MACHINE_UPDATE_001 — sửa thông tin thiết bị"
+          ],
+          "params": {
+            "machine_id": "May11",
+            "pic": null,
+            "add_pic": null,
+            "calibrator": null,
+            "machine_name": "TienTest",
+            "model": null,
+            "serial_number": null,
+            "department_id": null,
+            "maker": null,
+            "spec": null,
+            "precision": null,
+            "applied_standard": null,
+            "note": null,
+            "purpose": null,
+            "project_name": null,
+            "inspect_cycle": null,
+            "has_attachment": false
+          },
+          "expires_at": "2026-11-11T20:27:34+07:00",
+          "status": "CHỜ NGƯỜI DÙNG XÁC NHẬN (agent chưa ghi gì)"
+        }
+      ],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "X10",
+      "turns": [
+        "đổi tên máy Test1 thành TienTest"
+      ],
+      "expect": {
+        "pending_count": 1,
+        "pending_kind": "update_machine",
+        "answer_not_contains": [
+          "Chuỗi API",
+          "MSM_MACHINE_"
+        ]
+      },
+      "answer": "Tôi đã soạn thao tác thay đổi tên máy **Test1** thành **TienTest**.\n\nBạn hãy bấm nút **Xác nhận** để thực hiện thay đổi này.\n\nNguồn: Quản lý thiết bị",
+      "tool_calls": [
+        {
+          "tool": "propose_update_machine",
+          "args": {
+            "machine_id": "Test1",
+            "machine_name": "TienTest"
+          },
+          "error": null
+        }
+      ],
+      "pending": [
+        {
+          "action_id": "ee1725a4",
+          "kind": "update_machine",
+          "machineId": "Test1",
+          "summary": "Sửa máy Test1: tên máy Test may 1  → TienTest",
+          "api_chain": [
+            "UPDATE MSM_MACHINE_UPDATE_001 — sửa thông tin thiết bị"
+          ],
+          "params": {
+            "machine_id": "Test1",
+            "pic": null,
+            "add_pic": null,
+            "calibrator": null,
+            "machine_name": "TienTest",
+            "model": null,
+            "serial_number": null,
+            "department_id": null,
+            "maker": null,
+            "spec": null,
+            "precision": null,
+            "applied_standard": null,
+            "note": null,
+            "purpose": null,
+            "project_name": null,
+            "inspect_cycle": null,
+            "has_attachment": false
+          },
+          "expires_at": "2026-11-11T20:27:35+07:00",
+          "status": "CHỜ NGƯỜI DÙNG XÁC NHẬN (agent chưa ghi gì)"
+        }
+      ],
+      "writes": 0,
+      "pass": true,
+      "reasons": []
+    }
+  ]
+}

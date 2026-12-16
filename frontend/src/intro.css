@@ -1,9 +1,9 @@
 /* First-open "wake-up" intro. Decorative only: transform/opacity animations,
    no layout shift, pointer-events pass-through once exiting, honours reduced
-   motion and forced colours. Timeline (full variant, ~2.6 s):
+   motion and forced colours. Timeline (full variant, ~1.15 s):
      0–0.4 s   aurora + perspective grid fade in, robot wakes (eyes open)
-     0.4–1.4 s 3D rings orbit, particles converge into the core
-     1.4–2.6 s copy settles; status + progress follow the real /health result
+     0.4–0.8 s 3D rings orbit, particles converge into the core
+     0.8–1.15 s copy settles; status + progress follow the real /health result
      exit      the robot flies onto the live robot while the layer dissolves */
 
 .intro-splash {
@@ -15,7 +15,7 @@
   --robot-light: #38bdf8;
   --robot-shadow: rgba(24, 62, 72, .16);
   --robot-reflection: rgba(255, 255, 255, .22);
-  --intro-bg: #f7f9fc;
+  --intro-bg: #ffffff;
   --intro-ink: #0c4a6e;
   --intro-muted: #5b5f86;
   position: fixed;
@@ -37,7 +37,7 @@ html[data-theme="dark"] .intro-splash {
   --robot-shell: #a6bcc8;
   --robot-shell-shade: #5b7688;
   --robot-shadow: rgba(0, 0, 0, .35);
-  --intro-bg: #0b1220;
+  --intro-bg: #101114;
   --intro-ink: #e0f2fe;
   --intro-muted: #7dd3fc;
 }
@@ -55,10 +55,10 @@ html[data-theme="dark"] .intro-splash {
     radial-gradient(35% 30% at 70% 60%, rgba(245, 158, 11, .35), transparent 70%),
     conic-gradient(from 0deg at 50% 50%, rgba(2, 132, 199, .3), rgba(245, 158, 11, .2), rgba(2, 132, 199, .3), rgba(2, 132, 199, .3));
   filter: blur(48px);
-  opacity: .9;
+  opacity: .32;
   animation: intro-aurora-spin 9s linear infinite;
 }
-html[data-theme="dark"] .intro-aurora { opacity: .75; }
+html[data-theme="dark"] .intro-aurora { opacity: .18; }
 
 /* Perspective grid floor: gives the scene 3D depth, drifts towards the viewer. */
 .intro-grid {
@@ -105,7 +105,7 @@ html[data-theme="dark"] .intro-grid {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  animation: intro-core-tilt 2.6s cubic-bezier(.2, .8, .2, 1) both;
+  animation: intro-core-tilt 1.15s cubic-bezier(.2, .8, .2, 1) both;
 }
 .intro-ring {
   position: absolute;
@@ -117,9 +117,9 @@ html[data-theme="dark"] .intro-grid {
   opacity: 0;
   filter: drop-shadow(0 0 6px rgba(2, 132, 199, .55));
 }
-.ring-a { animation: intro-ring-a 2.6s cubic-bezier(.2, .8, .2, 1) .05s both; }
-.ring-b { inset: 12%; animation: intro-ring-b 2.6s cubic-bezier(.2, .8, .2, 1) .15s both; }
-.ring-c { inset: 20%; animation: intro-ring-c 2.6s cubic-bezier(.2, .8, .2, 1) .25s both; }
+.ring-a { animation: intro-ring-a 1.15s cubic-bezier(.2, .8, .2, 1) .05s both; }
+.ring-b { inset: 12%; animation: intro-ring-b 1.15s cubic-bezier(.2, .8, .2, 1) .15s both; }
+.ring-c { inset: 20%; animation: intro-ring-c 1.15s cubic-bezier(.2, .8, .2, 1) .25s both; }
 
 /* Particles converge into the core: the model "gathering itself". */
 .intro-particles { position: absolute; inset: 0; }
@@ -134,14 +134,14 @@ html[data-theme="dark"] .intro-grid {
   border-radius: 50%;
   background: radial-gradient(circle, #fff, #38bdf8 45%, rgba(2, 132, 199, 0) 70%);
   opacity: 0;
-  animation: intro-particle 1.6s cubic-bezier(.3, 0, .2, 1) calc(.2s + var(--i) * 40ms) both;
+  animation: intro-particle .7s cubic-bezier(.3, 0, .2, 1) calc(.1s + var(--i) * 18ms) both;
 }
 
 .intro-robot {
   position: relative;
   width: 46%;
   filter: drop-shadow(0 18px 30px rgba(3, 105, 161, .3));
-  animation: intro-robot-wake 2.6s cubic-bezier(.2, .8, .2, 1) both;
+  animation: intro-robot-wake 1.15s cubic-bezier(.2, .8, .2, 1) both;
 }
 .intro-splash.intro-exit[data-handoff="true"] .intro-robot {
   animation: intro-robot-handoff .6s cubic-bezier(.55, 0, .25, 1) forwards;
@@ -301,7 +301,7 @@ html[data-theme="dark"] .intro-splash[data-health="offline"] .intro-line { color
 }
 
 /* Procedural 3D Neural Core (WebGL2 shader + CSS 3D fallback), shared by
-   IntroSplash (Act 1: 0–2.6s) and AgentPresence dock (Act 2: 2.6–8s+). */
+   IntroSplash (Act 1: 0–1.15s) and AgentPresence dock (Act 2: 2.6–8s+). */
 .neural-core {
   position: absolute;
   pointer-events: none;

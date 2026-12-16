@@ -249,23 +249,17 @@
         "src/integrations/qa_agent_service.py",
         "src/api/qa_handlers.py",
         "src/api/schemas.py",
-        "frontend/src/qa-mode.js",
-        "frontend/src/qa-citations.js",
-        "frontend/src/qa-prompts.js",
         "Markdowns/QA_AGENT.md"
       ],
       "tests": [
         "tests/test_qa_agent_service.py",
-        "tests/test_qa_api.py",
-        "frontend/test/qa-mode.test.js",
-        "frontend/test/qa-citations.test.js",
-        "frontend/test/qa-prompts.test.js"
+        "tests/test_qa_api.py"
       ],
       "verified": {
         "date": "2026-10-31",
         "level": "unit"
       },
-      "notes": "All files untracked. Not live-tested against the QMS service. Production checkout does not contain it.",
+      "notes": "QMS API retained; the standalone QA tab is retired. QA survey routes are separate.",
       "git_state": "untracked"
     },
     {
@@ -421,26 +415,36 @@
     },
     {
       "id": "auth.employee_gate",
-      "title": "Employee ID access gate (guest 000000)",
+      "title": "Employee password sessions and guest access",
       "status": "implemented",
       "enabled": {
         "dev": true,
         "prod": true
       },
-      "flags": [],
+      "flags": [
+        "EMPLOYEE_PASSWORD_AUTH_ENABLED",
+        "EMPLOYEE_AUTH_ENFORCED"
+      ],
       "entry_points": [
         "src/auth/employee_directory.py",
-        "scripts/import_employee_directory.py"
+        "scripts/import_employee_directory.py",
+        "src/api/employee_password_auth.py",
+        "frontend/src/components/PasswordLogin.jsx"
       ],
       "tests": [
-        "tests/test_employee_directory.py"
+        "tests/test_employee_directory.py",
+        "tests/test_employee_password_auth.py",
+        "tests/test_employee_access_flow.py",
+        "tests/test_password_rate_limit.py",
+        "tests/test_employee_password_reset.py",
+        "frontend/test/password-login.test.js"
       ],
       "verified": {
-        "date": "2026-10-31",
+        "date": "2026-12-16",
         "level": "unit"
       },
-      "notes": "Access gate only, not strong authentication.",
-      "git_state": "committed"
+      "notes": "Email or six-digit employee ID resolves through the HR directory to one account store. Initial or reset flows create the account when absent and then sign in. Reset delivery keeps the previous valid code until the mail provider accepts the new one. Signed-in password change does not need email. Only failed logins count toward limits. Session expiry restores a text draft for the same employee. Verified with synthetic stores and mocked auth responses; no real email was sent. Dev HTTP is for testing only.",
+      "git_state": "untracked"
     },
     {
       "id": "llm.routing",
@@ -492,22 +496,29 @@
     {
       "id": "frontend.split_main_jsx",
       "title": "Split frontend/src/main.jsx into components",
-      "status": "pending",
+      "status": "implemented",
       "enabled": {
         "dev": "n/a",
         "prod": "n/a"
       },
       "flags": [],
       "entry_points": [
-        "frontend/src/main.jsx"
+        "frontend/src/main.jsx",
+        "frontend/src/components/PasswordLogin.jsx",
+        "frontend/src/chat/ChatWorkspace.jsx",
+        "frontend/src/chat/AccountMenu.jsx",
+        "frontend/src/chat/ExportMenu.jsx"
       ],
-      "tests": [],
+      "tests": [
+        "frontend/test/password-login.test.js",
+        "tests/test_ui_config.py"
+      ],
       "verified": {
-        "date": null,
-        "level": null
+        "date": "2026-12-16",
+        "level": "smoke"
       },
-      "notes": "AGENTS.md 12. Partially started by untracked frontend/src/*.js modules.",
-      "git_state": "none"
+      "notes": "Single ChatWorkspace, separate password panel, account and export menus. Survey loaded on demand. No legacy Work shell.",
+      "git_state": "untracked"
     },
     {
       "id": "research.hyde",
@@ -583,9 +594,10 @@
         "frontend/src/components/NeuralCore.jsx",
         "frontend/src/components/IntroSplash.jsx",
         "frontend/src/components/AgentPresence.jsx",
-        "frontend/src/components/MessageList.jsx",
-        "frontend/src/components/ChatInput.jsx",
-        "frontend/src/main.jsx"
+        "frontend/src/main.jsx",
+        "frontend/src/robot.css",
+        "frontend/src/components/AgentRobot.jsx",
+        "frontend/src/components/RoamingRobot.jsx"
       ],
       "tests": [
         "frontend/test/neural-core.test.js",
@@ -594,11 +606,11 @@
         "frontend/test/agent-presence.test.js"
       ],
       "verified": {
-        "date": "2026-12-02",
-        "level": "unit"
+        "date": "2026-12-16",
+        "level": "smoke"
       },
-      "notes": "Zero new npm dependencies; verified with 195/195 Node unit tests and multi-round headless Chromium Playwright layout/lifecycle checks on built dist. Uncommitted in Dev worktree.",
-      "git_state": "committed"
+      "notes": "Retained 3D mascot and reduced-motion mode; short opening, login dock and one shared workspace.",
+      "git_state": "untracked"
     },
     {
       "id": "survey.qa_needs",
@@ -629,10 +641,132 @@
         "frontend/test/qa-survey.test.js"
       ],
       "verified": {
-        "date": "2026-12-02",
-        "level": "unit"
+        "date": "2026-12-16",
+        "level": "smoke"
       },
-      "notes": "Local SQLite storage (`data/qa_survey.sqlite`), zero external/LLM calls on survey data, PBKDF2-HMAC-SHA256 admin gate with allowlisted employee verification. Pending live Dev `frontend/dist` build and admin key setup.",
+      "notes": "Local SQLite storage (`data/qa_survey.sqlite`), zero external/LLM calls on survey data, PBKDF2-HMAC-SHA256 admin gate with allowlisted employee verification. Pending live Dev `frontend/dist` build and admin key setup. 2026-12-16: responsive survey entry checked at 390/768/1440px; no submission or admin actions tested.",
+      "git_state": "untracked"
+    },
+    {
+      "id": "mode.chat",
+      "title": "General Chat (POST /chat/stream): tool-less freeform chat with a user-selectable model (vtea-1.2 / Hingon 0.1 Free / neutral label 81-CuoiVoiDiHoc) via LiteLLM aliases chat-vtea, chat-hingon",
+      "status": "implemented",
+      "enabled": {
+        "dev": true,
+        "prod": false
+      },
+      "flags": [
+        "CHAT_ENABLED",
+        "CHAT_RATE_LIMIT_PER_MINUTE",
+        "CHAT_MAX_CONCURRENCY",
+        "CHAT_MAX_TOKENS"
+      ],
+      "entry_points": [
+        "src/api/chat_stream.py",
+        "src/api/chat_files.py",
+        "src/api/chat_web.py",
+        "src/api/chat_export.py",
+        "src/api/config.py",
+        "src/api/main.py",
+        "litellm_config.yaml",
+        "docker-compose.dev.yml"
+      ],
+      "tests": [
+        "tests/test_chat_stream.py",
+        "tests/test_chat_files.py",
+        "tests/test_chat_web.py",
+        "tests/test_chat_export.py",
+        "tests/test_litellm_routing_config.py"
+      ],
+      "verified": {
+        "date": "2026-12-10",
+        "level": "smoke"
+      },
+      "notes": "No RAG, no business data, no tools, no cache, SDK max_retries=0. Aliases chat-vtea/chat-hingon replaced general-chat; they carry a TEMPORARY owner-approved fallback to azure-chat-fallback (history + attachment text reach Azure while it exists; remove the two lines in router_settings.fallbacks to restore local-only). Streams live tokens (not guarded_sse); <think> blocks removed chunk-safely. Employee or guest gate, own rate-limit bucket 'chat'. Off by default; only docker-compose.dev.yml sets CHAT_ENABLED=true. Dev smoke: real vtea-1.2 answer streamed status->meta->token->done; disclosure request refused without model call; 403/422 verified. 2026-12-10 extras: /chat/attachments (PDF/Word/Excel/PowerPoint/TXT/MD/CSV and images, in-memory owner-scoped TTL store, no disk/Qdrant) verified live with real Word/Excel/PowerPoint/PDF/PNG and a 246k-char file ranked by embeddings; vtea-1.2 reads images (CHAT_VISION_ENABLED). Later 2026-12-10: scanned/image-only PDF pages are OCR'd with Work's engine (DocumentParser.ocr_pdf_pages, shares upload_processing_slot, CHAT_OCR_MAX_PAGES); answers export to Word/Excel/PDF/PowerPoint via POST /chat/export (python-docx/openpyxl/PyMuPDF Story with bundled DejaVu fonts in src/api/export_fonts/python-pptx; text-only cells so no formulas/macros/links; system prompt EXPORT_RULES tells the model about the buttons; PPTX not visually rendered in this environment). Web search is always on in the UI (no toggle; skipped server-side when attachments exist; any search error degrades to an answer without it). It uses a keyed API (CHAT_WEB_PROVIDER=tavily|brave + CHAT_WEB_API_KEY; ddgs scraping stays as an unreliable no-key option); the toggle is hidden until a key is set. Provider contracts are verified against official docs with mocked HTTP only; NOT yet live-tested because no API key was available. 2026-12-10 (night): model selector. Server-side allowlist ids vtea/hingon/fallback (labels vtea-1.2, Hingon 0.1 Free, 81-CuoiVoiDiHoc); POST body model_id (unknown -> 422, no model call); /health.chat.models = ids+labels only. SSE: early meta carries the chosen label, then {type:model, model, model_id, fallback}. Fallback is detected from the LiteLLM response header x-litellm-model-id compared with azure-chat-fallback deployment ids from GET /model/info (cached 300 s); unknown/missing => never claims a fallback. Provider/alias/endpoint names are never in SSE, errors or /health. Dev live: Hingon answered with its own label; vtea (LAN model off) fell back and showed 81-CuoiVoiDiHoc fallback:true; picking fallback directly shows the label with fallback:false.",
+      "git_state": "untracked"
+    },
+    {
+      "id": "shell.chat_work",
+      "title": "Unified Chat and Work workspace",
+      "status": "implemented",
+      "enabled": {
+        "dev": true,
+        "prod": "n/a"
+      },
+      "flags": [
+        "CHAT_ENABLED",
+        "WORK_AGENT_ENABLED",
+        "EMPLOYEE_PASSWORD_AUTH_ENABLED"
+      ],
+      "entry_points": [
+        "frontend/src/surface.js",
+        "frontend/src/chat/ChatWorkspace.jsx",
+        "frontend/src/chat/chat-presence.js",
+        "frontend/src/chat/chat-store.js",
+        "frontend/src/chat/chat-stream.js",
+        "frontend/src/chat/chat.css",
+        "frontend/src/main.jsx",
+        "frontend/src/chat/model-pref.js",
+        "src/api/main.py",
+        "frontend/src/chat/work-helpers.js"
+      ],
+      "tests": [
+        "frontend/test/surface.test.js",
+        "frontend/test/chat-presence.test.js",
+        "frontend/test/chat-store.test.js",
+        "frontend/test/chat-stream.test.js",
+        "frontend/test/chat-files.test.js",
+        "frontend/test/chat-export.test.js",
+        "frontend/test/model-pref.test.js",
+        "frontend/test/robot-path.test.js",
+        "tests/test_ui_config.py",
+        "frontend/test/work-beta-render.test.js"
+      ],
+      "verified": {
+        "date": "2026-12-16",
+        "level": "smoke"
+      },
+      "notes": "GET /ui/config supplies public catalog and flags. Work uses /work/stream, not the retired mode tabs. QA survey remains available. No silent fallback to legacy Work.",
+      "git_state": "untracked"
+    },
+    {
+      "id": "work.agent_beta",
+      "title": "Unified Work agent (beta): the model picks read-only tools across HR/MES/WMS/docs/web, single Work surface on Dev, legacy endpoints retained",
+      "status": "in_progress",
+      "enabled": {
+        "dev": true,
+        "prod": false
+      },
+      "flags": [
+        "WORK_AGENT_ENABLED",
+        "CHAT_ENABLED"
+      ],
+      "entry_points": [
+        "src/api/work_agent.py",
+        "src/api/work_tools.py",
+        "src/api/work_mms.py",
+        "src/api/work_links.py",
+        "src/api/work_plan.py",
+        "Markdowns/MMS_SCHEMA_SURVEY.md",
+        "config/work_links.json",
+        "frontend/src/chat/ChatWorkspace.jsx",
+        "scripts/benchmark_work_synthetic.py",
+        "scripts/run_local_modes_benchmark.py",
+        "eval/benchmark_work_crossdomain.json"
+      ],
+      "tests": [
+        "tests/test_work_agent.py",
+        "tests/test_work_tools.py",
+        "tests/test_work_mms.py",
+        "tests/test_work_links.py",
+        "frontend/test/work-beta-render.test.js",
+        "agents/agent-platform/agent/tests/mms/test_tools_read.py"
+      ],
+      "verified": {
+        "date": "2026-12-16",
+        "level": "smoke"
+      },
+      "notes": "Single Dev Work UI; automatic web, Research preference. Employee-only cross-domain lookup: single Lot resolves through WMS production_lot_id and transaction header item_code, never by MES product substitution. MMS material_id lookup requires a usage month; both relationships provisional. Read-only checks with Dev snapshots and 69 targeted Work/SSE tests passed. See Markdowns/MMS_SCHEMA_SURVEY.md. Machine/process mapping and QA integration pending.",
       "git_state": "untracked"
     }
   ]

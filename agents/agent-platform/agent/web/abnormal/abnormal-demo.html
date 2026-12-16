@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abnormal Agent Demo Panel</title>
+  <style>
+    :root { --p: #0284c7; --fg: #1e293b; --mut: #64748b; --bg: #f8fafc; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+    main { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+    h1 { font-size: 22px; margin: 0 0 8px; color: #0f172a; }
+    p { color: var(--mut); line-height: 1.6; }
+    code { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-top: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    button.demo { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; margin: 6px 6px 0 0; font: inherit; font-size: 13.5px; }
+    button.demo:hover { border-color: var(--p); color: var(--p); background: #f0f9ff; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Abnormal Agent — Môi trường thử nghiệm Widget Web</h1>
+  <p>Trang này mô phỏng giao diện website quản lý bất thường (MES MKAC). Trong thực tế, panel được nhúng vào website tại <code>http://192.86.0.226:1122</code> và tự đọc JWT từ cookie <code>token</code>.</p>
+
+  <div class="box">
+    <b>Mô phỏng thao tác: Hỏi nhanh về một sự cố cụ thể</b>
+    <p>Các nút này phát sự kiện <code>abnormal-agent:ask</code> kèm ngữ cảnh Form_Id:</p>
+    <button class="demo" data-form="Q0202-06-20261027-0007">Hỏi về Form Q0202-06-20261027-0007 (Sản phẩm)</button>
+    <button class="demo" data-form="Q0202-07-20261028-0003">Hỏi về Form Q0202-07-20261028-0003 (Thiết bị)</button>
+    <button class="demo" data-text="Hướng dẫn các bước tạo mới một báo cáo bất thường sản phẩm">Hướng dẫn tạo mới báo cáo</button>
+    <button class="demo" data-text="Tổng hợp các báo cáo sự cố bất thường đang tồn đọng quá hạn">Kiểm tra báo cáo tồn đọng</button>
+  </div>
+
+  <div class="box">
+    <b>Hướng dẫn tích hợp vào Web MES thật</b>
+    <p>Chỉ cần thêm 1 dòng thẻ script vào cuối file giao diện:</p>
+    <code>&lt;script type="module" src="http://192.84.106.81:8701/agent/panel.js"&gt;&lt;/script&gt;</code>
+  </div>
+</main>
+
+<script type="module" src="/agent/panel.js"></script>
+<script>
+  document.querySelectorAll('button.demo').forEach((btn) => {
+    btn.onclick = () => {
+      const formId = btn.dataset.form;
+      const text = btn.dataset.text || (formId ? `Báo cáo ${formId} hiện tại đang ở bước nào, ai phụ trách và tiến độ ra sao?` : '');
+      window.dispatchEvent(new CustomEvent('abnormal-agent:ask', {
+        detail: { formId, text }
+      }));
+    };
+  });
+</script>
+</body>
+</html>

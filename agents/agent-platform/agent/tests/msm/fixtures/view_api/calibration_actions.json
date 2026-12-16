@@ -1,0 +1,61 @@
+{
+  "view": "V_MSM_CALIBRATION_ACTION",
+  "as_of_date": "2026-11-04",
+  "data_status": "LOADED",
+  "page": 1,
+  "page_size": 100,
+  "total": 3,
+  "items": [
+    {
+      "as_of_date": "2026-11-04",
+      "instrument_id": "MSM-001",
+      "instrument_name": "Thước cặp điện tử",
+      "department_name": "PD",
+      "calib_id": 98211,
+      "due_date": "2026-10-20",
+      "days_to_due": -15,
+      "due_source": "FACT",
+      "due_bucket": "OVERDUE",
+      "risk_level": "HIGH",
+      "action_code": "ESCALATE",
+      "action_text": "Nhập kết quả hiệu chuẩn cho MSM-001 (quá hạn)",
+      "missing_doc_types": null,
+      "calibrator": "VMI",
+      "manager_id": "admin"
+    },
+    {
+      "as_of_date": "2026-11-04",
+      "instrument_id": "MSM-003",
+      "instrument_name": "Máy đo lực kéo",
+      "department_name": "QA",
+      "calib_id": null,
+      "due_date": "2026-11-20",
+      "days_to_due": 16,
+      "due_source": "DIM",
+      "due_bucket": "DUE_30D",
+      "risk_level": "MEDIUM",
+      "action_code": "SCHEDULE",
+      "action_text": "Lập kế hoạch hiệu chuẩn MSM-003",
+      "missing_doc_types": null,
+      "calibrator": "VMI",
+      "manager_id": "admin"
+    },
+    {
+      "as_of_date": "2026-11-04",
+      "instrument_id": "MSM-004",
+      "instrument_name": "Đồng hồ áp suất",
+      "department_name": "PD",
+      "calib_id": 98177,
+      "due_date": "2026-11-02",
+      "days_to_due": -2,
+      "due_source": "FACT",
+      "due_bucket": "OVERDUE",
+      "risk_level": "LOW",
+      "action_code": "PREPARE_DOCS",
+      "action_text": "Bổ sung chứng từ hiệu chuẩn MSM-004",
+      "missing_doc_types": "calibRecordSheet",
+      "calibrator": "Nội bộ",
+      "manager_id": "hainv"
+    }
+  ]
+}
