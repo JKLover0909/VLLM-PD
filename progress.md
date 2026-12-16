@@ -35,6 +35,12 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-16 — Đổi tên model và khóa LLM (main 27b622b)
+
+- `hingon` → `vtea-1.2-mini` (gateway + nhãn); giữ id `hingon`/alias `chat-hingon`. Dev và Production đã pull/triển khai: LiteLLM và app recreate; Chat/Work với cả hai model `fallback:false`. Khóa API do người vận hành tự đặt trong `.env.docker` (không ghi vào repo).
+- **Cổng LiteLLM Production:** host port lấy từ biến shell `LITELLM_PROXY_PORT` (mặc định 4000), không từ `.env.docker`. Production dùng 4002, nên mọi lần recreate LiteLLM phải chạy `LITELLM_PROXY_PORT=4002 docker compose -f docker-compose.web.yml up -d --force-recreate --no-deps litellm`. Lần recreate đầu bị lộ cổng 4000 và đã sửa lại.
+- App Production vẫn cần cả hai `-f` (`docker-compose.web.yml` và `~/meibook-prod-cpu-override.yml`) vì GPU gần đầy.
+
 ### 2026-12-16 — Triển khai Production (main 18c0c3d)
 
 - Server `mkacai-server` (`~/Code/VLLM-PD`, project `vllm-pd`): sao lưu diff cũ, proxy MMS cũ (`mms_agent.py`) và `frontend/dist` vào `~/backup-prod-20261216-pre-8155258` (kèm `previous_head.txt` = 3b9d62c), `git pull --ff-only`, rsync `frontend/dist` build từ máy Dev (server không có Node), recreate riêng `meibook-web`, restart riêng `meibook-litellm` để nạp alias `chat-*`. Không đụng Qdrant, vLLM, Grafana.
