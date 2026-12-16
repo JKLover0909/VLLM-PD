@@ -10,6 +10,21 @@ services:
       - ${MEIBOOK_ENV_FILE:-.env.docker}
     environment:
       ENABLE_AGENT: "false"
+      # Unified Chat/Work with employee sign-in. MMS_VIEW_API_URL/KEY and the
+      # Gmail sender come from env_file; they are intentionally not set here.
+      CHAT_ENABLED: "true"
+      CHAT_FILES_ENABLED: "true"
+      CHAT_VISION_ENABLED: "true"
+      WORK_AGENT_ENABLED: "true"
+      EMPLOYEE_PASSWORD_AUTH_ENABLED: "true"
+      EMPLOYEE_AUTH_ENFORCED: "true"
+      # LAN test access over plain HTTP; switch to https origins and drop
+      # EMPLOYEE_AUTH_ALLOW_HTTP once the server has TLS.
+      EMPLOYEE_AUTH_ORIGIN: "http://192.168.10.253:8001,http://localhost:8001"
+      EMPLOYEE_AUTH_ALLOW_HTTP: "true"
+      EMPLOYEE_AUTH_DB_PATH: /app/data/employee_auth.sqlite
+      ACCOUNT_DB_PATH: /app/data/accounts.sqlite
+      QA_SURVEY_DB_PATH: /app/data/qa_survey.sqlite
       QDRANT_HOST: qdrant
       QDRANT_PORT: "6333"
       LITELLM_URL: http://litellm:4000/v1
@@ -67,6 +82,8 @@ services:
       - ./src:/app/src:ro
       - ./scripts:/app/scripts:ro
       - ./tools:/app/tools:ro
+      - ./agents/agent-platform/agent:/app/agents/agent-platform/agent:ro
+      - ./agents/agent-platform/knowledge:/app/agents/agent-platform/knowledge:ro
       - ./data/gmail_credentials.json:/app/src/agent/node_modules/mcp-server-google-calendar/credentials.json:ro
       - ./data/calendar_token.json:/app/src/agent/node_modules/mcp-server-google-calendar/token.json:ro
       - ./frontend/dist:/app/frontend/dist:ro
