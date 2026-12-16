@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/work", tags=["work-agent"])
 
 MAX_STEPS = 6
-_MODEL_LABELS = {"vtea": "vtea-1.2", "hingon": "Hingon 0.1 Free"}
+_MODEL_LABELS = {"vtea": "vtea-1.2", "hingon": "vtea-1.2-mini"}
 WORK_MODELS = [
     {"id": key, "label": label}
     for key, label in _MODEL_LABELS.items()

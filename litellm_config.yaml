@@ -160,7 +160,7 @@ model_list:
 
   - model_name: chat-hingon
     litellm_params:
-      model: Hingon 0.1 Free
+      model: vtea-1.2-mini
       custom_llm_provider: openai
       api_base: os.environ/REMOTE_LLM_API_BASE
       api_key: os.environ/REMOTE_LLM_API_KEY
@@ -179,7 +179,7 @@ model_list:
 
   - model_name: chat-hingon
     litellm_params:
-      model: Hingon 0.1 Free
+      model: vtea-1.2-mini
       custom_llm_provider: openai
       api_base: os.environ/REMOTE_LLM_API_BASE
       api_key: os.environ/REMOTE_LLM_API_KEY_2

@@ -153,7 +153,7 @@ def test_model_catalog_and_work_request_options():
 
     assert work_agent.WORK_MODELS == [
         {"id": "vtea", "label": "vtea-1.2"},
-        {"id": "hingon", "label": "Hingon 0.1 Free"},
+        {"id": "hingon", "label": "vtea-1.2-mini"},
     ]
     req = work_agent.WorkRequest(
         question="query", employee_id="123456", model_id="hingon",

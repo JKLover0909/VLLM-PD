@@ -410,7 +410,7 @@ export default function ChatWorkspace({
   });
   const workModels = workCatalog.length ? workCatalog : [
     { id: "vtea", label: "vtea-1.2" },
-    { id: "hingon", label: "Hingon 0.1 Free" },
+    { id: "hingon", label: "vtea-1.2-mini" },
   ];
   const models = useMemo(
     () => modelOptions(capabilities).filter(

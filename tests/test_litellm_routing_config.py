@@ -12,7 +12,7 @@ CODER_ALIASES = ("local-qwen-coder", "coding-model")
 # upstream names are literals that must equal the public labels in config.py.
 CHAT_SURFACE_MODELS = {
     "chat-vtea": "vtea-1.2",
-    "chat-hingon": "Hingon 0.1 Free",
+    "chat-hingon": "vtea-1.2-mini",
     "chat-old": "ollama_chat/gemma4:12b",
 }
 LOCAL_ONLY_ALIASES = tuple(CHAT_SURFACE_MODELS)

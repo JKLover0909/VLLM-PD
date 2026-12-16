@@ -18,7 +18,7 @@ function memoryStorage() {
 
 const CAPS = { models: [
   { id: "vtea", label: "vtea-1.2" },
-  { id: "hingon", label: "Hingon 0.1 Free" },
+  { id: "hingon", label: "vtea-1.2-mini" },
   { id: "old", label: "Old-Model" },
   { id: "fallback", label: "81-CuoiVoiDiHoc" },
   { id: "", label: "bad" }, { id: "x" }, null,

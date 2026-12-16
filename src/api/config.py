@@ -40,7 +40,7 @@ CHAT_ENABLED = os.getenv("CHAT_ENABLED", "false").strip().lower() in {"1", "true
 # Selectable Chat models. The public labels double as the upstream model names
 # used by litellm_config.yaml (literal there, so Production never needs new env).
 CHAT_MODEL_VTEA_NAME = os.getenv("CHAT_MODEL_VTEA", "vtea-1.2")
-CHAT_MODEL_HINGON_NAME = os.getenv("CHAT_MODEL_HINGON", "Hingon 0.1 Free")
+CHAT_MODEL_HINGON_NAME = os.getenv("CHAT_MODEL_HINGON", "vtea-1.2-mini")
 CHAT_MODEL_OLD_NAME = os.getenv(
     "CHAT_MODEL_OLD",
     "Old-Model",

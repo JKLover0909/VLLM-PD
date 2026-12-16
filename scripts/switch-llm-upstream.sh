@@ -304,5 +304,5 @@ fi
 recreate_litellm
 run_litellm_smoke "$BASE_URL"
 
-ok "Hoàn tất cho môi trường '$TARGET'. Azure vẫn là fallback khi API mới lỗi; Hingon chưa được cấu hình."
+ok "Hoàn tất cho môi trường '$TARGET'. Azure vẫn là fallback khi API mới lỗi; vtea-1.2-mini dùng cùng gateway và khóa."
 printf '        Khôi phục nếu cần: %s %s --rollback\n' "$0" "$TARGET"

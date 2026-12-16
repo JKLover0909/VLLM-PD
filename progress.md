@@ -35,6 +35,13 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-16 — Triển khai Production (main 18c0c3d)
+
+- Server `mkacai-server` (`~/Code/VLLM-PD`, project `vllm-pd`): sao lưu diff cũ, proxy MMS cũ (`mms_agent.py`) và `frontend/dist` vào `~/backup-prod-20261216-pre-8155258` (kèm `previous_head.txt` = 3b9d62c), `git pull --ff-only`, rsync `frontend/dist` build từ máy Dev (server không có Node), recreate riêng `meibook-web`, restart riêng `meibook-litellm` để nạp alias `chat-*`. Không đụng Qdrant, vLLM, Grafana.
+- **GPU server gần đầy** (vLLM ~90 GB + tiến trình khác, còn <1 GB): app OOM khi nạp BGE-M3, khởi động lại liên tục. Giải pháp tạm: `~/meibook-prod-cpu-override.yml` (ngoài Git) đặt `EMBEDDING_DEVICE/DOCLING_DEVICE=cpu`, dùng `docker compose -f docker-compose.web.yml -f ~/meibook-prod-cpu-override.yml ...`. **Mọi lần recreate sau phải dùng cả hai `-f`.** Truy vấn tài liệu của khách ~5 s.
+- Kiểm tra: health/ui-config/auth-config đạt; đăng nhập sai 401, origin lạ 403, `/auth/register` 410, truy vấn không đăng nhập 401; Chat và Work khách trả lời. Cờ Production: Chat/Work/đăng nhập bật, HTTP LAN cho phép với origin `http://192.168.10.253:8001`.
+- **Chưa làm / cần người vận hành:** `MMS_VIEW_API_URL`/`MMS_VIEW_API_KEY` trong `.env.docker` của server (tool MMS chưa bật); tìm web chưa bật (không có `CHAT_WEB_API_KEY`); WMS/CCTVAI không có dữ liệu trên Production; chưa thử đăng nhập nhân viên thật hay gửi email reset thật. Rollback: pull về 3b9d62c, khôi phục diff trong thư mục sao lưu, recreate.
+
 ### 2026-12-16 — Hoàn thiện đăng ký, đăng nhập và quên mật khẩu
 
 - Backend dùng một kho `EmployeePasswordStore`; nhận email công ty hoặc mã 6 số (`identifier`, vẫn tương thích `email`). Chưa có tài khoản hoặc còn cờ lần đầu thì đặt mật khẩu mới và vào ngay; reset đúng mã cũng tạo/cập nhật tài khoản và vào ngay. `/auth/register` cũ trả 410 khi bật đăng nhập nhân viên. Đổi mật khẩu có CSRF, không cần email, giữ phiên hiện tại và thu hồi phiên khác.
