@@ -4528,9 +4528,9 @@ if config.WORK_AGENT_ENABLED:
     if work_mms.configured():
         work_agent.register_tools(work_mms.MMS_TOOLS)
     work_agent.register_tools(work_links.LINKS_TOOLS)
-    # Unified read-only QA tools (Abnormal first); registers nothing unless
-    # QA_UNIFIED_TOOLS_ENABLED is on and the QA_ABNORMAL_* env is complete.
-    qa_backends = qa_toolkit.register_abnormal_tools(
+    # Unified read-only QA tools (Abnormal, 5M1E, MSM); each domain registers
+    # only when QA_UNIFIED_TOOLS_ENABLED is on and its own env is complete.
+    qa_backends = qa_toolkit.register_qa_tools(
         work_agent, enabled=config.QA_UNIFIED_TOOLS_ENABLED
     )
     work_agent.configure(

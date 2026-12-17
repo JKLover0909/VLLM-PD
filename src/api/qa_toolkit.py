@@ -773,26 +773,69 @@ QA_SPECS = (ABNORMAL_SPEC, FIVEM1E_SPEC, MSM_SPEC)
 
 # --- Work wiring ------------------------------------------------------------------
 
+def _spec_tools(
+    spec: DomainToolkitSpec,
+    env: Mapping[str, str] | None,
+) -> tuple[Tool, ...]:
+    """Work schemas for ``spec``: catalog tools plus Meibook-side extras.
+
+    Mirrors ``build_backends``' domain split: ``open_in_source`` is
+    Abnormal-only (ruling #7) — 5M1E/MSM deflect per-user questions through
+    the SYSTEM rules alone, so they register the plain catalog.
+    """
+    catalog = tool_catalog(spec, env)
+    if spec.key == "abnormal":
+        return (*catalog, _open_in_source_tool(spec))
+    return catalog
+
+
+def register_qa_tools(
+    work: Any,
+    *,
+    enabled: bool,
+    env: Mapping[str, str] | None = None,
+    specs: tuple[DomainToolkitSpec, ...] = QA_SPECS,
+) -> dict[str, Backend]:
+    """Wire every configured QA domain in ``specs`` into a Work-like ``work``.
+
+    ``work`` is injected (production passes ``src.api.work_agent``; tests pass
+    a duck-typed fake) so the wiring is exercisable without importing the
+    app. Each spec is skipped when ``enabled`` is False or its required env
+    is incomplete (fail-closed per domain); a registered domain contributes
+    ``_spec_tools(spec, env)`` to ``work.register_tools`` and its
+    ``build_backends(spec)`` to the returned map. Returns ``{}`` when no spec
+    registers — the caller merges the result into ``work.configure(backends=...)``
+    unconditionally.
+
+    The caller must invoke this BEFORE ``work.configure``: configure replaces
+    the whole backend map, so the QA backends have to be part of that same
+    merge. (The tool registration itself is independent of configure, which
+    only touches ``_backends``.)
+    """
+    if not enabled:
+        return {}
+    backends: dict[str, Backend] = {}
+    for spec in specs:
+        if not configured(spec, env):
+            continue
+        work.register_tools(_spec_tools(spec, env))
+        backends.update(build_backends(spec))
+    return backends
+
+
 def register_abnormal_tools(
     work: Any,
     *,
     enabled: bool,
     env: Mapping[str, str] | None = None,
 ) -> dict[str, Backend]:
-    """Wire the Abnormal QA tools into a Work-agent-like ``work`` module.
+    """Phase-1 entry point: wire only the Abnormal QA tools.
 
-    ``work`` is injected (production passes ``src.api.work_agent``; tests pass
-    a duck-typed fake) so the wiring is exercisable without importing the
-    app. Returns ``{}`` and registers nothing when ``enabled`` is False or
-    the required env is missing — the caller merges the result into
-    ``work.configure(backends=...)`` unconditionally.
-
-    The caller must invoke this BEFORE ``work.configure``: configure
-    replaces the whole backend map, so the QA backends have to be part of
-    that same merge. (The tool registration itself is independent of
-    configure, which only touches ``_backends``.)
+    Thin wrapper over ``register_qa_tools`` with ``specs=(ABNORMAL_SPEC,)``,
+    keeping the exact phase-1 signature and behavior: Abnormal tools plus
+    ``abn_open_in_source``; ``{}`` unless enabled and the required env is
+    complete.
     """
-    if not enabled or not configured(ABNORMAL_SPEC, env):
-        return {}
-    work.register_tools(ABNORMAL_TOOLS)
-    return build_backends(ABNORMAL_SPEC)
+    return register_qa_tools(
+        work, enabled=enabled, env=env, specs=(ABNORMAL_SPEC,)
+    )

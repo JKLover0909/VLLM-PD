@@ -30,6 +30,20 @@ FAKE_ENV = {
     "QA_ABNORMAL_USER": "svc-reader",
     "QA_ABNORMAL_PASS": "synthetic-pass",
 }
+# Wave 2 (5M1E/MSM): explicit env dicts — the vendored config auto-loads
+# agents/agent-platform/agent/.env into os.environ at import (ruling #8), so
+# tests pass exact env dicts or monkeypatch exact names, never rely on
+# os.environ NOT containing a key.
+F5_ENV = {
+    "QA_FIVEM1E_API_URL": "http://mes-api.invalid",
+    "QA_FIVEM1E_USER": "svc-reader",
+    "QA_FIVEM1E_PASS": "synthetic-pass",
+}
+MSM_ENV = {
+    "MSM_USER": "svc-reader",
+    "MSM_PASSWORD": "synthetic-pass",
+}
+ALL_DOMAIN_ENV = {**FAKE_ENV, **F5_ENV, **MSM_ENV}
 ABN_TOOL_NAMES = frozenset(tool.name for tool in qa_toolkit.ABNORMAL_TOOLS)
 ABN_BACKEND_NAMES = frozenset(
     name for name in ABN_TOOL_NAMES if name.startswith("abn_")
@@ -44,6 +58,11 @@ def _set_env(monkeypatch):
 def _del_env(monkeypatch):
     for name in ENV_KEYS:
         monkeypatch.delenv(name, raising=False)
+
+
+def _set_all_env(monkeypatch):
+    for name, value in ALL_DOMAIN_ENV.items():
+        monkeypatch.setenv(name, value)
 
 
 @pytest.fixture
@@ -99,6 +118,13 @@ def test_backends_registered(registry, monkeypatch):
 def test_system_prompt_pins_scope_rules():
     assert "toàn hệ thống" in work_agent.SYSTEM
     assert "abn_open_in_source" in work_agent.SYSTEM
+
+
+def test_system_prompt_pins_wave2_rules():
+    assert "f5_" in work_agent.SYSTEM and "msm_" in work_agent.SYSTEM
+    assert "toàn hệ thống" in work_agent.SYSTEM
+    assert "chưa tích hợp" in work_agent.SYSTEM
+    assert "QA/QMS chưa tích hợp" not in work_agent.SYSTEM   # bullet mâu thuẫn đã bị thay
 
 
 def test_wiring_skipped_when_flag_off(registry, monkeypatch):
@@ -205,3 +231,64 @@ def test_scope_label_flows_into_work_tools_summary(registry, monkeypatch):
     assert item["scope"] == "system"
     assert item["scope_note"] == qa_toolkit.ABNORMAL_SPEC.scope_note
     assert "toàn hệ thống" in item["scope_note"]
+
+
+# --- wave 2: multi-domain wiring (register_qa_tools) ----------------------------
+
+
+def test_register_qa_tools_multi_spec(registry, monkeypatch):
+    # Env đủ cả 3 miền -> registered names chứa abn_*, f5_*, msm_*;
+    # backends merge 3 miền theo allowlist chốt (ruling #16):
+    # 6 abn (5 + open_in_source) + 21 f5 + 10 msm = 37 keys.
+    _set_all_env(monkeypatch)
+    qa_backends = qa_toolkit.register_qa_tools(work_agent, enabled=True)
+    assert any(name.startswith("abn_") for name in TOOL_BY_NAME)
+    assert any(name.startswith("f5_") for name in TOOL_BY_NAME)
+    assert any(name.startswith("msm_") for name in TOOL_BY_NAME)
+    assert "abn_open_in_source" in qa_backends
+    assert set(qa_backends) == (
+        {f"abn_{name}" for name in qa_toolkit.ABNORMAL_SPEC.allow}
+        | {"abn_open_in_source"}
+        | {f"f5_{name}" for name in qa_toolkit.FIVEM1E_SPEC.allow}
+        | {f"msm_{name}" for name in qa_toolkit.MSM_SPEC.allow}
+    )
+    assert len(qa_backends) == 37
+
+
+def test_register_qa_tools_per_domain_gating(registry, monkeypatch):
+    # Chỉ set env fivem1e (dict tường minh) -> chỉ f5_* được đăng ký;
+    # abn_*/msm_* không — dù os.environ chứa đủ key của 2 miền kia (ruling #8:
+    # gate phải theo env được truyền, không dựa os.environ).
+    for name, value in {**FAKE_ENV, **MSM_ENV}.items():
+        monkeypatch.setenv(name, value)
+    qa_backends = qa_toolkit.register_qa_tools(
+        work_agent, enabled=True, env=F5_ENV
+    )
+    assert any(name.startswith("f5_") for name in TOOL_BY_NAME)
+    assert not any(name.startswith("abn_") for name in TOOL_BY_NAME)
+    assert not any(name.startswith("msm_") for name in TOOL_BY_NAME)
+    assert set(qa_backends) == {
+        f"f5_{name}" for name in qa_toolkit.FIVEM1E_SPEC.allow
+    }
+
+
+def test_register_qa_tools_flag_off(registry, monkeypatch):
+    # enabled=False -> {} và không tool nào đăng ký (kể cả env đủ).
+    _set_all_env(monkeypatch)
+    qa_backends = qa_toolkit.register_qa_tools(work_agent, enabled=False)
+    assert qa_backends == {}
+    assert not any(
+        name.startswith(("abn_", "f5_", "msm_")) for name in TOOL_BY_NAME
+    )
+    assert not any(
+        tool.name.startswith(("abn_", "f5_", "msm_")) for tool in work_agent.TOOLS
+    )
+
+
+def test_register_abnormal_tools_still_works(registry, monkeypatch):
+    # Wrapper phase 1: hành vi cũ không đổi (6 abn_* keys trong backends).
+    _set_env(monkeypatch)
+    qa_backends = qa_toolkit.register_abnormal_tools(work_agent, enabled=True)
+    assert ABN_TOOL_NAMES <= set(TOOL_BY_NAME)
+    assert len(qa_backends) == 6
+    assert set(qa_backends) == ABN_BACKEND_NAMES
