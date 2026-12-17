@@ -303,6 +303,68 @@ def test_map_result_insight_shapes_with_payload_are_verified():
     assert result.status == "VERIFIED"
 
 
+def test_map_result_zero_result_table_shape_stays_not_found():
+    """Non-insight MSM read tools attach ``_view``/``_llm`` even at zero
+    results: ``table_view()`` always returns a 6-key dict
+    (``domain/msm/tools/views.py:89-98``) and their ``_llm`` is a dict
+    (``llm_digest``). An empty table at ``total: 0`` is the zero-result
+    case itself, not payload — NOT_FOUND, consistent with the flat
+    Abnormal/5M1E contracts."""
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {
+            "count": 0,
+            "items": [],
+            "truncated": False,
+            "source": "MSM_MACHINE_GET_001",
+            "_view": {
+                "kind": "table", "title": "T", "columns": [],
+                "rows": [], "total": 0, "export_id": None,
+            },
+            "_llm": {"total": 0},
+        },
+    )
+    assert result.status == "NOT_FOUND"
+    assert result.text.startswith("Không tìm thấy")
+
+
+def test_map_result_view_with_real_rows_is_verified():
+    """A ``_view`` carrying actual rows is payload: VERIFIED."""
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {
+            "count": 1,
+            "items": [{"machineId": "M-0001"}],
+            "_view": {
+                "kind": "table", "title": "T", "columns": ["Mã máy"],
+                "rows": [["M-0001"]], "total": 1, "export_id": None,
+            },
+            "_llm": {"total": 1},
+        },
+    )
+    assert result.status == "VERIFIED"
+    assert "M-0001" in result.text
+
+
+def test_map_result_view_positive_total_without_rows_is_verified():
+    """``total`` > 0 counts as payload even when ``rows`` is empty (display
+    rows capped away): the table reports real data, not the zero-result
+    case."""
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {
+            "count": 5,
+            "items": [],
+            "_view": {
+                "kind": "table", "title": "T", "columns": [],
+                "rows": [], "total": 5, "export_id": None,
+            },
+            "_llm": {"total": 5},
+        },
+    )
+    assert result.status == "VERIFIED"
+
+
 @pytest.mark.parametrize("data", [
     {"_artifact": {}, "_pill_targets": [], "_llm": ""},
     {"_artifact": {}, "_pill_targets": [], "_llm": "   "},

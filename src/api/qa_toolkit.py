@@ -573,19 +573,36 @@ def tool_catalog(
 # an ``_llm`` digest string — while the only top-level list is
 # ``_pill_targets``. A legitimately quiet factory (zero urgent rows) would
 # then trip the empty-list heuristic below while real KPIs are present, so
-# the NOT_FOUND return is gated on this payload check. The check is
-# deliberately scoped to these underscore keys: the flat Abnormal/5M1E
-# contracts (``total`` + plain lists) have none, so their empty-result
-# behaviour is unchanged.
+# the NOT_FOUND return is gated on this payload check. The underscore legs
+# exist because insight shapes carry the answer outside top-level lists;
+# the check is deliberately scoped to them, so the flat Abnormal/5M1E
+# contracts (``total`` + plain lists) keep their empty-result behaviour.
+# The ``_view`` leg counts ONLY when the table actually carries rows or a
+# positive total: the non-insight MSM read tools (``domain/msm/tools/
+# read.py``) attach a ``table_view()`` dict even at zero results
+# (``domain/msm/tools/views.py:89-98`` always returns 6 keys), and an empty
+# table is the zero-result case itself — those shapes must stay NOT_FOUND
+# just like every flat contract, for cross-domain consistency.
 def _has_insight_payload(data: dict) -> bool:
-    """True when ``data`` carries report payload in an insight underscore
-    key: a non-blank ``_llm`` digest or a non-empty ``_artifact``/``_view``."""
+    """True when ``data`` carries report payload in an underscore key.
+
+    Legs: ``_llm`` as a non-blank (strip) digest string; ``_artifact`` as a
+    non-empty dict; ``_view`` only when it actually carries rows or a
+    positive total — an empty table at ``total: 0`` is not payload.
+    """
     digest = data.get("_llm")
     if isinstance(digest, str) and digest.strip():
         return True
-    for key in ("_artifact", "_view"):
-        value = data.get(key)
-        if isinstance(value, dict) and value:
+    artifact = data.get("_artifact")
+    if isinstance(artifact, dict) and artifact:
+        return True
+    view = data.get("_view")
+    if isinstance(view, dict):
+        rows = view.get("rows")
+        if isinstance(rows, list) and rows:
+            return True
+        total = view.get("total")
+        if isinstance(total, int) and not isinstance(total, bool) and total > 0:
             return True
     return False
 
