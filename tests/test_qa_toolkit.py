@@ -434,3 +434,233 @@ def test_fivem1e_factory_rejects_blank_env(name):
 def test_msm_factory_rejects_blank_env():
     with pytest.raises(ValueError):
         qa_toolkit._msm_client_factory({"MSM_USER": "", "MSM_PASSWORD": "x"}, "get_overview")
+
+
+# --- wave 2 task 2: client cache, insight fetcher, scope notes ----------------
+
+
+def test_client_cache_reuses_client_for_same_env(monkeypatch):
+    """Review Focus #4: rebuilding the client on every tool call would storm
+    the upstream sign-in; the same env fingerprint must reuse the instance."""
+    monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
+    calls = {"n": 0}
+
+    def build():
+        calls["n"] += 1
+        return object()
+
+    a = qa_toolkit._get_cached_client(("k", "web"), ("v1",), build)
+    b = qa_toolkit._get_cached_client(("k", "web"), ("v1",), build)
+    assert a is b and calls["n"] == 1
+
+
+def test_client_cache_rebuilds_on_env_change(monkeypatch):
+    """A changed env fingerprint invalidates the cache entry: build runs
+    again and a new instance is returned."""
+    monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
+    calls = {"n": 0}
+
+    def build():
+        calls["n"] += 1
+        return object()
+
+    a = qa_toolkit._get_cached_client(("k", "web"), ("v1",), build)
+    b = qa_toolkit._get_cached_client(("k", "web"), ("v2",), build)
+    assert a is not b and calls["n"] == 2
+
+
+@pytest.mark.parametrize("code", ["ORACLE_UNAVAILABLE", "catalog_unavailable"])
+def test_new_unavailable_codes_map_to_unavailable(code):
+    """The two vendored wave-2 upstream codes mean "source not reachable
+    right now": they map to UNAVAILABLE, never to ERROR or VERIFIED."""
+    r = qa_toolkit.map_result(qa_toolkit.MSM_SPEC, {"error": code})
+    assert r.status == "UNAVAILABLE"
+
+
+@pytest.mark.asyncio
+async def test_insight_uses_injected_fetcher_never_oracle(monkeypatch):
+    """Review Focus #3: the insight tools must run through the injected
+    API-only fetcher. The vendored Oracle fallback is booby-trapped, so
+    reaching it would surface as UNAVAILABLE (AssertionError) instead of a
+    data result."""
+    for name, value in {**FAKE_MSM_ENV, "MSM_VIEW_API_KEY": "k"}.items():
+        monkeypatch.setenv(name, value)
+
+    oracle_views = qa_toolkit._import_vendored("domain.msm.insight.oracle_views")
+
+    def boom():
+        raise AssertionError("Oracle path must never run in Meibook")
+
+    monkeypatch.setattr(oracle_views, "fetch_all_views", boom)
+
+    view_api = qa_toolkit._import_vendored("domain.msm.insight.view_api")
+    empty_views = {
+        "data_as_of": [],
+        "equipment_status": [],
+        "calibration_action": [],
+        "calibration_forecast": [],
+    }
+    seen = {}
+
+    class FakeViewApiClient:
+        def __init__(self, base_url=None, api_key=None, **kwargs):
+            seen["base_url"] = base_url
+            seen["api_key"] = api_key
+
+        def fetch_all_views(self):
+            return dict(empty_views)
+
+    monkeypatch.setattr(view_api, "ViewApiClient", FakeViewApiClient)
+
+    backends = qa_toolkit.build_backends(qa_toolkit.MSM_SPEC)
+    result = await backends["msm_get_urgent_actions"]({}, _ctx())
+    assert result.status in ("VERIFIED", "NOT_FOUND")
+    assert seen["api_key"] == "k"
+
+
+@pytest.mark.asyncio
+async def test_insight_fetcher_failure_maps_unavailable(monkeypatch):
+    """A dead QA-ETL API surfaces as the vendored ORACLE_UNAVAILABLE dict;
+    the backend must map it to the fixed UNAVAILABLE text with no detail."""
+    for name, value in {**FAKE_MSM_ENV, "MSM_VIEW_API_KEY": "k"}.items():
+        monkeypatch.setenv(name, value)
+
+    view_api = qa_toolkit._import_vendored("domain.msm.insight.view_api")
+    unavailable = view_api.ViewApiUnavailable
+
+    class DownViewApiClient:
+        def __init__(self, base_url=None, api_key=None, **kwargs):
+            pass
+
+        def fetch_all_views(self):
+            raise unavailable("down")
+
+    monkeypatch.setattr(view_api, "ViewApiClient", DownViewApiClient)
+
+    backends = qa_toolkit.build_backends(qa_toolkit.MSM_SPEC)
+    result = await backends["msm_get_urgent_actions"]({}, _ctx())
+    assert result.status == "UNAVAILABLE"
+    assert result.text == (
+        f"Không truy vấn được {qa_toolkit.MSM_SPEC.title}; không suy đoán dữ liệu."
+    )
+    assert "down" not in result.text
+
+
+@pytest.mark.asyncio
+async def test_insight_backend_without_view_key_is_unavailable(monkeypatch):
+    """The optional-tools gate hides the insight tools while
+    MSM_VIEW_API_KEY is blank, but a direct backend call must still fail
+    closed (fetcher guard ValueError -> UNAVAILABLE), never reach Oracle.
+    The vendored ``agent/.env`` may pollute os.environ at import, so the
+    key is deleted explicitly instead of assumed absent."""
+    for name, value in FAKE_MSM_ENV.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("MSM_VIEW_API_KEY", raising=False)
+
+    backends = qa_toolkit.build_backends(qa_toolkit.MSM_SPEC)
+    result = await backends["msm_get_urgent_actions"]({}, _ctx())
+    assert result.status == "UNAVAILABLE"
+    assert "Không truy vấn được" in result.text
+
+
+@pytest.mark.asyncio
+async def test_scope_note_override_applied(monkeypatch):
+    """The five catalog tools carry the Tier B scope note instead of the
+    default 5M1E note (``spec.scope_note_overrides``)."""
+    for name, value in {**FAKE_F5_ENV, "FIVEM1E_CATALOG_API_KEY": "k"}.items():
+        monkeypatch.setenv(name, value)
+
+    class FakeCatalogClient:
+        def get(self, view, **params):
+            assert view == "volume-monthly"
+            return {
+                "rows": [{
+                    "YEAR_NUM": 2026, "MONTH_NUM": 12, "PERIOD": "2026-12",
+                    "REPORT_COUNT": 3, "MOM_CHANGE": 1, "ROLLING_3M_COUNT": 5,
+                }],
+                "as_of_date": "2026-12-16",
+                "data_status": "OK",
+            }
+
+    spec = dataclasses.replace(
+        qa_toolkit.FIVEM1E_SPEC,
+        client_factory=lambda env, tool_name: FakeCatalogClient(),
+    )
+    backends = qa_toolkit.build_backends(spec)
+    result = await backends["f5_get_volume_trend"]({}, _ctx())
+    assert result.status == "VERIFIED"
+    assert result.details["scope_note"] == qa_toolkit._FIVEM1E_CATALOG_SCOPE_NOTE
+
+
+@pytest.mark.asyncio
+async def test_mixed_tool_archive_branch_fails_clean(monkeypatch):
+    """Step 5 pin: MSM_MACHINE_ARCHIVE_GET_001 sits outside the read-only
+    allowlist (``domain/msm/readonly.py:15-21``), so the archive branch of
+    search_machines/get_machine_detail raises and the backend maps it to
+    UNAVAILABLE — never a misleading empty result, never a crash."""
+    for name, value in FAKE_MSM_ENV.items():
+        monkeypatch.setenv(name, value)
+
+    class FakeToolbox:
+        """Stands in for the readonly Toolbox: ``tb.c.rows(...)`` is the
+        single hop; the gate refuses the archive API id."""
+
+        def __init__(self):
+            self.c = self
+
+        def rows(self, api_id, params=None):
+            if api_id == "MSM_MACHINE_ARCHIVE_GET_001":
+                raise RuntimeError(
+                    "read-only session refused GET MSM_MACHINE_ARCHIVE_GET_001"
+                )
+            return []
+
+    spec = dataclasses.replace(
+        qa_toolkit.MSM_SPEC,
+        client_factory=lambda env, tool_name: FakeToolbox(),
+    )
+    backends = qa_toolkit.build_backends(spec)
+
+    detail = await backends["msm_get_machine_detail"]({"machine_id": "M-0001"}, _ctx())
+    assert detail.status == "UNAVAILABLE"
+    assert "Không truy vấn được" in detail.text
+
+    search = await backends["msm_search_machines"]({"archived": True}, _ctx())
+    assert search.status == "UNAVAILABLE"
+    assert "Không truy vấn được" in search.text
+
+
+def test_fivem1e_factory_catalog_tool_builds_catalog_client(monkeypatch):
+    """Controller ruling (post-Task-1 review): pin the factory
+    classification branch — a catalog tool name yields the QA-ETL catalog
+    client. No network: the constructor only stores values."""
+    monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
+    env = {
+        **FAKE_F5_ENV,
+        "FIVEM1E_CATALOG_API_KEY": "  k  ",
+        "FIVEM1E_CATALOG_URL": "http://catalog.invalid/",
+    }
+    client = qa_toolkit._fivem1e_client_factory(env, "get_volume_trend")
+    from domain.fivem1e.catalog import CatalogClient
+
+    assert isinstance(client, CatalogClient)
+
+
+def test_fivem1e_factory_report_tool_builds_capped_web_client(monkeypatch):
+    """Non-catalog tools use the report API client capped at 480 rows
+    (page_size=240 x max_pages=2, design §3.1) with a rstripped URL."""
+    monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
+    env = {**FAKE_F5_ENV, "QA_FIVEM1E_API_URL": "http://5m1e.invalid/"}
+    client = qa_toolkit._fivem1e_client_factory(env, "search_reports")
+    from domain.fivem1e.client import Fivem1eClient
+
+    assert isinstance(client, Fivem1eClient)
+    assert client.page_size == 240
+    assert client.max_pages == 2
+    assert client.api_url == "http://5m1e.invalid"
+
+
+def test_fivem1e_factory_catalog_blank_key_raises():
+    with pytest.raises(ValueError) as ei:
+        qa_toolkit._fivem1e_client_factory(FAKE_F5_ENV, "get_stale_reports")
+    assert str(ei.value) == "FIVEM1E_CATALOG_API_KEY must be set and non-blank"

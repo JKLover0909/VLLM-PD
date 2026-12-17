@@ -22,6 +22,7 @@ import importlib
 import json
 import os
 import sys
+import threading
 import types
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -42,7 +43,15 @@ MAX_RESULT_CHARS = 12000
 
 # Upstream error codes meaning "source not reachable/authorized right now";
 # anything else in an upstream ``error`` field is a hard invalid result.
-_UNAVAILABLE_CODES = frozenset({"UNAVAILABLE", "TIMEOUT", "AUTH", "UPSTREAM"})
+# Wave 2 adds the two vendored codes that mean "source down right now": the
+# MSM insight tools report ORACLE_UNAVAILABLE when their data source fails
+# (Meibook reaches them only through the QA-ETL API fetcher — see
+# ``_msm_api_fetcher``), and the 5M1E catalog tools report catalog_unavailable
+# (``domain/fivem1e/tools/insight.py:77``).
+_UNAVAILABLE_CODES = frozenset({
+    "UNAVAILABLE", "TIMEOUT", "AUTH", "UPSTREAM",
+    "ORACLE_UNAVAILABLE", "catalog_unavailable",
+})
 
 
 # --- vendored import machinery ----------------------------------------------
@@ -147,6 +156,33 @@ def _load_registry(spec: "DomainToolkitSpec") -> dict[str, dict[str, Any]]:
     return registry
 
 
+# --- client cache ---------------------------------------------------------------
+
+# Review Focus #4: one upstream sign-in per env generation, not per tool call.
+# Key = (spec.key, client tag); value = (fingerprint of the stripped env values
+# the factory reads, client). The lock guards the dict only — building runs
+# outside it because sign-in is a network call; a concurrent rebuild simply
+# overwrites, which the upstream sign-in cap tolerates.
+_CLIENT_CACHE: dict[tuple, tuple[tuple[str, ...], Any]] = {}
+_CLIENT_LOCK = threading.Lock()
+
+
+def _get_cached_client(
+    cache_key: tuple,
+    fingerprint: tuple[str, ...],
+    build: Callable[[], Any],
+) -> Any:
+    """Return the client cached for ``cache_key``, rebuilding only on env change."""
+    with _CLIENT_LOCK:
+        cached = _CLIENT_CACHE.get(cache_key)
+    if cached is not None and cached[0] == fingerprint:
+        return cached[1]
+    client = build()  # outside the lock: sign-in is a network call
+    with _CLIENT_LOCK:
+        _CLIENT_CACHE[cache_key] = (fingerprint, client)
+    return client
+
+
 # --- spec --------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -191,12 +227,23 @@ def _abnormal_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
             raise ValueError("QA_ABNORMAL_* must be set and non-blank")
         stripped[name] = value
 
-    from domain.abnormal.readonly import readonly_abnormal_client
+    def build() -> Any:
+        from domain.abnormal.readonly import readonly_abnormal_client
 
-    return readonly_abnormal_client(
-        username=stripped["QA_ABNORMAL_USER"],
-        password=stripped["QA_ABNORMAL_PASS"],
-        api_url=stripped["QA_ABNORMAL_API_URL"].rstrip("/"),
+        return readonly_abnormal_client(
+            username=stripped["QA_ABNORMAL_USER"],
+            password=stripped["QA_ABNORMAL_PASS"],
+            api_url=stripped["QA_ABNORMAL_API_URL"].rstrip("/"),
+        )
+
+    return _get_cached_client(
+        ("abnormal", "abnormal"),
+        (
+            stripped["QA_ABNORMAL_API_URL"],
+            stripped["QA_ABNORMAL_USER"],
+            stripped["QA_ABNORMAL_PASS"],
+        ),
+        build,
     )
 
 
@@ -255,21 +302,47 @@ def _fivem1e_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
         api_key = (env.get("FIVEM1E_CATALOG_API_KEY") or "").strip()
         if not api_key:
             raise ValueError("FIVEM1E_CATALOG_API_KEY must be set and non-blank")
-        from domain.fivem1e.catalog import CatalogClient
+        catalog_url = (env.get("FIVEM1E_CATALOG_URL") or "").strip()
 
-        return CatalogClient(
-            base_url=(env.get("FIVEM1E_CATALOG_URL") or None),
-            api_key=api_key,
+        def build() -> Any:
+            from domain.fivem1e.catalog import CatalogClient
+
+            return CatalogClient(
+                base_url=(catalog_url or None),
+                api_key=api_key,
+            )
+
+        return _get_cached_client(
+            ("fivem1e", "f5-catalog"),
+            (
+                stripped["QA_FIVEM1E_API_URL"],
+                stripped["QA_FIVEM1E_USER"],
+                stripped["QA_FIVEM1E_PASS"],
+                api_key,
+                catalog_url,
+            ),
+            build,
         )
 
-    from domain.fivem1e.client import Fivem1eClient
+    def build() -> Any:
+        from domain.fivem1e.client import Fivem1eClient
 
-    return Fivem1eClient(
-        username=stripped["QA_FIVEM1E_USER"],
-        password=stripped["QA_FIVEM1E_PASS"],
-        api_url=stripped["QA_FIVEM1E_API_URL"].rstrip("/"),
-        page_size=240,
-        max_pages=2,
+        return Fivem1eClient(
+            username=stripped["QA_FIVEM1E_USER"],
+            password=stripped["QA_FIVEM1E_PASS"],
+            api_url=stripped["QA_FIVEM1E_API_URL"].rstrip("/"),
+            page_size=240,
+            max_pages=2,
+        )
+
+    return _get_cached_client(
+        ("fivem1e", "f5-web"),
+        (
+            stripped["QA_FIVEM1E_API_URL"],
+            stripped["QA_FIVEM1E_USER"],
+            stripped["QA_FIVEM1E_PASS"],
+        ),
+        build,
     )
 
 
@@ -348,13 +421,52 @@ def _msm_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
             raise ValueError("MSM_USER/MSM_PASSWORD must be set and non-blank")
         stripped[name] = value
 
-    readonly_mod = _import_vendored("domain.msm.readonly")
-    toolbox_mod = _import_vendored("domain.msm.toolbox")
-    return toolbox_mod.Toolbox(
-        readonly_mod.readonly_msm_client(
-            stripped["MSM_USER"], stripped["MSM_PASSWORD"]
+    def build() -> Any:
+        readonly_mod = _import_vendored("domain.msm.readonly")
+        toolbox_mod = _import_vendored("domain.msm.toolbox")
+        return toolbox_mod.Toolbox(
+            readonly_mod.readonly_msm_client(
+                stripped["MSM_USER"], stripped["MSM_PASSWORD"]
+            )
         )
+
+    return _get_cached_client(
+        ("msm", "msm-tb"),
+        (stripped["MSM_USER"], stripped["MSM_PASSWORD"]),
+        build,
     )
+
+
+# The three MSM insight tools read the QA-ETL Views API through the vendored
+# ``_fetcher`` hook (``domain/msm/tools/insight_tools.py:15,30,52``). Without
+# the hook they fall back to ``oracle_views.fetch_all_views`` — the Oracle
+# path Meibook must never take (Review Focus #3), so ``MSM_SPEC.extra_kwargs``
+# always injects one.
+_MSM_INSIGHT_TOOLS = (
+    "get_executive_report",
+    "get_urgent_actions",
+    "get_workload_forecast",
+)
+
+
+def _msm_api_fetcher(env: Mapping[str, str]) -> Callable[[], dict]:
+    """API-only fetcher for the MSM insight tools; never the Oracle path.
+
+    Blank ``MSM_VIEW_API_KEY`` raises a fixed ``ValueError`` before any client
+    is built (the backend maps it to the fixed UNAVAILABLE message). Otherwise
+    the vendored ``ViewApiClient.fetch_all_views`` bound method is returned —
+    its own TTL cache serves bursts; ``base_url`` falls back to the vendored
+    config when the env is unset.
+    """
+    api_key = (env.get("MSM_VIEW_API_KEY") or "").strip()
+    if not api_key:
+        raise ValueError("MSM_VIEW_API_KEY must be set and non-blank")
+    view_api = _import_vendored("domain.msm.insight.view_api")
+    client = view_api.ViewApiClient(
+        base_url=((env.get("MSM_VIEW_API_URL") or "").strip() or None),
+        api_key=api_key,
+    )
+    return client.fetch_all_views
 
 
 MSM_SPEC = DomainToolkitSpec(
@@ -380,9 +492,13 @@ MSM_SPEC = DomainToolkitSpec(
     env_required=("MSM_USER", "MSM_PASSWORD"),
     client_factory=_msm_client_factory,
     optional_tools={
-        name: ("MSM_VIEW_API_KEY",)
-        for name in ("get_executive_report", "get_urgent_actions", "get_workload_forecast")
+        name: ("MSM_VIEW_API_KEY",) for name in _MSM_INSIGHT_TOOLS
     },
+    extra_kwargs=lambda env, tool_name: (
+        {"_fetcher": _msm_api_fetcher(env)}
+        if tool_name in _MSM_INSIGHT_TOOLS
+        else {}
+    ),
 )
 
 
@@ -484,7 +600,12 @@ def _registry_backend(spec: DomainToolkitSpec, upstream_name: str) -> Backend:
     """Async backend for one allow-listed vendored tool.
 
     ``ctx`` is intentionally unused: the caller's identity is never forwarded
-    upstream, so every tool call is system-wide.
+    upstream, so every tool call is system-wide. ``spec.extra_kwargs`` may add
+    vendored hook kwargs per tool (e.g. the API-only ``_fetcher`` of the MSM
+    insight tools); a raising hook (blank required env) fails closed like any
+    other exception. When ``map_result`` VERIFIES a tool listed in
+    ``spec.scope_note_overrides``, the generic scope note is replaced by the
+    tool-specific one.
     """
 
     async def run(args: dict, ctx: Context) -> ToolResult:
@@ -497,9 +618,14 @@ def _registry_backend(spec: DomainToolkitSpec, upstream_name: str) -> Backend:
         if entry is None:
             return ToolResult("Công cụ không hợp lệ.", status="ERROR")
         try:
+            extra_kwargs = (
+                spec.extra_kwargs(os.environ, upstream_name)
+                if spec.extra_kwargs
+                else {}
+            )
             client = spec.client_factory(os.environ, upstream_name)
             data = await asyncio.wait_for(
-                asyncio.to_thread(entry["fn"], client, **args),
+                asyncio.to_thread(entry["fn"], client, **args, **extra_kwargs),
                 QA_TOOL_TIMEOUT,
             )
         except Exception:  # never leak upstream failure details (Review Focus #4)
@@ -507,7 +633,13 @@ def _registry_backend(spec: DomainToolkitSpec, upstream_name: str) -> Backend:
                 f"Không truy vấn được {spec.title}; không suy đoán dữ liệu.",
                 status="UNAVAILABLE",
             )
-        return map_result(spec, data)
+        result = map_result(spec, data)
+        if (
+            result.status == "VERIFIED"
+            and upstream_name in spec.scope_note_overrides
+        ):
+            result.details["scope_note"] = spec.scope_note_overrides[upstream_name]
+        return result
 
     return run
 
