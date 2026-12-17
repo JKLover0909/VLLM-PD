@@ -25,6 +25,8 @@ FAKE_ENV = {
     "QA_ABNORMAL_USER": "svc-reader",
     "QA_ABNORMAL_PASS": "synthetic-pass",
 }
+FAKE_F5_ENV = {"QA_FIVEM1E_API_URL": "http://5m1e.invalid", "QA_FIVEM1E_USER": "svc", "QA_FIVEM1E_PASS": "x"}
+FAKE_MSM_ENV = {"MSM_USER": "svc", "MSM_PASSWORD": "x"}
 
 
 def _ctx():
@@ -65,7 +67,7 @@ def test_factory_rejects_blank_env(name, blank):
     env = dict(FAKE_ENV)
     env[name] = blank
     with pytest.raises(ValueError) as excinfo:
-        qa_toolkit._abnormal_client_factory(env)
+        qa_toolkit._abnormal_client_factory(env, "search_reports")
     assert str(excinfo.value) == "QA_ABNORMAL_* must be set and non-blank"
 
 
@@ -84,7 +86,7 @@ def test_factory_accepts_valid_env_and_passes_stripped_values(monkeypatch):
         "QA_ABNORMAL_USER": "  svc-reader ",
         "QA_ABNORMAL_PASS": "  synthetic-pass ",
     }
-    assert qa_toolkit._abnormal_client_factory(env) == "client"
+    assert qa_toolkit._abnormal_client_factory(env, "search_reports") == "client"
     assert seen == {
         "username": "svc-reader",
         "password": "synthetic-pass",
@@ -240,7 +242,7 @@ def test_map_result_truncates_long_payload():
 async def test_backend_denies_when_unconfigured(monkeypatch):
     _del_env(monkeypatch)
 
-    def boom(env):
+    def boom(env, tool_name):
         raise AssertionError("client factory must not run while unconfigured")
 
     spec = dataclasses.replace(qa_toolkit.ABNORMAL_SPEC, client_factory=boom)
@@ -282,7 +284,7 @@ async def test_backend_calls_client_with_args(monkeypatch):
             return 1
 
     spec = dataclasses.replace(
-        qa_toolkit.ABNORMAL_SPEC, client_factory=lambda _env: FakeClient()
+        qa_toolkit.ABNORMAL_SPEC, client_factory=lambda _env, _name: FakeClient()
     )
     backends = qa_toolkit.build_backends(spec)
 
@@ -308,7 +310,7 @@ async def test_backend_timeout_is_unavailable(monkeypatch):
             return []
 
     spec = dataclasses.replace(
-        qa_toolkit.ABNORMAL_SPEC, client_factory=lambda _env: SlowClient()
+        qa_toolkit.ABNORMAL_SPEC, client_factory=lambda _env, _name: SlowClient()
     )
     backends = qa_toolkit.build_backends(spec)
     result = await backends["abn_get_stuck_reports"]({}, _ctx())
@@ -351,3 +353,84 @@ async def test_open_in_source_backend_builds_url(monkeypatch):
     assert "formid=" in result.text
     assert "Q0202-07-20261201-0001" in result.text
     assert result.details.get("scope") == "system"
+
+
+# --- wave 2: 5M1E + MSM — stub, registry normalizer, catalog, factories ------
+
+
+def test_oracledb_in_stub_tops():
+    assert "oracledb" in qa_toolkit._HEAVY_STUB_TOPS
+
+
+def test_msm_registry_imports_with_oracledb_stub():
+    mod = qa_toolkit._import_vendored("domain.msm.tools")
+    assert "get_overview" in mod.REGISTRY
+
+
+def test_msm_normalize_entry_shape_and_kind_filter():
+    """A read ``ToolSpec`` normalizes to the adapter entry shape; write specs
+    are dropped (``None``) so the Work surface stays read-only."""
+    import domain.msm.tools as msm_tools
+
+    read_spec = msm_tools.REGISTRY["get_overview"]
+    normalized = qa_toolkit._msm_normalize_entry(read_spec)
+    assert set(normalized) == {"description", "parameters", "fn"}
+    assert normalized["description"] == read_spec.description
+    assert normalized["fn"] is read_spec.fn
+    assert normalized["parameters"] == {
+        "type": "object",
+        "properties": read_spec.params or {},
+        "required": read_spec.required or [],
+    }
+
+    write_specs = [s for s in msm_tools.REGISTRY.values() if s.kind == "write"]
+    assert write_specs, "vendored registry must contain write tools to pin the filter"
+    assert all(qa_toolkit._msm_normalize_entry(s) is None for s in write_specs)
+
+
+def test_fivem1e_catalog_counts_and_prefix():
+    # đủ key catalog → 21 tool (FAKE_F5_ENV không có key sẽ chỉ ra 16 — xem test_optional_tools)
+    tools = qa_toolkit.tool_catalog(
+        qa_toolkit.FIVEM1E_SPEC,
+        env={**FAKE_F5_ENV, "FIVEM1E_CATALOG_API_KEY": "k"},
+    )
+    assert len(tools) == 21
+    assert all(t.name.startswith("f5_") for t in tools)
+    assert all(t.argument_schema.get("additionalProperties") is False for t in tools)
+
+
+def test_fivem1e_catalog_includes_hidden_tools():
+    names = {t.name for t in qa_toolkit.tool_catalog(
+        qa_toolkit.FIVEM1E_SPEC, env={**FAKE_F5_ENV, "FIVEM1E_CATALOG_API_KEY": "k"})}
+    assert {"f5_get_volume_trend", "f5_get_division_workload", "f5_explain_field",
+            "f5_search_by_field"} <= names
+
+
+def test_optional_tools_hidden_when_env_blank():
+    without = qa_toolkit.tool_catalog(qa_toolkit.FIVEM1E_SPEC, env=FAKE_F5_ENV)
+    assert len(without) == 16          # 21 - 5 catalog
+    with_key = qa_toolkit.tool_catalog(
+        qa_toolkit.FIVEM1E_SPEC,
+        env={**FAKE_F5_ENV, "FIVEM1E_CATALOG_API_KEY": "k"},
+    )
+    assert len(with_key) == 21
+
+
+def test_msm_catalog_counts_and_insight_gating():
+    env = FAKE_MSM_ENV
+    assert len(qa_toolkit.tool_catalog(qa_toolkit.MSM_SPEC, env=env)) == 7
+    assert len(qa_toolkit.tool_catalog(qa_toolkit.MSM_SPEC, env={**env, "MSM_VIEW_API_KEY": "k"})) == 10
+
+
+@pytest.mark.parametrize("name", ["QA_FIVEM1E_API_URL", "QA_FIVEM1E_USER", "QA_FIVEM1E_PASS"])
+def test_fivem1e_factory_rejects_blank_env(name):
+    env = dict(FAKE_F5_ENV)
+    env[name] = "  "
+    with pytest.raises(ValueError) as ei:
+        qa_toolkit._fivem1e_client_factory(env, "search_reports")
+    assert "QA_FIVEM1E_*" in str(ei.value)
+
+
+def test_msm_factory_rejects_blank_env():
+    with pytest.raises(ValueError):
+        qa_toolkit._msm_client_factory({"MSM_USER": "", "MSM_PASSWORD": "x"}, "get_overview")

@@ -1,6 +1,6 @@
 """Shared adapter layer: vendored QA tool implementations -> Work ToolResult.
 
-One ``DomainToolkitSpec`` per QA domain (Abnormal first; 5M1E/MSM later).
+One ``DomainToolkitSpec`` per QA domain (Abnormal, 5M1E, MSM).
 The vendored snapshot under ``agents/agent-platform/agent`` stays read-only
 and is only imported from (same mechanism as ``src/api/work_mms.py``): its
 tool registry supplies schemas and implementations, the upstream read-only
@@ -24,7 +24,7 @@ import os
 import sys
 import types
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -84,13 +84,19 @@ class _StubModule(types.ModuleType):
 # vendored agent's own requirements.txt), so ``service.py`` raises
 # ``ModuleNotFoundError("langgraph.checkpoint.sqlite")`` there; in a minimal
 # environment (e.g. the SDD test venv) the whole package is absent.
+# ``oracledb`` joins the whitelist for the MSM domain: importing
+# ``domain.msm.tools`` pulls in ``insight_tools`` → ``domain.msm.insight.
+# oracle_views``, whose module-level ``import oracledb`` is absent from both
+# the app image and the test venv. The read-only MSM chain never connects to
+# Oracle (Meibook insight calls go through the QA-ETL API only), so the stub
+# only has to survive the import.
 # Plan-approved fallback: stub the EXACT missing name in ``sys.modules``
 # (``setdefault`` — never over a real module) and let the retry loop discover
 # each next missing name. Real submodules are never shadowed: only names that
 # actually failed to import are stubbed, so later importers (e.g.
 # ``src/agent/graph.py`` importing ``langgraph.graph``) still get real code.
 # If a new heavy dep appears in the vendored chain, add its top-level name here.
-_HEAVY_STUB_TOPS = frozenset({"langgraph"})
+_HEAVY_STUB_TOPS = frozenset({"langgraph", "oracledb"})
 
 # The venv chain needs five stubbed names (langgraph, .checkpoint,
 # .checkpoint.sqlite, .graph, .runtime) plus one successful attempt, so six
@@ -122,8 +128,23 @@ def _import_vendored(module_name: str) -> Any:
 
 
 def _load_registry(spec: "DomainToolkitSpec") -> dict[str, dict[str, Any]]:
+    """Normalized ``{name: entry}`` registry for ``spec``.
+
+    Reads ``spec.registry_attr`` from the vendored module; when
+    ``spec.normalize_entry`` is set, every entry goes through it and entries
+    it rejects (``None``) are dropped (e.g. MSM write tools).
+    """
     module = _import_vendored(spec.tools_module)
-    return dict(getattr(module, "TOOLS", {}))
+    raw = getattr(module, spec.registry_attr, {})
+    if spec.normalize_entry is None:
+        return dict(raw)
+    registry: dict[str, dict[str, Any]] = {}
+    for name, entry in raw.items():
+        normalized = spec.normalize_entry(entry)
+        if normalized is None:
+            continue
+        registry[name] = normalized
+    return registry
 
 
 # --- spec --------------------------------------------------------------------
@@ -136,14 +157,23 @@ class DomainToolkitSpec:
     prefix: str                               # Work tool name prefix, e.g. "abn_"
     title: str                                # display title in sources/errors
     scope_note: str                           # fixed system-wide scope label
-    tools_module: str                         # vendored module with the TOOLS registry
+    tools_module: str                         # vendored module with the tool registry
     allow: tuple[str, ...]                    # read-only vendored tool allowlist
     env_required: tuple[str, ...]             # env vars that must all be non-blank
-    client_factory: Callable[[Mapping[str, str]], Any]
+    client_factory: Callable[[Mapping[str, str], str], Any]  # (env, tool name) -> client
+    registry_attr: str = "TOOLS"              # module attribute holding the registry
+    normalize_entry: Callable[[Any], dict | None] | None = None  # raw entry -> adapter shape; None -> passthrough
+    optional_tools: Mapping[str, tuple[str, ...]] = field(default_factory=dict)  # tool -> env vars gating it
+    scope_note_overrides: Mapping[str, str] = field(default_factory=dict)        # tool -> scope note override
+    extra_kwargs: Callable[[Mapping[str, str], str], dict] | None = None         # (env, tool) -> extra fn kwargs
 
 
-def _abnormal_client_factory(env: Mapping[str, str]) -> Any:
+def _abnormal_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
     """Build the read-only Abnormal service client from env values only.
+
+    ``tool_name`` is unused: Abnormal has a single client shape; the
+    per-tool signature exists for the 5M1E/MSM factories (catalog vs.
+    report API client).
 
     Fail closed on blank env (final review Minor #1): the vendored
     AbnormalClient falls back to hard-coded hosts/credentials
@@ -188,6 +218,174 @@ ABNORMAL_SPEC = DomainToolkitSpec(
 )
 
 
+# The five 5M1E tools that read the QA-ETL catalog mart instead of the report
+# API; they are gated on FIVEM1E_CATALOG_API_KEY (Review Focus #5) and carry a
+# catalog-specific scope note (plan: "Quy ước đặt tên/chuỗi cố định").
+_FIVEM1E_CATALOG_TOOLS = (
+    "get_division_workload",
+    "get_stale_reports",
+    "get_bottleneck_steps",
+    "get_step_info",
+    "get_volume_trend",
+)
+
+_FIVEM1E_CATALOG_SCOPE_NOTE = (
+    "Số liệu tổng hợp toàn hệ thống từ mart 5M1E (QA-ETL catalog), kèm as_of; "
+    "không phân quyền theo người dùng Meibook."
+)
+
+
+def _fivem1e_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
+    """Build the 5M1E client for ``tool_name`` from env values only.
+
+    Fail-closed template as Abnormal: blank-after-strip raises a fixed
+    ``ValueError`` that never contains the env value. Catalog tools go
+    through the QA-ETL catalog API; every other tool uses the report API
+    client, capped at 480 rows (design §3.1: ``page_size=240`` ×
+    ``max_pages=2``).
+    """
+    stripped: dict[str, str] = {}
+    for name in ("QA_FIVEM1E_API_URL", "QA_FIVEM1E_USER", "QA_FIVEM1E_PASS"):
+        value = (env.get(name) or "").strip()
+        if not value:
+            raise ValueError("QA_FIVEM1E_* must be set and non-blank")
+        stripped[name] = value
+
+    if tool_name in _FIVEM1E_CATALOG_TOOLS:
+        api_key = (env.get("FIVEM1E_CATALOG_API_KEY") or "").strip()
+        if not api_key:
+            raise ValueError("FIVEM1E_CATALOG_API_KEY must be set and non-blank")
+        from domain.fivem1e.catalog import CatalogClient
+
+        return CatalogClient(
+            base_url=(env.get("FIVEM1E_CATALOG_URL") or None),
+            api_key=api_key,
+        )
+
+    from domain.fivem1e.client import Fivem1eClient
+
+    return Fivem1eClient(
+        username=stripped["QA_FIVEM1E_USER"],
+        password=stripped["QA_FIVEM1E_PASS"],
+        api_url=stripped["QA_FIVEM1E_API_URL"].rstrip("/"),
+        page_size=240,
+        max_pages=2,
+    )
+
+
+FIVEM1E_SPEC = DomainToolkitSpec(
+    key="fivem1e",
+    prefix="f5_",
+    title="5M1E · MES MKAC",
+    scope_note="Dữ liệu 5M1E toàn hệ thống (báo cáo thay đổi); không phân quyền theo người dùng Meibook.",
+    tools_module="domain.fivem1e.tools",
+    allow=(
+        "search_reports",
+        "get_report_detail",
+        "get_report_timeline",
+        "list_reports",
+        "list_reports_by_step",
+        "count_reports",
+        "get_overview",
+        "lookup_department",
+        "lookup_change_type",
+        "get_report_codes",
+        "find_similar_report",
+        "summarize_report",
+        "compare_reports",
+        "search_guide",
+        "search_by_field",
+        "explain_field",
+        "get_division_workload",
+        "get_stale_reports",
+        "get_bottleneck_steps",
+        "get_step_info",
+        "get_volume_trend",
+    ),
+    env_required=("QA_FIVEM1E_API_URL", "QA_FIVEM1E_USER", "QA_FIVEM1E_PASS"),
+    client_factory=_fivem1e_client_factory,
+    optional_tools={
+        name: ("FIVEM1E_CATALOG_API_KEY",) for name in _FIVEM1E_CATALOG_TOOLS
+    },
+    scope_note_overrides={
+        name: _FIVEM1E_CATALOG_SCOPE_NOTE for name in _FIVEM1E_CATALOG_TOOLS
+    },
+)
+
+
+def _msm_normalize_entry(entry: Any) -> dict[str, Any] | None:
+    """Normalize a vendored MSM ``ToolSpec`` onto the adapter entry shape.
+
+    Write specs are dropped (``None``): the Work surface is read-only. The
+    parameters schema mirrors ``domain/msm/tools/registry.py`` ``_fn``.
+    """
+    if entry.kind != "read":
+        return None
+    return {
+        "description": entry.description,
+        "parameters": {
+            "type": "object",
+            "properties": entry.params or {},
+            "required": entry.required or [],
+        },
+        "fn": entry.fn,
+    }
+
+
+def _msm_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
+    """Build the read-only MSM Toolbox from env values only.
+
+    Fail-closed template as Abnormal: blank-after-strip raises a fixed
+    ``ValueError`` that never contains the env value. ``tool_name`` is
+    unused — every MSM tool shares one Toolbox. The default KB guards
+    ``root.exists()`` (``domain/msm/kb.py``), so a missing KB directory
+    stays harmless.
+    """
+    stripped: dict[str, str] = {}
+    for name in ("MSM_USER", "MSM_PASSWORD"):
+        value = (env.get(name) or "").strip()
+        if not value:
+            raise ValueError("MSM_USER/MSM_PASSWORD must be set and non-blank")
+        stripped[name] = value
+
+    readonly_mod = _import_vendored("domain.msm.readonly")
+    toolbox_mod = _import_vendored("domain.msm.toolbox")
+    return toolbox_mod.Toolbox(
+        readonly_mod.readonly_msm_client(
+            stripped["MSM_USER"], stripped["MSM_PASSWORD"]
+        )
+    )
+
+
+MSM_SPEC = DomainToolkitSpec(
+    key="msm",
+    prefix="msm_",
+    title="MSM · Thiết bị đo MES MKAC",
+    scope_note="Dữ liệu thiết bị đo MSM toàn hệ thống; không phân quyền theo người dùng Meibook.",
+    tools_module="domain.msm.tools",
+    registry_attr="REGISTRY",
+    normalize_entry=_msm_normalize_entry,
+    allow=(
+        "get_overview",
+        "search_machines",
+        "get_machine_detail",
+        "get_msa_plan",
+        "find_person",
+        "get_stuck_items",
+        "compare_groups",
+        "get_executive_report",
+        "get_urgent_actions",
+        "get_workload_forecast",
+    ),
+    env_required=("MSM_USER", "MSM_PASSWORD"),
+    client_factory=_msm_client_factory,
+    optional_tools={
+        name: ("MSM_VIEW_API_KEY",)
+        for name in ("get_executive_report", "get_urgent_actions", "get_workload_forecast")
+    },
+)
+
+
 def configured(spec: DomainToolkitSpec, env: Mapping[str, str] | None = None) -> bool:
     """True when every required env var is present and non-blank."""
     source = os.environ if env is None else env
@@ -196,17 +394,26 @@ def configured(spec: DomainToolkitSpec, env: Mapping[str, str] | None = None) ->
 
 # --- catalog ------------------------------------------------------------------
 
-def tool_catalog(spec: DomainToolkitSpec) -> tuple[Tool, ...]:
+def tool_catalog(
+    spec: DomainToolkitSpec,
+    env: Mapping[str, str] | None = None,
+) -> tuple[Tool, ...]:
     """Work schemas for the allow-listed vendored tools of ``spec``.
 
     Schemas are copied from the vendored registry and made strict
     (``additionalProperties=False``); the read-only snapshot is never mutated.
     Tools missing from the registry are skipped — the catalog test pins the
-    expected count so vendored drift fails loudly in CI.
+    expected count so vendored drift fails loudly in CI. A tool listed in
+    ``spec.optional_tools`` is hidden while any of its env vars is blank
+    (Review Focus #5: no always-failing tool reaches the catalog).
     """
+    source = os.environ if env is None else env
     registry = _load_registry(spec)
     tools = []
     for name in spec.allow:
+        optional_env = spec.optional_tools.get(name, ())
+        if any(not (source.get(var) or "").strip() for var in optional_env):
+            continue
         entry = registry.get(name)
         if entry is None:
             continue
@@ -290,7 +497,7 @@ def _registry_backend(spec: DomainToolkitSpec, upstream_name: str) -> Backend:
         if entry is None:
             return ToolResult("Công cụ không hợp lệ.", status="ERROR")
         try:
-            client = spec.client_factory(os.environ)
+            client = spec.client_factory(os.environ, upstream_name)
             data = await asyncio.wait_for(
                 asyncio.to_thread(entry["fn"], client, **args),
                 QA_TOOL_TIMEOUT,
@@ -388,6 +595,11 @@ ABNORMAL_TOOLS: tuple[Tool, ...] = (
     *tool_catalog(ABNORMAL_SPEC),
     _open_in_source_tool(ABNORMAL_SPEC),
 )
+
+FIVEM1E_TOOLS: tuple[Tool, ...] = tool_catalog(FIVEM1E_SPEC)
+MSM_TOOLS: tuple[Tool, ...] = tool_catalog(MSM_SPEC)
+
+QA_SPECS = (ABNORMAL_SPEC, FIVEM1E_SPEC, MSM_SPEC)
 
 
 # --- Work wiring ------------------------------------------------------------------
