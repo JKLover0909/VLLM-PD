@@ -664,3 +664,149 @@ def test_fivem1e_factory_catalog_blank_key_raises():
     with pytest.raises(ValueError) as ei:
         qa_toolkit._fivem1e_client_factory(FAKE_F5_ENV, "get_stale_reports")
     assert str(ei.value) == "FIVEM1E_CATALOG_API_KEY must be set and non-blank"
+
+
+# --- fix round 1 (rulings #13/#14): keyword injection + GuideKB ---------------
+
+
+@pytest.mark.asyncio
+async def test_backend_injects_client_by_parameter_name(monkeypatch):
+    """Ruling #13: the vendored graph injects by PARAMETER NAME
+    (``domain/fivem1e/graph/nodes.py:131-141``); a positional client collides
+    with fns that take no client (``lookup_department(keyword, limit)`` reads
+    a static local dict) or a data param first (``get_step_info(step_id,
+    ...)``). Fake heterogeneous registry driven through the real backend."""
+    for name, value in FAKE_F5_ENV.items():
+        monkeypatch.setenv(name, value)
+
+    seen: dict[str, tuple] = {}
+    client = object()  # sentinel factory object
+
+    def fn_a(keyword="", limit=50):       # lookup_department shape: no client
+        seen["a"] = (keyword, limit)
+        return {"count": 0, "departments": []}
+
+    def fn_b(step_id, catalog=None):      # get_step_info shape: data param first
+        seen["b"] = (step_id, catalog)
+        return {"rows": []}
+
+    def fn_c(query, kb=None):             # search_guide shape: kb param
+        seen["c"] = (query, kb)
+        return {"hits": []}
+
+    def fn_d(client, report_id=""):       # standard report-tool shape
+        seen["d"] = (client, report_id)
+        return {"total": 1, "rows": [{"x": 1}]}
+
+    def fn_e(tb, text=""):                # MSM toolbox shape
+        seen["e"] = (tb, text)
+        return {"count": 0}
+
+    def fn_f(client, x=""):               # injection names win over args
+        seen["f"] = (client, x)
+        return {"total": 1, "rows": [{"x": 1}]}
+
+    entries = {
+        name: {
+            "description": f"fake {name}",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+            "fn": fn,
+        }
+        for name, fn in (("a", fn_a), ("b", fn_b), ("c", fn_c),
+                         ("d", fn_d), ("e", fn_e), ("f", fn_f))
+    }
+    fake_module = NS(TOOLS=entries)
+    monkeypatch.setattr(qa_toolkit, "_import_vendored", lambda module_name: fake_module)
+
+    spec = dataclasses.replace(
+        qa_toolkit.FIVEM1E_SPEC,
+        allow=("a", "b", "c", "d", "e", "f"),
+        client_factory=lambda env, tool_name: client,
+    )
+    backends = qa_toolkit.build_backends(spec)
+
+    await backends["f5_a"]({"keyword": "C04", "limit": 5}, _ctx())
+    assert seen.get("a") == ("C04", 5)  # no client injected: fn takes none
+    await backends["f5_b"]({"step_id": 5}, _ctx())
+    assert seen.get("b") == (5, client)
+    await backends["f5_c"]({"query": "tạo báo cáo"}, _ctx())
+    assert seen.get("c") == ("tạo báo cáo", client)
+    await backends["f5_d"]({"report_id": "R1"}, _ctx())
+    assert seen.get("d") == (client, "R1")
+    await backends["f5_e"]({"text": "t"}, _ctx())
+    assert seen.get("e") == (client, "t")
+    await backends["f5_f"]({"client": "HACK", "x": 1}, _ctx())
+    # the factory object always wins over a same-named arg (belt-and-braces:
+    # real schemas are additionalProperties=False and never expose these names)
+    assert seen.get("f") == (client, 1)
+
+
+@pytest.mark.asyncio
+async def test_lookup_department_backend_needs_no_client(monkeypatch):
+    """Ruling #13 real-vendored pin: ``lookup_department`` reads the static
+    local DEPARTMENTS dict (``domain/fivem1e/fields.py:11,156``) — no client
+    param, no network. Under the old positional convention it could only
+    ever return UNAVAILABLE (TypeError: unexpected positional client)."""
+    for name, value in FAKE_F5_ENV.items():
+        monkeypatch.setenv(name, value)
+
+    backends = qa_toolkit.build_backends(qa_toolkit.FIVEM1E_SPEC)
+    result = await backends["f5_lookup_department"]({"keyword": ""}, _ctx())
+    assert result.status == "VERIFIED"
+    assert "departments" in result.text
+
+
+@pytest.mark.asyncio
+async def test_get_step_info_backend_injects_catalog_and_step_id(monkeypatch):
+    """Ruling #13 real-vendored pin: ``get_step_info(step_id, catalog=None)``
+    has step_id FIRST, so the positional client collided (TypeError:
+    multiple values). Hermetic option chosen: fake catalog client through the
+    spec's client_factory (same pattern as the scope-note test) — the vendored
+    fn and the injection convention are the real ones; no network."""
+    for name, value in {**FAKE_F5_ENV, "FIVEM1E_CATALOG_API_KEY": "k"}.items():
+        monkeypatch.setenv(name, value)
+
+    class FakeCatalogClient:
+        def get(self, view, **params):
+            assert view == "step-def"
+            return {
+                "rows": [
+                    {"STEP_ID": "03", "GROUP_STEP_NAME": "Nhóm 03", "TASK_NAMES": "a, b"},
+                    {"STEP_ID": "04", "GROUP_STEP_NAME": "Nhóm 04", "TASK_NAMES": "c"},
+                ],
+                "as_of_date": "2026-12-16",
+                "data_status": "OK",
+            }
+
+    spec = dataclasses.replace(
+        qa_toolkit.FIVEM1E_SPEC,
+        client_factory=lambda env, tool_name: FakeCatalogClient(),
+    )
+    backends = qa_toolkit.build_backends(spec)
+    result = await backends["f5_get_step_info"]({"step_id": 3}, _ctx())
+    assert result.status == "VERIFIED"
+    assert "Nhóm 03" in result.text  # step_id 3 filtered to sid "03"
+
+
+def test_fivem1e_factory_search_guide_returns_guide_kb(monkeypatch):
+    """Ruling #14: ``search_guide`` gets the real GuideKB (eager, cheap, no
+    network; a missing KB root degrades to honest empty hits — vendored)."""
+    monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
+    from domain.fivem1e.kb_guide import GuideKB
+
+    client = qa_toolkit._fivem1e_client_factory(FAKE_F5_ENV, "search_guide")
+    assert isinstance(client, GuideKB)
+
+
+@pytest.mark.asyncio
+async def test_search_guide_backend_runs_with_injected_kb(monkeypatch):
+    """Ruling #13+#14 end-to-end: the real ``search_guide`` fn receives the
+    GuideKB under its ``kb`` param; the query runs the real BM25 index over
+    ``knowledge/fivem1e/*.md`` (local files, no network). Under the old
+    positional convention the call collided on ``query`` (TypeError)."""
+    for name, value in FAKE_F5_ENV.items():
+        monkeypatch.setenv(name, value)
+
+    backends = qa_toolkit.build_backends(qa_toolkit.FIVEM1E_SPEC)
+    result = await backends["f5_search_guide"]({"query": "tạo báo cáo mới"}, _ctx())
+    assert result.status in ("VERIFIED", "NOT_FOUND")

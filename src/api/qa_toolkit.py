@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import inspect
 import json
 import os
 import sys
@@ -286,10 +287,11 @@ def _fivem1e_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
     """Build the 5M1E client for ``tool_name`` from env values only.
 
     Fail-closed template as Abnormal: blank-after-strip raises a fixed
-    ``ValueError`` that never contains the env value. Catalog tools go
-    through the QA-ETL catalog API; every other tool uses the report API
-    client, capped at 480 rows (design §3.1: ``page_size=240`` ×
-    ``max_pages=2``).
+    ``ValueError`` that never contains the env value. ``search_guide`` gets
+    the local GuideKB (tag ``f5-kb``); catalog tools go through the QA-ETL
+    catalog API (tag ``f5-catalog``); every other tool uses the report API
+    client (tag ``f5-web``), capped at 480 rows (design §3.1:
+    ``page_size=240`` × ``max_pages=2``).
     """
     stripped: dict[str, str] = {}
     for name in ("QA_FIVEM1E_API_URL", "QA_FIVEM1E_USER", "QA_FIVEM1E_PASS"):
@@ -297,6 +299,25 @@ def _fivem1e_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
         if not value:
             raise ValueError("QA_FIVEM1E_* must be set and non-blank")
         stripped[name] = value
+
+    if tool_name == "search_guide":
+        # Ruling #14: the guide search reads the local user-guide KB, not the
+        # report API; the backend injects the GuideKB under the fn's ``kb``
+        # param. GuideKB is eager and cheap; a missing KB root degrades to
+        # honest empty hits (vendored behaviour, not "fixed" here).
+        def build() -> Any:
+            kb_mod = _import_vendored("domain.fivem1e.kb_guide")
+            return kb_mod.GuideKB()
+
+        return _get_cached_client(
+            ("fivem1e", "f5-kb"),
+            (
+                stripped["QA_FIVEM1E_API_URL"],
+                stripped["QA_FIVEM1E_USER"],
+                stripped["QA_FIVEM1E_PASS"],
+            ),
+            build,
+        )
 
     if tool_name in _FIVEM1E_CATALOG_TOOLS:
         api_key = (env.get("FIVEM1E_CATALOG_API_KEY") or "").strip()
@@ -600,7 +621,10 @@ def _registry_backend(spec: DomainToolkitSpec, upstream_name: str) -> Backend:
     """Async backend for one allow-listed vendored tool.
 
     ``ctx`` is intentionally unused: the caller's identity is never forwarded
-    upstream, so every tool call is system-wide. ``spec.extra_kwargs`` may add
+    upstream, so every tool call is system-wide. The factory object is handed
+    to the vendored fn by PARAMETER NAME (``client``/``tb``/``catalog``/``kb``,
+    mirroring the vendored graph dispatcher) because some allow-listed fns
+    take no client or a data param first. ``spec.extra_kwargs`` may add
     vendored hook kwargs per tool (e.g. the API-only ``_fetcher`` of the MSM
     insight tools); a raising hook (blank required env) fails closed like any
     other exception. When ``map_result`` VERIFIES a tool listed in
@@ -624,8 +648,21 @@ def _registry_backend(spec: DomainToolkitSpec, upstream_name: str) -> Backend:
                 else {}
             )
             client = spec.client_factory(os.environ, upstream_name)
+            # Vendored graph convention (``domain/fivem1e/graph/nodes.py:131-141``):
+            # inject the factory object by PARAMETER NAME, not positionally —
+            # some allow-listed fns take no client at all (static-dict lookups
+            # like ``lookup_department``) or a data param first
+            # (``get_step_info(step_id, catalog=None)``). Args are copied first
+            # so the factory object always wins a same-named collision
+            # (schemas are additionalProperties=False; belt-and-braces).
+            kwargs = dict(args)
+            sig = inspect.signature(entry["fn"])
+            for param in ("client", "tb", "catalog", "kb"):
+                if param in sig.parameters:
+                    kwargs[param] = client
+            kwargs.update(extra_kwargs)
             data = await asyncio.wait_for(
-                asyncio.to_thread(entry["fn"], client, **args, **extra_kwargs),
+                asyncio.to_thread(entry["fn"], **kwargs),
                 QA_TOOL_TIMEOUT,
             )
         except Exception:  # never leak upstream failure details (Review Focus #4)
