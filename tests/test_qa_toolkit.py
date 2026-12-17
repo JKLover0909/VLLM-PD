@@ -563,6 +563,23 @@ async def test_insight_backend_without_view_key_is_unavailable(monkeypatch):
     assert "Không truy vấn được" in result.text
 
 
+@pytest.mark.parametrize("env", [
+    {},
+    {"MSM_VIEW_API_KEY": ""},
+    {"MSM_VIEW_API_KEY": "   "},
+])
+def test_msm_api_fetcher_blank_key_raises(env):
+    """Direct pin for the fetcher's fail-closed guard. The integration test
+    above cannot pin it uniquely: the vendored ``ViewApiClient.get()`` raises
+    ``ViewApiUnavailable`` for a missing key anyway, so the backend outcome
+    (UNAVAILABLE) is identical with or without the guard. Whitespace-only
+    counts as blank (strip discipline); the message is fixed and never
+    contains the env value."""
+    with pytest.raises(ValueError) as ei:
+        qa_toolkit._msm_api_fetcher(env)
+    assert str(ei.value) == "MSM_VIEW_API_KEY must be set and non-blank"
+
+
 @pytest.mark.asyncio
 async def test_scope_note_override_applied(monkeypatch):
     """The five catalog tools carry the Tier B scope note instead of the
@@ -749,11 +766,34 @@ async def test_lookup_department_backend_needs_no_client(monkeypatch):
     ever return UNAVAILABLE (TypeError: unexpected positional client)."""
     for name, value in FAKE_F5_ENV.items():
         monkeypatch.setenv(name, value)
+    # order-independence: the real factory caches under the f5-web tag with
+    # this env's fingerprint; start from an empty cache (same reset as the
+    # cache unit tests).
+    monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
 
     backends = qa_toolkit.build_backends(qa_toolkit.FIVEM1E_SPEC)
     result = await backends["f5_lookup_department"]({"keyword": ""}, _ctx())
     assert result.status == "VERIFIED"
     assert "departments" in result.text
+
+
+@pytest.mark.asyncio
+async def test_lookup_change_type_backend_needs_no_client(monkeypatch):
+    """Ruling #13 mirror for the second static-dict tool repaired by the
+    injection fix: ``lookup_change_type`` reads the static CHANGE_TYPES dict
+    (``domain/fivem1e/fields.py:68,166``) — no client param, no network.
+    Fake client_factory per ruling: the real fn never receives or uses it."""
+    for name, value in FAKE_F5_ENV.items():
+        monkeypatch.setenv(name, value)
+
+    spec = dataclasses.replace(
+        qa_toolkit.FIVEM1E_SPEC,
+        client_factory=lambda env, tool_name: None,
+    )
+    backends = qa_toolkit.build_backends(spec)
+    result = await backends["f5_lookup_change_type"]({"keyword": ""}, _ctx())
+    assert result.status == "VERIFIED"
+    assert "change_types" in result.text
 
 
 @pytest.mark.asyncio
@@ -806,6 +846,9 @@ async def test_search_guide_backend_runs_with_injected_kb(monkeypatch):
     positional convention the call collided on ``query`` (TypeError)."""
     for name, value in FAKE_F5_ENV.items():
         monkeypatch.setenv(name, value)
+    # order-independence: the real factory caches the GuideKB under the
+    # f5-kb tag with this env's fingerprint; start from an empty cache.
+    monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
 
     backends = qa_toolkit.build_backends(qa_toolkit.FIVEM1E_SPEC)
     result = await backends["f5_search_guide"]({"query": "tạo báo cáo mới"}, _ctx())
