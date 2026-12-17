@@ -568,11 +568,35 @@ def tool_catalog(
 
 # --- result mapping ------------------------------------------------------------
 
+# The MSM insight tools (``domain/msm/tools/insight_tools.py:15-64``) carry
+# their report body in underscore keys — an ``_artifact``/``_view`` dict and
+# an ``_llm`` digest string — while the only top-level list is
+# ``_pill_targets``. A legitimately quiet factory (zero urgent rows) would
+# then trip the empty-list heuristic below while real KPIs are present, so
+# the NOT_FOUND return is gated on this payload check. The check is
+# deliberately scoped to these underscore keys: the flat Abnormal/5M1E
+# contracts (``total`` + plain lists) have none, so their empty-result
+# behaviour is unchanged.
+def _has_insight_payload(data: dict) -> bool:
+    """True when ``data`` carries report payload in an insight underscore
+    key: a non-blank ``_llm`` digest or a non-empty ``_artifact``/``_view``."""
+    digest = data.get("_llm")
+    if isinstance(digest, str) and digest.strip():
+        return True
+    for key in ("_artifact", "_view"):
+        value = data.get(key)
+        if isinstance(value, dict) and value:
+            return True
+    return False
+
+
 def map_result(spec: DomainToolkitSpec, data: Any) -> ToolResult:
     """Map one vendored tool result onto Work's ToolResult.
 
     Review Focus #4: no error branch may become VERIFIED, and no branch may
-    leak upstream error content; texts are fixed per status.
+    leak upstream error content; texts are fixed per status. The empty-result
+    NOT_FOUND heuristic is additionally gated on ``_has_insight_payload`` so
+    insight payloads in underscore keys are never discarded.
     """
     if not isinstance(data, dict):
         return ToolResult("Kết quả không hợp lệ.", status="ERROR")
@@ -591,7 +615,9 @@ def map_result(spec: DomainToolkitSpec, data: Any) -> ToolResult:
     empty_total = (
         isinstance(total, int) and not isinstance(total, bool) and total == 0
     )
-    if empty_total or (lists and all(not value for value in lists)):
+    if (
+        empty_total or (lists and all(not value for value in lists))
+    ) and not _has_insight_payload(data):
         return ToolResult(
             f"Không tìm thấy dữ liệu trong {spec.title}.", status="NOT_FOUND"
         )

@@ -235,6 +235,143 @@ def test_map_result_truncates_long_payload():
     assert len(result.text) <= qa_toolkit.MAX_RESULT_CHARS + len("… (đã rút gọn)")
 
 
+# --- insight payload keys: a quiet factory must not read as NOT_FOUND ---------
+
+
+def test_map_result_flat_shapes_keep_not_found():
+    """Flat Abnormal/5M1E contracts (``total`` + plain lists, no underscore
+    payload keys) keep the empty-result behaviour unchanged."""
+    for spec in (qa_toolkit.ABNORMAL_SPEC, qa_toolkit.FIVEM1E_SPEC):
+        result = qa_toolkit.map_result(spec, {"total": 0, "reports": []})
+        assert result.status == "NOT_FOUND"
+        assert result.text.startswith("Không tìm thấy")
+        result = qa_toolkit.map_result(spec, {"rows": []})
+        assert result.status == "NOT_FOUND"
+
+
+def test_map_result_insight_shapes_with_payload_are_verified():
+    """The MSM insight tools carry the report body in underscore keys
+    (``_artifact``/``_view`` dicts, ``_llm`` digest str) while the only
+    top-level list is ``_pill_targets``; an empty pill list (quiet factory)
+    must not mask that payload as NOT_FOUND."""
+    # executive-report shape: real artifact + digest, zero pill targets
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {
+            "_artifact": {
+                "report_type": "msm_executive_report",
+                "kpis": [{"key": "compliance", "label": "Tỷ lệ tuân thủ",
+                          "value": "98,5%"}],
+            },
+            "_pill_targets": [],
+            "_llm": "Báo cáo điều hành Hiệu chuẩn MSM: tỷ lệ tuân thủ 98,5%.",
+        },
+    )
+    assert result.status == "VERIFIED"
+    assert "msm_executive_report" in result.text
+    assert "Tỷ lệ tuân thủ" in result.text
+    assert result.details["scope"] == "system"
+
+    # urgent shape: real ``_view`` rows (total > 0), empty pills, digest
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {
+            "_view": {
+                "kind": "table",
+                "title": "Danh mục hành động khẩn cấp (Cần xử lý)",
+                "rows": [["M-0001", "Máy A", "PD", "HIGH", "quá hạn 3 ngày", "x"]],
+                "total": 1,
+            },
+            "_pill_targets": [],
+            "_llm": "Phân tích chuyên sâu danh mục việc khẩn cấp (1 việc).",
+        },
+    )
+    assert result.status == "VERIFIED"
+    assert "M-0001" in result.text
+
+    # payload in any single underscore key is enough
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {"_view": {"rows": [["M-0002"]], "total": 1}, "_pill_targets": [],
+         "_llm": ""},
+    )
+    assert result.status == "VERIFIED"
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {"_artifact": {"kpis": [{"key": "overdue"}]}, "_pill_targets": []},
+    )
+    assert result.status == "VERIFIED"
+
+
+@pytest.mark.parametrize("data", [
+    {"_artifact": {}, "_pill_targets": [], "_llm": ""},
+    {"_artifact": {}, "_pill_targets": [], "_llm": "   "},
+    {"_view": {}, "_pill_targets": [], "_llm": ""},
+    {"_pill_targets": [], "_llm": ""},
+    {"total": 0, "_pill_targets": [], "_llm": ""},
+    {"total": 0, "reports": [], "_llm": "  "},
+])
+def test_map_result_genuinely_empty_insight_stays_not_found(data):
+    """Anti-overcorrection pin: blank/whitespace ``_llm`` and empty or absent
+    ``_artifact``/``_view`` carry no payload — NOT_FOUND stays."""
+    result = qa_toolkit.map_result(qa_toolkit.MSM_SPEC, data)
+    assert result.status == "NOT_FOUND"
+    assert result.text.startswith("Không tìm thấy")
+
+
+def test_map_result_error_branch_wins_over_insight_payload():
+    """Review Focus #4 discipline: the error branch stays first. The vendored
+    ORACLE_UNAVAILABLE dicts also carry ``_llm``, but they must map to the
+    fixed UNAVAILABLE text, never to VERIFIED."""
+    result = qa_toolkit.map_result(
+        qa_toolkit.MSM_SPEC,
+        {"error": "ORACLE_UNAVAILABLE", "message": "noi-bo-can-an",
+         "_llm": "Không thể kết nối cơ sở dữ liệu."},
+    )
+    assert result.status == "UNAVAILABLE"
+    assert "noi-bo-can-an" not in result.text
+
+
+@pytest.mark.asyncio
+async def test_executive_report_backend_quiet_factory_is_verified(monkeypatch):
+    """Real vendored ``get_executive_report`` through the backend: a quiet
+    factory (zero urgent rows -> ``_pill_targets == []``) still yields the
+    artifact KPIs and the digest — a routine "báo cáo điều hành MSM" query
+    must not answer "không tìm thấy dữ liệu". Hermetic: the QA-ETL
+    ViewApiClient is replaced (same pattern as the fetcher tests)."""
+    for name, value in {**FAKE_MSM_ENV, "MSM_VIEW_API_KEY": "k"}.items():
+        monkeypatch.setenv(name, value)
+
+    views = {
+        "data_as_of": [{"AS_OF_DATE": "2026-12-15"}],
+        "equipment_status": [
+            {
+                "IS_ACTIVE": "Y", "IS_ARCHIVE": "N", "IS_OVERDUE": "N",
+                "CALIBRATION_STATUS_CALC": "OK", "DEPARTMENT_NAME": "PD",
+            },
+        ],
+        "calibration_action": [],
+        "calibration_forecast": [],
+    }
+
+    class FakeViewApiClient:
+        def __init__(self, base_url=None, api_key=None, **kwargs):
+            pass
+
+        def fetch_all_views(self):
+            return dict(views)
+
+    view_api = qa_toolkit._import_vendored("domain.msm.insight.view_api")
+    monkeypatch.setattr(view_api, "ViewApiClient", FakeViewApiClient)
+
+    backends = qa_toolkit.build_backends(qa_toolkit.MSM_SPEC)
+    result = await backends["msm_get_executive_report"]({}, _ctx())
+    assert result.status == "VERIFIED"
+    assert "Không tìm thấy" not in result.text
+    assert "Báo cáo điều hành" in result.text  # digest + artifact title
+    assert "Tỷ lệ tuân thủ" in result.text  # artifact KPI label
+
+
 # --- backends ----------------------------------------------------------------
 
 
