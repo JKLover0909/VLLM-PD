@@ -80,15 +80,13 @@ def test_main_authorize_session_enforces_owner_and_is_inert_when_disabled(
         main.authorize_session(S1)
 
 
-@pytest.mark.parametrize("module,cls", [
-    ("msm_agent", "MsmSessions"),
-    ("fivem1e_agent", "Fivem1eSessions"),
-    ("abnormal_agent", "AbnormalSessions"),
-])
-def test_agent_threads_are_not_shared_between_owners(module, cls):
-    import importlib
+@pytest.mark.parametrize("proxy_name", ["MSM", "FIVEM1E", "ABNORMAL"])
+def test_agent_threads_are_not_shared_between_owners(proxy_name):
+    from src.api import domain_proxy
 
-    sessions = getattr(importlib.import_module(f"src.api.{module}"), cls)()
+    proxy = getattr(domain_proxy, proxy_name)
+    assert isinstance(proxy.sessions, domain_proxy.Sessions)
+    sessions = domain_proxy.Sessions()
     mine = set_principal("123456")
     try:
         sessions.bind(S1, "thread-a")

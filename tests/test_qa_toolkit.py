@@ -1,0 +1,353 @@
+"""Tests for the shared QA toolkit adapter (src/api/qa_toolkit.py).
+
+Pins the plan's Review Focus #3 (module import survives without
+configuration; ``configured()`` is False) and #4 (no upstream error branch
+may become VERIFIED or leak internal details), plus the read-only
+guarantees: allow-listed, prefixed, strict, guest-denied tool schemas;
+system-wide scope labels; a hard timeout; and the deep-link escape hatch for
+per-user questions.
+"""
+
+import dataclasses
+import importlib
+import sys
+import time
+from types import SimpleNamespace as NS
+
+import pytest
+
+from src.api import qa_toolkit
+from src.api.work_agent import Context
+
+ENV_KEYS = ("QA_ABNORMAL_API_URL", "QA_ABNORMAL_USER", "QA_ABNORMAL_PASS")
+FAKE_ENV = {
+    "QA_ABNORMAL_API_URL": "http://mes-api.invalid",
+    "QA_ABNORMAL_USER": "svc-reader",
+    "QA_ABNORMAL_PASS": "synthetic-pass",
+}
+
+
+def _ctx():
+    return Context(NS(id="000000"), "vi")
+
+
+def _set_env(monkeypatch):
+    for name, value in FAKE_ENV.items():
+        monkeypatch.setenv(name, value)
+
+
+def _del_env(monkeypatch):
+    for name in ENV_KEYS:
+        monkeypatch.delenv(name, raising=False)
+
+
+# --- Review Focus #3: safe import without configuration --------------------
+
+
+def test_import_without_config_is_safe(monkeypatch):
+    _del_env(monkeypatch)
+    importlib.reload(qa_toolkit)
+    assert qa_toolkit.configured(qa_toolkit.ABNORMAL_SPEC) is False
+    # the module still builds its catalog after a config-free (re)import
+    assert len(qa_toolkit.ABNORMAL_TOOLS) == 6
+
+
+# --- client factory: fail closed on blank env (final review Minor #1) --------
+
+
+@pytest.mark.parametrize("name", ENV_KEYS)
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_factory_rejects_blank_env(name, blank):
+    """A blank/whitespace-only env must raise before the vendored
+    AbnormalClient can silently fall back to its hard-coded host
+    (``domain/abnormal/client.py:37``); the message is fixed and never
+    contains the env value."""
+    env = dict(FAKE_ENV)
+    env[name] = blank
+    with pytest.raises(ValueError) as excinfo:
+        qa_toolkit._abnormal_client_factory(env)
+    assert str(excinfo.value) == "QA_ABNORMAL_* must be set and non-blank"
+
+
+def test_factory_accepts_valid_env_and_passes_stripped_values(monkeypatch):
+    import domain.abnormal.readonly as readonly_mod
+
+    seen = {}
+
+    def fake_client(username, password, api_url):
+        seen.update(username=username, password=password, api_url=api_url)
+        return "client"
+
+    monkeypatch.setattr(readonly_mod, "readonly_abnormal_client", fake_client)
+    env = {
+        "QA_ABNORMAL_API_URL": "  http://mes-api.invalid/  ",
+        "QA_ABNORMAL_USER": "  svc-reader ",
+        "QA_ABNORMAL_PASS": "  synthetic-pass ",
+    }
+    assert qa_toolkit._abnormal_client_factory(env) == "client"
+    assert seen == {
+        "username": "svc-reader",
+        "password": "synthetic-pass",
+        "api_url": "http://mes-api.invalid",
+    }
+
+
+# --- stub mechanism: exact names only, never shadowing real modules ---------
+
+
+def test_stub_never_shadows_real_submodules(tmp_path, monkeypatch):
+    """Container regression: the heavy package exists for real but one leaf
+    submodule is missing (langgraph installed, langgraph-checkpoint-sqlite
+    absent). Only the exact missing name may be stubbed; real sibling
+    submodules must stay real, because later importers (src/agent/graph.py
+    imports langgraph.graph after qa_toolkit) must get real code."""
+    root = tmp_path / "heavy_root"
+    pkg = root / "heavytest"
+    pkg.mkdir(parents=True)
+    (pkg / "__init__.py").write_text("")
+    (pkg / "realmod.py").write_text('SENTINEL = "real-submodule"\n')
+    (pkg / "consumer.py").write_text(
+        "from heavytest.missingleaf import THING\n"
+        "from heavytest import realmod\n"
+    )
+    monkeypatch.syspath_prepend(str(root))
+    monkeypatch.setattr(
+        qa_toolkit, "_HEAVY_STUB_TOPS", frozenset({"heavytest"})
+    )
+    try:
+        # (a) the vendored import survives the missing leaf
+        module = qa_toolkit._import_vendored("heavytest.consumer")
+        assert module is sys.modules["heavytest.consumer"]
+        # (b) the real sibling submodule was not shadowed by the stub
+        realmod = sys.modules["heavytest.realmod"]
+        assert realmod.SENTINEL == "real-submodule"
+        assert not isinstance(realmod, qa_toolkit._StubModule)
+        assert getattr(realmod, "__file__", None)
+        # (c) only the missing name got stubbed — nothing else in the chain
+        stubbed = sorted(
+            name for name in sys.modules
+            if name.startswith("heavytest")
+            and isinstance(sys.modules[name], qa_toolkit._StubModule)
+        )
+        assert stubbed == ["heavytest.missingleaf"]
+    finally:
+        for name in [k for k in sys.modules if k.startswith("heavytest")]:
+            del sys.modules[name]
+
+
+def test_stub_chain_advances_one_missing_name_per_round(tmp_path, monkeypatch):
+    """Minimal-env scenario: the whole heavy package is absent. Stubs are
+    empty packages (``__path__ == []``), so each missing level is discovered
+    by the retry loop instead of being pre-stubbed as a bundle."""
+    root = tmp_path / "absent_root"
+    root.mkdir()
+    (root / "chain_consumer.py").write_text(
+        "from absentpkg.deep.leaf import X\n"
+    )
+    monkeypatch.syspath_prepend(str(root))
+    monkeypatch.setattr(
+        qa_toolkit, "_HEAVY_STUB_TOPS", frozenset({"absentpkg"})
+    )
+    try:
+        module = qa_toolkit._import_vendored("chain_consumer")
+        assert module is sys.modules["chain_consumer"]
+        assert sys.modules["absentpkg"].__path__ == []
+        assert isinstance(sys.modules["absentpkg.deep"], qa_toolkit._StubModule)
+        assert isinstance(sys.modules["absentpkg.deep.leaf"], qa_toolkit._StubModule)
+    finally:
+        for name in [k for k in sys.modules if k.startswith(("absentpkg", "chain_consumer"))]:
+            del sys.modules[name]
+
+
+# --- catalog: allowlist, prefix, strictness, guest denial --------------------
+
+
+def test_catalog_is_allowlisted_and_strict():
+    spec = qa_toolkit.ABNORMAL_SPEC
+    tools = qa_toolkit.tool_catalog(spec)
+    assert [tool.name for tool in tools] == [f"abn_{name}" for name in spec.allow]
+    assert len(tools) == 5
+    assert all(tool.guest_allowed is False for tool in tools)
+    banned = ("navigate", "confirm", "delete", "write")
+    for tool in tools:
+        params = tool.schema()["function"]["parameters"]
+        assert params["additionalProperties"] is False
+        assert not any(word in tool.name for word in banned)
+    # the vendored snapshot must not be mutated by the schema copy
+    from domain.abnormal.tools.registry import TOOLS as vendored
+
+    for tool in tools:
+        upstream = vendored[tool.name.removeprefix("abn_")]
+        assert tool.argument_schema is not upstream["parameters"]
+
+
+# --- Review Focus #4: map_result branches ------------------------------------
+
+
+def test_map_result_error_branches():
+    spec = qa_toolkit.ABNORMAL_SPEC
+
+    result = qa_toolkit.map_result(spec, "not-a-dict")
+    assert result.status == "ERROR"
+    assert result.text == "Kết quả không hợp lệ."
+
+    for code in ("UNAVAILABLE", "TIMEOUT", "AUTH", "UPSTREAM"):
+        result = qa_toolkit.map_result(
+            spec, {"error": code, "detail": "noi-bo-can-an"}
+        )
+        assert result.status == "UNAVAILABLE"
+        assert "noi-bo-can-an" not in result.text
+
+    result = qa_toolkit.map_result(
+        spec, {"error": "BAD_ARGS", "message": "gia-tri-can-an"}
+    )
+    assert result.status == "ERROR"
+    assert "gia-tri-can-an" not in result.text
+
+    result = qa_toolkit.map_result(spec, {"total": 0, "rows": []})
+    assert result.status == "NOT_FOUND"
+    assert result.text.startswith("Không tìm thấy")
+
+    result = qa_toolkit.map_result(spec, {"processes": []})
+    assert result.status == "NOT_FOUND"
+
+    result = qa_toolkit.map_result(spec, {"total": 1, "rows": [{"x": 1}]})
+    assert result.status == "VERIFIED"
+    assert not result.unverified
+    assert result.details == {"scope": "system", "scope_note": spec.scope_note}
+    assert result.sources[0]["source_scope"] == "abnormal"
+    assert result.sources[0]["title"] == spec.title
+    assert result.sources[0]["type"] == "database"
+    assert result.sources[0]["preview"] == result.text[:200]
+
+
+def test_map_result_truncates_long_payload():
+    spec = qa_toolkit.ABNORMAL_SPEC
+    data = {
+        "total": 1,
+        "rows": [{"payload": "d" * (qa_toolkit.MAX_RESULT_CHARS + 100)}],
+    }
+    result = qa_toolkit.map_result(spec, data)
+    assert result.status == "VERIFIED"
+    assert result.text.endswith("… (đã rút gọn)")
+    assert len(result.text) <= qa_toolkit.MAX_RESULT_CHARS + len("… (đã rút gọn)")
+
+
+# --- backends ----------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_backend_denies_when_unconfigured(monkeypatch):
+    _del_env(monkeypatch)
+
+    def boom(env):
+        raise AssertionError("client factory must not run while unconfigured")
+
+    spec = dataclasses.replace(qa_toolkit.ABNORMAL_SPEC, client_factory=boom)
+    backends = qa_toolkit.build_backends(spec)
+    assert set(backends) == {f"abn_{name}" for name in spec.allow} | {
+        "abn_open_in_source"
+    }
+    result = await backends["abn_search_reports"](
+        {"form_id": "Q0202-06-20261027-0007"}, _ctx()
+    )
+    assert result.status == "UNAVAILABLE"
+    assert "chưa được cấu hình" in result.text
+
+
+@pytest.mark.asyncio
+async def test_backend_calls_client_with_args(monkeypatch):
+    _set_env(monkeypatch)
+    seen = []
+
+    class FakeClient:
+        def list_reports(self, abnormal="AB_PRODUCT_MKHC", condition=None, limit=16, offset=0):
+            seen.append(("list_reports", abnormal, condition, limit))
+            return [{
+                "Form_Id": "Q0202-07-20261201-0001",
+                "Lot_Id": "LOT-1",
+                "Product_Id": "P-1",
+                "Abnormal_Level": "A",
+                "Occur_Department": "AOI",
+                "Abnormal_Finder": "Nguyen Van A",
+                "Progress": "50%",
+                "Status": "1",
+                "Step_Name": "containment",
+                "Current_Step": "P3",
+                "Full_Name": "Nguyen Van B",
+            }]
+
+        def count_reports(self, abnormal="AB_PRODUCT_MKHC", condition=None):
+            seen.append(("count_reports", abnormal, condition))
+            return 1
+
+    spec = dataclasses.replace(
+        qa_toolkit.ABNORMAL_SPEC, client_factory=lambda _env: FakeClient()
+    )
+    backends = qa_toolkit.build_backends(spec)
+
+    result = await backends["abn_search_reports"](
+        {"form_id": "Q0202-07-20261201-0001"}, _ctx()
+    )
+    assert result.status == "VERIFIED"
+    assert "Q0202-07-20261201-0001" in result.text
+    assert [call[0] for call in seen] == ["list_reports", "count_reports"]
+    assert seen[0][1] == "AB_MACHINE_MKHC"  # Q0202-07 form -> machine partition
+    assert seen[0][2]["Form_Id"] == "Q0202-07-20261201-0001"
+    assert seen[0][3] == 5  # search_reports default limit
+
+
+@pytest.mark.asyncio
+async def test_backend_timeout_is_unavailable(monkeypatch):
+    _set_env(monkeypatch)
+    monkeypatch.setattr(qa_toolkit, "QA_TOOL_TIMEOUT", 0.05)
+
+    class SlowClient:
+        def list_reports(self, **kwargs):
+            time.sleep(0.3)
+            return []
+
+    spec = dataclasses.replace(
+        qa_toolkit.ABNORMAL_SPEC, client_factory=lambda _env: SlowClient()
+    )
+    backends = qa_toolkit.build_backends(spec)
+    result = await backends["abn_get_stuck_reports"]({}, _ctx())
+    assert result.status == "UNAVAILABLE"
+    assert "Không truy vấn được" in result.text
+
+
+# --- deep link for per-user questions ----------------------------------------
+
+
+def test_open_in_source_tool_is_strict_and_guest_denied(monkeypatch):
+    import domain.abnormal.config as abnormal_config
+
+    monkeypatch.setattr(
+        abnormal_config, "MES_WEB_URL", "http://mes-web.invalid"
+    )
+    names = [tool.name for tool in qa_toolkit.ABNORMAL_TOOLS]
+    assert len(names) == 6
+    tool = next(t for t in qa_toolkit.ABNORMAL_TOOLS if t.name == "abn_open_in_source")
+    assert tool.guest_allowed is False
+    params = tool.schema()["function"]["parameters"]
+    assert params["additionalProperties"] is False
+    assert params["required"] == ["form_id"]
+    assert "form_id" in params["properties"]
+
+
+@pytest.mark.asyncio
+async def test_open_in_source_backend_builds_url(monkeypatch):
+    import domain.abnormal.config as abnormal_config
+
+    monkeypatch.setattr(
+        abnormal_config, "MES_WEB_URL", "http://mes-web.invalid"
+    )
+    backends = qa_toolkit.build_backends(qa_toolkit.ABNORMAL_SPEC)
+    result = await backends["abn_open_in_source"](
+        {"form_id": "Q0202-07-20261201-0001"}, _ctx()
+    )
+    assert result.status == "VERIFIED"
+    assert result.text.startswith("http://mes-web.invalid")
+    assert "formid=" in result.text
+    assert "Q0202-07-20261201-0001" in result.text
+    assert result.details.get("scope") == "system"

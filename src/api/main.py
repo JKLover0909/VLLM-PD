@@ -193,16 +193,11 @@ from src.api.helpers import (
     safe_upload_filename,
     session_upload_dir,
 )
-from src.api import msm_agent
-from src.api.msm_agent import router as msm_router
-from src.api import fivem1e_agent
-from src.api.fivem1e_agent import router as fivem1e_router
-from src.api import abnormal_agent
-from src.api.abnormal_agent import router as abnormal_router
+from src.api import domain_proxy
 from src.api.account_auth import create_account_router
 from src.api.google_auth import create_google_auth_router
 from src.api import chat_stream, work_agent
-from src.api import work_links, work_mms
+from src.api import qa_toolkit, work_links, work_mms
 from src.rag import gpu_reserve
 from src.api.work_tools import build_backends
 from src.api.chat_stream import router as chat_router
@@ -4434,14 +4429,10 @@ async def favicon():
     return FileResponse(favicon_path, media_type="image/png")
 
 
-msm_agent.set_employee_verifier(verify_mkac_employee)
-app.include_router(msm_router)
-
-fivem1e_agent.set_employee_verifier(verify_mkac_employee)
-app.include_router(fivem1e_router)
-
-abnormal_agent.set_employee_verifier(verify_mkac_employee)
-app.include_router(abnormal_router)
+domain_proxy.set_employee_verifier(verify_mkac_employee)
+app.include_router(domain_proxy.MSM.router)
+app.include_router(domain_proxy.FIVEM1E.router)
+app.include_router(domain_proxy.ABNORMAL.router)
 app.include_router(create_account_router(
     ACCOUNT_DB_PATH, employee_mode=EMPLOYEE_PASSWORD_AUTH_ENABLED
 ))
@@ -4537,6 +4528,11 @@ if config.WORK_AGENT_ENABLED:
     if work_mms.configured():
         work_agent.register_tools(work_mms.MMS_TOOLS)
     work_agent.register_tools(work_links.LINKS_TOOLS)
+    # Unified read-only QA tools (Abnormal first); registers nothing unless
+    # QA_UNIFIED_TOOLS_ENABLED is on and the QA_ABNORMAL_* env is complete.
+    qa_backends = qa_toolkit.register_abnormal_tools(
+        work_agent, enabled=config.QA_UNIFIED_TOOLS_ENABLED
+    )
     work_agent.configure(
         verify_employee=verify_mkac_employee,
         rate_limiter=enforce_rate_limit,
@@ -4552,6 +4548,7 @@ if config.WORK_AGENT_ENABLED:
                 if work_mms.configured()
                 else {}
             ),
+            **qa_backends,
         },
     )
     app.include_router(work_agent.router)
