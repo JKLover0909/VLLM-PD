@@ -61,7 +61,7 @@
 ## Xác minh trước khi giao (pre-flight, 17/12 — đã đo thật, không suy)
 
 - **21 tên tool F5** trong allowlist khớp 100% với `domain.fivem1e.tools.TOOLS` (đếm thật: 21; hidden 7: `explain_field, get_bottleneck_steps, get_division_workload, get_stale_reports, get_step_info, get_volume_trend, search_by_field`).
-- **10 tên tool MSM** allowlist đều tồn tại trong `domain.msm.tools.REGISTRY` và `kind == "read"` (REGISTRY có 38 entry; 10 write là `propose_*` — loại mặc định vì normalize chỉ nhận read).
+- **10 tên tool MSM** allowlist đều tồn tại trong `domain.msm.tools.REGISTRY` và `kind == "read"` (REGISTRY có 39 entry; 9 write là `propose_*` — loại mặc định vì normalize chỉ nhận read).
 - **`MSM_READ_API_IDS` xác nhận đúng 5 mã:** `MSA_JUDGE_GET_001`, `MSM_MACHINE_CALIB_JUDGE_GET_001`, `MSM_MACHINE_CALIB_JUDGE_GET_002`, `MSM_MACHINE_GET_001`, `SLM_USER_GET_001`. Tool bị loại trong allowlist-note đều dùng mã ngoài 5 mã này (`CALIB_JUDGE_GET_003`, `MSM_USER_EMAIL_GET_001`, `PROCESS_PHYSICAL`/`MACHINE_DEPARTMENT`, `MSA_MACHINE_GET_001`) hoặc cần bối cảnh không có (uploads/llm/danh tính) — nhất quán thiết kế §4.
 - **Hiện trạng `qa_toolkit.py` cần biết khi sửa:**
   - `_load_registry` (dòng 124-126) đang hard-code `getattr(module, "TOOLS", {})` → phải đổi sang `spec.registry_attr` + áp `normalize_entry`.
@@ -290,7 +290,7 @@ QA_FIVEM1E_USER=
 QA_FIVEM1E_PASS=
 FIVEM1E_CATALOG_URL=http://192.168.10.139:8765
 FIVEM1E_CATALOG_API_KEY=
-MSM_VIEW_API_URL=http://192.168.10.139:8765   # URL QA-ETL thật (default vendored 192.86.10.14:8765 đã chết — không dùng)
+MSM_VIEW_API_URL=http://192.168.10.139:8765   # URL QA-ETL thật (default vendored 192.168.10.14:8765 đã chết — không dùng)
 MSM_VIEW_API_KEY=
 MSM_USER=
 MSM_PASSWORD=
@@ -300,7 +300,7 @@ MES_WEB_URL=
   (URL trong example theo precedent `MMS_VIEW_API_URL` — precedent đã để URL thật trong example; giữ `MSM_VIEW_API_URL` ở default vendored kèm comment cảnh báo, hoặc đặt `http://192.168.10.139:8765` nếu muốn nhất quán — người thực hiện chọn một và ghi lý do vào ledger, mặc định: đặt URL thật `192.168.10.139:8765`.)
 
 - [ ] **Step 2: Suite targeted** — Run: `/tmp/meibook-sdd-venv/bin/python -m pytest tests/test_qa_toolkit.py tests/test_qa_work_wiring.py tests/test_domain_proxy.py -q`. Expected: PASS toàn bộ.
-- [ ] **Step 3: Full backend suite** — Run: `/tmp/meibook-sdd-venv/bin/python -m pytest tests/ -q --ignore=tests/test_mes_integration.py --ignore=tests/test_mkac_pipeline.py`. Expected: PASS tăng lên (thêm test mới), FAILED/ERROR **không vượt baseline 37/15** và không có failure mới ở các đường dẫn wave 2 chạm (so từng failure với baseline phase 1).
+- [ ] **Step 3: Full backend suite** — Run: `/tmp/meibook-sdd-venv/bin/python -m pytest tests/ -q --continue-on-collection-errors --ignore=tests/test_mes_integration.py --ignore=tests/test_mkac_pipeline.py` (cờ `--continue-on-collection-errors` bắt buộc: không có nó suite abort ở collection với đúng 15 `ModuleNotFoundError` environmental — chính là 15 errors của baseline; đã xác minh khi chạy Task 4). Expected: PASS tăng lên (thêm test mới), FAILED/ERROR **không vượt baseline 37/15** và không có failure mới ở các đường dẫn wave 2 chạm (so từng failure với baseline phase 1).
 - [ ] **Step 4: Không commit** — báo cáo người dùng: danh sách file đã đổi, kết quả Step 2-3, các quyết định phát sinh (Task 2 Step 5/6: giữ hay loại tool hỗn hợp/find_person), nhắc 3 việc chờ người dùng: (1) cho phép restart stack 8001 để smoke (cờ on/off), (2) quyền commit, (3) quyết định chỗ đứng của `agents/agent-platform/knowledge/msm/faq/api-reference.md` (giữ untracked hay dời ra `Markdowns/`).
 
 ## Tự kiểm (self-review đã chạy)

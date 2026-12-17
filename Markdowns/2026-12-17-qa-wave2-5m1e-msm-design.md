@@ -21,7 +21,7 @@ Wave 2: nối 5M1E + MSM vào cùng khuôn toolkit, viết lại rule SYSTEM cho
 | Key QA-ETL | `MSM_VIEW_API_KEY` == `FIVEM1E_CATALOG_API_KEY` (một key cho cả app); key MMS (`:8766`, app khác) **không** dùng thay được (401) |
 | MSM KONG `192.84.100.67:9000` | Sống; signin `/user/signin` bằng `MSM_USER/MSM_PASSWORD` → 200 (1 probe, cap 3/600s) |
 | 5M1E web API `192.86.0.225:3700` | Sống; signin `view5m1e` → 200; bảng `5m1eRegischanging` = **80 dòng / 30 cột**, `truncated: False` |
-| Default vendored (`192.86.10.14:8765` v.v.) | Cũ, không tới được (timeout) → bắt buộc override URL bằng env |
+| Default vendored (`192.168.10.14:8765` — `domain/msm/config.py:32`, `domain/fivem1e/config.py:42`) | Cũ, không tới được (timeout) → bắt buộc override URL bằng env |
 | `oracledb` trong image app | **Không có**; chuỗi import `domain.msm.tools → insight_tools → oracle_views → import oracledb` (module-level) crash lúc đăng ký tool |
 | Signin cap `ReadOnlySession` | Đếm **per session instance** (`agent_core/readonly_session.py:37,53-61`) → client mới mỗi lần gọi = mỗi lần signin một, đội tầng KONG |
 | Allowlist MSM `MSM_READ_API_IDS` | 5 mã / tool đọc dùng 13 mã → 5 tool dynamic bị gate chặn |
