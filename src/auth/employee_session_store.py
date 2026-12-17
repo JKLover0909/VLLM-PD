@@ -149,6 +149,15 @@ class EmployeeSessionStore:
                            (employee_id, token_hash))
         return True
 
+    def active_counts(self) -> list[tuple[str, int, float]]:
+        """Aggregate live sessions without exposing any token or digest."""
+        with closing(self._connect()) as conn:
+            return conn.execute(
+                "SELECT employee_id, COUNT(*), MAX(expires_at) FROM employee_sessions "
+                "WHERE expires_at>? GROUP BY employee_id ORDER BY 3 DESC LIMIT 500",
+                (self._clock(),),
+            ).fetchall()
+
     def revoke_for_employee(self, employee_id: str) -> int:
         if not isinstance(employee_id, str) or not employee_id.strip():
             return 0

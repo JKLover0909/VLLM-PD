@@ -202,7 +202,7 @@ from src.api.abnormal_agent import router as abnormal_router
 from src.api.account_auth import create_account_router
 from src.api.google_auth import create_google_auth_router
 from src.api import chat_stream, work_agent
-from src.api import work_links, work_mms
+from src.api import admin_console, work_links, work_mms
 from src.rag import gpu_reserve
 from src.api.work_tools import build_backends
 from src.api.chat_stream import router as chat_router
@@ -265,7 +265,7 @@ def authorize_session(session_id: str) -> None:
 def _revalidate_employee_session(employee_id: str) -> bool:
     email = employee_password_store.email_for_employee(employee_id)
     record = employee_directory.lookup_by_email(email) if email else None
-    return bool(record and record["id"] == employee_id)
+    return bool(record and record["id"] == employee_id and not (app.state.admin and app.state.admin.locked(employee_id)))
 mes_database = MesDatabase.from_env()
 mes_wms_database = MesWmsDatabase.from_env()
 cctvai_query_service: Optional[CctvaiQueryService] = CctvaiQueryService.from_env()
@@ -539,11 +539,12 @@ async def lifespan(app: FastAPI):
         asyncio.create_task(_qa_health_loop())
         if qa_agent_service.enabled and qa_agent_service.configured else None
     )
+    usage_task = asyncio.create_task(app.state.admin.db.housekeeping()) if app.state.admin else None
     try:
         yield
     finally:
         background_tasks = [
-            task for task in (hardware_task, qa_health_task)
+            task for task in (hardware_task, qa_health_task, usage_task)
             if task is not None
         ]
         for task in background_tasks:
@@ -564,6 +565,14 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+app.state.admin = (
+    admin_console.load(EMPLOYEE_AUTH_DB_PATH, employee_directory, employee_password_store,
+                       employee_session_store, EMPLOYEE_AUTH_ORIGIN)
+    if EMPLOYEE_PASSWORD_AUTH_ENABLED and EMPLOYEE_AUTH_ENFORCED else None
+)
+if app.state.admin:
+    app.include_router(app.state.admin.router())
 
 _EMPLOYEE_SESSION_COOKIES = ("__Host-employee_session", "employee_session_dev")
 
@@ -4501,6 +4510,7 @@ if EMPLOYEE_PASSWORD_AUTH_ENABLED:
         allow_insecure_http=EMPLOYEE_AUTH_ALLOW_HTTP,
         session_store=employee_session_store,
         profile=_workspace_employee,
+        blocked=app.state.admin.locked if app.state.admin else None,
         reset_service=_reset_service,
         # Codes go only to the directory's company address on the allowed domain.
         verified_reset_recipient=lambda email: email.endswith("@meiko.vn"),
@@ -4565,6 +4575,8 @@ app.include_router(
 )
 
 
+@app.get("/admin", include_in_schema=False)
+@app.get("/admin/", include_in_schema=False)
 @app.get("/qa-survey", include_in_schema=False)
 @app.get("/qa-survey/", include_in_schema=False)
 @app.get("/qa-survey/results", include_in_schema=False)

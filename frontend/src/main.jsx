@@ -14,6 +14,8 @@ import { readStoredSurface, resolveInitialSurface, writeStoredSurface } from "./
 import { resolveQaSurveyRoute } from "./qa-survey-route.js";
 import { loginGuest, logoutPasswordSession, restorePasswordSession } from "./password-login.js";
 
+const Admin = lazy(() => import("./admin/Admin.jsx"));
+const adminRoute = /^\/admin\/?$/.test(location.pathname);
 const Survey = lazy(() => import("./components/QaSurveyApp.jsx"));
 const EMPLOYEE = "meibook-mkac-employee";
 const GUEST = "000000";
@@ -61,6 +63,16 @@ function App() {
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState(0);
   const [changing, setChanging] = useState(false);
+  const [access, setAccess] = useState(null);
+  useEffect(() => {
+    setAccess(null);
+    if (!employee || employee.id === GUEST || employee.initial_password) return;
+    const controller = new AbortController();
+    getJson("/admin/api/me", controller.signal)
+      .then(data => { if (!controller.signal.aborted) setAccess({employee, role:data.role}); })
+      .catch(() => { if (!controller.signal.aborted) setAccess({employee, role:null}); });
+    return () => controller.abort();
+  }, [employee]);
   const checking = useRef(null);
   const personRef = useRef(null);
   const [notice, setNotice] = useState("");
@@ -169,6 +181,13 @@ function App() {
     if (key === "theme.light") return ja ? "ライト" : "Sáng";
     return ja ? "テーマを切り替え" : "Đổi giao diện sáng / tối";
   };
+  if (adminRoute && employee && !employee.initial_password) {
+    if (!guest && access?.employee !== employee) return <main className="workspace-fallback">Meibook…</main>;
+    if (guest || !access?.role) return <main className="workspace-fallback"><h1>Meibook</h1>
+      <p>{ja ? "管理者権限が必要です。" : "Bạn không có quyền quản trị hoặc phiên đã hết hạn."}</p><a href="/">← Meibook</a></main>;
+    return <Suspense fallback="Meibook…"><Admin owner={access.role === "owner"} ja={ja}
+      onLanguage={() => setLanguage(ja ? "vi" : "ja")} onTheme={() => setTheme(nextTheme)} onLogout={logout}/></Suspense>;
+  }
   return <>
     {motion && <IntroSplash language={language} health={health}/>}
     {notice && <button className="workspace-notice" role="alert" onClick={() => setNotice("")}>{notice} ×</button>}
@@ -185,7 +204,7 @@ function App() {
       language={language} theme={theme} motion={motion} onMotionChange={setMotion} employee={employee}
       t={translate} health={health} onLogout={logout} onCycleTheme={() => setTheme(nextTheme)}
       onCycleLanguage={() => setLanguage(ja ? "vi" : "ja")} onChangePassword={() => setChanging(true)}
-      onSessionCheck={checkSession}
+      adminAccess={access?.employee === employee && Boolean(access?.role)} onSessionCheck={checkSession}
       loginView={<PasswordLogin language={language} motion={motion} config={config.auth} guestEnabled={work.enabled}
         onLogin={person => { if (person.id === GUEST) setLanguage("ja"); identify(person); }}/>}
     /> : <main className="workspace-fallback" role="status">Meibook…</main>}

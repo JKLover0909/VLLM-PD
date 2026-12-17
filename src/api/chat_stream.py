@@ -39,7 +39,7 @@ from fastapi.responses import StreamingResponse
 from openai import AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from src.api import chat_web
+from src.api import admin_usage, chat_web
 from src.api.chat_export import (
     ExportError,
     export_filename,
@@ -569,49 +569,51 @@ async def _chat_stream(body: ChatStreamRequest, attachments: list):
         if sources:
             yield sse_event({"type": "sources", "sources": sources})
         try:
-            raw = await client.chat.completions.with_raw_response.create(
-                model=chat_model.alias,
-                messages=_build_messages(
-                    body, doc_text=doc_text, partial_note=partial_note,
-                    web_text=web_text, images=images,
-                    web_empty=do_web and not web_text,
-                ),
-                stream=True,
-                max_tokens=CHAT_MAX_TOKENS,
-                temperature=0.6,
-            )
-            parsed = raw.parse()
-            stream = await parsed if inspect.isawaitable(parsed) else parsed
-            # Only the serving deployment id is read; no other upstream header
-            # (they include the endpoint) is ever looked at or forwarded.
-            served_id = raw.headers.get(SERVED_DEPLOYMENT_HEADER)
-            yield sse_event({"type": "model", **await _served_model(chat_model, served_id)})
-            think = ThinkFilter()
-            truncated = False
-            async for part in stream:
-                choices = getattr(part, "choices", None) or []
-                if not choices:
-                    continue
-                delta = getattr(choices[0], "delta", None)
-                text = getattr(delta, "content", None) or ""
-                if not text:
-                    continue
-                visible = think.feed(text)
-                if not visible:
-                    continue
-                if emitted + len(visible) > MAX_ANSWER_CHARS:
-                    visible = visible[: max(0, MAX_ANSWER_CHARS - emitted)]
-                    truncated = True
-                if visible:
-                    emitted += len(visible)
-                    yield sse_event({"type": "token", "content": visible})
-                if truncated:
-                    break
-            if not truncated:
-                tail = think.flush()
-                if tail:
-                    emitted += len(tail)
-                    yield sse_event({"type": "token", "content": tail})
+            async with admin_usage.llm(chat_model.alias) as observed:
+                raw = await client.chat.completions.with_raw_response.create(
+                    model=chat_model.alias,
+                    messages=_build_messages(
+                        body, doc_text=doc_text, partial_note=partial_note,
+                        web_text=web_text, images=images,
+                        web_empty=do_web and not web_text,
+                    ),
+                    stream=True, stream_options={"include_usage": True},
+                    max_tokens=CHAT_MAX_TOKENS,
+                    temperature=0.6,
+                )
+                parsed = raw.parse()
+                stream = await parsed if inspect.isawaitable(parsed) else parsed
+                # Only the serving deployment id is read; no other upstream header
+                # (they include the endpoint) is ever looked at or forwarded.
+                served_id = raw.headers.get(SERVED_DEPLOYMENT_HEADER)
+                yield sse_event({"type": "model", **await _served_model(chat_model, served_id)})
+                think = ThinkFilter()
+                truncated = False
+                async for part in stream:
+                    observed.response(part)
+                    choices = getattr(part, "choices", None) or []
+                    if not choices:
+                        continue
+                    delta = getattr(choices[0], "delta", None)
+                    text = getattr(delta, "content", None) or ""
+                    if not text:
+                        continue
+                    visible = think.feed(text)
+                    if not visible:
+                        continue
+                    if emitted + len(visible) > MAX_ANSWER_CHARS:
+                        visible = visible[: max(0, MAX_ANSWER_CHARS - emitted)]
+                        truncated = True
+                    if visible:
+                        emitted += len(visible)
+                        yield sse_event({"type": "token", "content": visible})
+                    if truncated:
+                        break
+                if not truncated:
+                    tail = think.flush()
+                    if tail:
+                        emitted += len(tail)
+                        yield sse_event({"type": "token", "content": tail})
         except Exception as exc:
             # Never echo upstream details (URLs, keys, provider errors).
             logger.warning("chat_stream upstream failure", exc_info=False)
@@ -681,6 +683,7 @@ async def chat_stream(body: ChatStreamRequest, request: Request) -> StreamingRes
         generator = _refusal_stream(body.ui_language, CHAT_MODEL_BY_ID[body.model_id].label)
     else:
         generator = _chat_stream(body, attachments)
+    generator = await admin_usage.tracked(request, body, "chat", generator)
     return StreamingResponse(generator, media_type="text/event-stream", headers=_SSE_HEADERS)
 
 

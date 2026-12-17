@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 import re
 from dataclasses import dataclass, field
 from types import SimpleNamespace
@@ -22,7 +23,7 @@ from fastapi.responses import StreamingResponse
 from openai import AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from src.api import chat_stream, chat_web
+from src.api import admin_usage, chat_stream, chat_web
 from src.api.chat_files import AttachmentError, AttachmentMissing, build_attachment, build_context, file_extension
 from src.api.config import LITELLM_MASTER_KEY, LITELLM_URL, QUERY_RATE_LIMIT
 from src.api.prompt_guard import (
@@ -385,8 +386,11 @@ async def _execute(
             "question": user_text,
             "attachment_ids": identifiers,
         }
+    started = time.monotonic()
     try:
-        return await asyncio.wait_for(backend(args, ctx), timeout=TOOL_TIMEOUT)
+        result = await asyncio.wait_for(backend(args, ctx), timeout=TOOL_TIMEOUT)
+        admin_usage.tool(name, result.status, admin_usage.elapsed(started))
+        return result
     except Exception as exc:
         logger.warning("work tool failed name=%s error=%s", name, type(exc).__name__)
         return ToolResult("Không thể truy vấn nguồn này lúc này. Không suy đoán dữ liệu.",
@@ -599,11 +603,13 @@ async def _stream(body: WorkRequest, ctx: Context, files):
             choice = "none" if final else "auto"
             if retry_target and not final:
                 choice = {"type": "function", "function": {"name": retry_target}}
-            response = await client.chat.completions.create(
-                model=MODEL_ALIASES[body.model_id], messages=list(messages),
-                tools=tools, tool_choice=choice,
-                temperature=0, max_tokens=3200,
-            )
+            async with admin_usage.llm(MODEL_ALIASES[body.model_id]) as observed:
+                response = await client.chat.completions.create(
+                    model=MODEL_ALIASES[body.model_id], messages=list(messages),
+                    tools=tools, tool_choice=choice,
+                    temperature=0, max_tokens=3200,
+                )
+                observed.response(response)
             message = response.choices[0].message
             calls = list(message.tool_calls or [])
             if not final and not calls and step == 0 and target in allowed:
@@ -810,6 +816,7 @@ async def work_stream(request: Request) -> StreamingResponse:
         generator = refuse()
     else:
         generator = _stream(payload, ctx, files)
+    generator = await admin_usage.tracked(request, payload, "work", generator)
     return StreamingResponse(
         generator,
         media_type="text/event-stream",

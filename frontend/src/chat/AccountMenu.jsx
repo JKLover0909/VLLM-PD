@@ -11,6 +11,7 @@ export default function AccountMenu({
   employee,
   isGuest,
   motion,
+  adminAccess,
   canChangePassword,
   onCycleLanguage,
   onMotionChange,
@@ -47,6 +48,7 @@ export default function AccountMenu({
           {motion ? copy.motionOn : copy.motionOff}
         </MenuItem>
       ) : null}
+      {adminAccess && !isGuest && <MenuItem icon={ShieldCheck} href="/admin">{language === "ja" ? "管理画面" : "Trang quản trị"}</MenuItem>}
       <MenuItem icon={ClipboardList} href={qaSurveyHref(language)}>{copy.survey}</MenuItem>
       {canChangePassword && onChangePassword ? (
         <MenuItem icon={KeyRound} onClick={onChangePassword}>{copy.changePassword}</MenuItem>

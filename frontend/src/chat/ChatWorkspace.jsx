@@ -327,6 +327,7 @@ export default function ChatWorkspace({
   t,
   loginView = null,
   onLogout,
+  adminAccess,
   onChangePassword,
   onSessionCheck,
   onCycleTheme,
@@ -1329,6 +1330,7 @@ export default function ChatWorkspace({
               employee={employee}
               isGuest={isGuest}
               motion={motion}
+              adminAccess={adminAccess}
               canChangePassword={Boolean(onChangePassword) && !isGuest}
               onCycleLanguage={onCycleLanguage}
               onMotionChange={onMotionChange}

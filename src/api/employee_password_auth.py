@@ -86,6 +86,7 @@ def create_employee_password_router(
     lookup_email: Callable[[str], str | None] | None = None,
     rate_limit: Callable[[Request, str, str], None],
     allowed_origin: str,
+    blocked: Callable[[str], bool] | None = None,
     session_ttl: int = 3600,
     allow_insecure_localhost: bool = False,
     allow_insecure_http: bool = False,
@@ -121,7 +122,7 @@ def create_employee_password_router(
 
     def revalidate(employee_id: str) -> bool:
         email = store.email_for_employee(employee_id)
-        return bool(email and lookup_employee_id(email) == employee_id)
+        return bool(email and lookup_employee_id(email) == employee_id and not (blocked and blocked(employee_id)))
 
     def origin_allowed(request: Request) -> bool:
         origin = request.headers.get("origin", "")
@@ -156,6 +157,8 @@ def create_employee_password_router(
         return (value, employee_id) if employee_id and employee_id != "000000" else None
 
     def issue(request: Request, response: Response, email: str, employee_id: str) -> dict:
+        if blocked and blocked(employee_id):
+            raise HTTPException(403, detail={"code": "ACCOUNT_LOCKED"})
         try:
             employee = profile(employee_id) if profile else None
             issued = sessions.create(employee_id, ttl_seconds=session_ttl)
