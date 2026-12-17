@@ -5,11 +5,11 @@ Pins the plan's Review Focus #5: the system-wide scope label that
 ``work_agent._stream``'s summary spread into the ``work_tools`` SSE event,
 so users never read system-wide numbers as personal data.
 
-Per the task ruling, the wiring helper lives in ``src/api/qa_toolkit.py``
-(not ``src/api/main.py``, which cannot be imported in the minimal test
-environment), so these tests call the helper directly — with the real work
-module under an isolated registry fixture (template:
-``tests/test_work_mms.py``) or with a duck-typed fake.
+The wiring helper lives in ``src/api/qa_toolkit.py`` (not ``src/api/main.py``,
+which cannot be imported in the minimal test environment), so these tests
+call the helper directly — with the real work module under an isolated
+registry fixture (template: ``tests/test_work_mms.py``) or with a
+duck-typed fake.
 """
 
 import asyncio
@@ -31,9 +31,9 @@ FAKE_ENV = {
     "QA_ABNORMAL_PASS": "synthetic-pass",
 }
 # Wave 2 (5M1E/MSM): explicit env dicts — the vendored config auto-loads
-# agents/agent-platform/agent/.env into os.environ at import (ruling #8), so
-# tests pass exact env dicts or monkeypatch exact names, never rely on
-# os.environ NOT containing a key.
+# agents/agent-platform/agent/.env into os.environ at import, so tests pass
+# exact env dicts or monkeypatch exact names, never rely on os.environ NOT
+# containing a key.
 F5_ENV = {
     "QA_FIVEM1E_API_URL": "http://mes-api.invalid",
     "QA_FIVEM1E_USER": "svc-reader",
@@ -238,7 +238,7 @@ def test_scope_label_flows_into_work_tools_summary(registry, monkeypatch):
 
 def test_register_qa_tools_multi_spec(registry, monkeypatch):
     # Env đủ cả 3 miền -> registered names chứa abn_*, f5_*, msm_*;
-    # backends merge 3 miền theo allowlist chốt (ruling #16):
+    # backends merge đủ allowlist read-only của 3 miền:
     # 6 abn (5 + open_in_source) + 21 f5 + 10 msm = 37 keys.
     _set_all_env(monkeypatch)
     qa_backends = qa_toolkit.register_qa_tools(work_agent, enabled=True)
@@ -257,8 +257,8 @@ def test_register_qa_tools_multi_spec(registry, monkeypatch):
 
 def test_register_qa_tools_per_domain_gating(registry, monkeypatch):
     # Chỉ set env fivem1e (dict tường minh) -> chỉ f5_* được đăng ký;
-    # abn_*/msm_* không — dù os.environ chứa đủ key của 2 miền kia (ruling #8:
-    # gate phải theo env được truyền, không dựa os.environ).
+    # abn_*/msm_* không — dù os.environ chứa đủ key của 2 miền kia:
+    # gate phải theo env được truyền, không dựa os.environ.
     for name, value in {**FAKE_ENV, **MSM_ENV}.items():
         monkeypatch.setenv(name, value)
     qa_backends = qa_toolkit.register_qa_tools(

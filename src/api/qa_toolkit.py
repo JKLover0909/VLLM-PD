@@ -301,7 +301,7 @@ def _fivem1e_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
         stripped[name] = value
 
     if tool_name == "search_guide":
-        # Ruling #14: the guide search reads the local user-guide KB, not the
+        # By design the guide search reads the local user-guide KB, not the
         # report API; the backend injects the GuideKB under the fn's ``kb``
         # param. GuideKB is eager and cheap; a missing KB root degrades to
         # honest empty hits (vendored behaviour, not "fixed" here).
@@ -806,8 +806,9 @@ def _spec_tools(
     """Work schemas for ``spec``: catalog tools plus Meibook-side extras.
 
     Mirrors ``build_backends``' domain split: ``open_in_source`` is
-    Abnormal-only (ruling #7) — 5M1E/MSM deflect per-user questions through
-    the SYSTEM rules alone, so they register the plain catalog.
+    Abnormal-only by design — 5M1E/MSM deflect per-user questions through
+    the SYSTEM rules alone, so they register the plain catalog (wave-2
+    scope decision).
     """
     catalog = tool_catalog(spec, env)
     if spec.key == "abnormal":

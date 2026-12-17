@@ -785,9 +785,9 @@ async def test_mixed_tool_archive_branch_fails_clean(monkeypatch):
 
 
 def test_fivem1e_factory_catalog_tool_builds_catalog_client(monkeypatch):
-    """Controller ruling (post-Task-1 review): pin the factory
-    classification branch — a catalog tool name yields the QA-ETL catalog
-    client. No network: the constructor only stores values."""
+    """Pin the factory classification branch — a catalog tool name yields
+    the QA-ETL catalog client. No network: the constructor only stores
+    values."""
     monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
     env = {
         **FAKE_F5_ENV,
@@ -820,12 +820,12 @@ def test_fivem1e_factory_catalog_blank_key_raises():
     assert str(ei.value) == "FIVEM1E_CATALOG_API_KEY must be set and non-blank"
 
 
-# --- fix round 1 (rulings #13/#14): keyword injection + GuideKB ---------------
+# --- fix round 1: keyword injection + GuideKB --------------------------------
 
 
 @pytest.mark.asyncio
 async def test_backend_injects_client_by_parameter_name(monkeypatch):
-    """Ruling #13: the vendored graph injects by PARAMETER NAME
+    """The vendored graph injects by PARAMETER NAME
     (``domain/fivem1e/graph/nodes.py:131-141``); a positional client collides
     with fns that take no client (``lookup_department(keyword, limit)`` reads
     a static local dict) or a data param first (``get_step_info(step_id,
@@ -897,7 +897,7 @@ async def test_backend_injects_client_by_parameter_name(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_lookup_department_backend_needs_no_client(monkeypatch):
-    """Ruling #13 real-vendored pin: ``lookup_department`` reads the static
+    """Real-vendored pin: ``lookup_department`` reads the static
     local DEPARTMENTS dict (``domain/fivem1e/fields.py:11,156``) — no client
     param, no network. Under the old positional convention it could only
     ever return UNAVAILABLE (TypeError: unexpected positional client)."""
@@ -916,10 +916,10 @@ async def test_lookup_department_backend_needs_no_client(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_lookup_change_type_backend_needs_no_client(monkeypatch):
-    """Ruling #13 mirror for the second static-dict tool repaired by the
-    injection fix: ``lookup_change_type`` reads the static CHANGE_TYPES dict
+    """Mirror pin for the second static-dict tool repaired by the injection
+    fix: ``lookup_change_type`` reads the static CHANGE_TYPES dict
     (``domain/fivem1e/fields.py:68,166``) — no client param, no network.
-    Fake client_factory per ruling: the real fn never receives or uses it."""
+    Fake client_factory: the real fn never receives or uses it."""
     for name, value in FAKE_F5_ENV.items():
         monkeypatch.setenv(name, value)
 
@@ -935,7 +935,7 @@ async def test_lookup_change_type_backend_needs_no_client(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_get_step_info_backend_injects_catalog_and_step_id(monkeypatch):
-    """Ruling #13 real-vendored pin: ``get_step_info(step_id, catalog=None)``
+    """Real-vendored pin: ``get_step_info(step_id, catalog=None)``
     has step_id FIRST, so the positional client collided (TypeError:
     multiple values). Hermetic option chosen: fake catalog client through the
     spec's client_factory (same pattern as the scope-note test) — the vendored
@@ -966,7 +966,7 @@ async def test_get_step_info_backend_injects_catalog_and_step_id(monkeypatch):
 
 
 def test_fivem1e_factory_search_guide_returns_guide_kb(monkeypatch):
-    """Ruling #14: ``search_guide`` gets the real GuideKB (eager, cheap, no
+    """``search_guide`` gets the real GuideKB (eager, cheap, no
     network; a missing KB root degrades to honest empty hits — vendored)."""
     monkeypatch.setattr(qa_toolkit, "_CLIENT_CACHE", {})
     from domain.fivem1e.kb_guide import GuideKB
@@ -977,7 +977,7 @@ def test_fivem1e_factory_search_guide_returns_guide_kb(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_search_guide_backend_runs_with_injected_kb(monkeypatch):
-    """Ruling #13+#14 end-to-end: the real ``search_guide`` fn receives the
+    """End-to-end: the real ``search_guide`` fn receives the
     GuideKB under its ``kb`` param; the query runs the real BM25 index over
     ``knowledge/fivem1e/*.md`` (local files, no network). Under the old
     positional convention the call collided on ``query`` (TypeError)."""
