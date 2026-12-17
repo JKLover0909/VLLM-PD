@@ -14,12 +14,12 @@ def client(tmp_path):
 
     def limit(request, action, email):
         attempts.append((action, email))
-        if email == "blocked@example.test":
+        if email == "blocked@meiko.vn":
             raise HTTPException(429, "Rate limited")
 
     app.include_router(create_employee_password_router(
         EmployeePasswordStore(tmp_path / "passwords.sqlite"),
-        lookup_employee_id=lambda email: "123456" if email == "person@example.test" else None,
+        lookup_employee_id=lambda email: "123456" if email == "person@meiko.vn" else None,
         rate_limit=limit,
         allowed_origin="https://example.test",
     ))
@@ -31,13 +31,13 @@ def client(tmp_path):
 
 
 def activate(client, **overrides):
-    payload = {"email": "Person@example.test", "password": "123456", "new_password": "a long new password"}
+    payload = {"email": "Person@meiko.vn", "password": "123456", "new_password": "a long new password"}
     payload.update(overrides)
     return client.post("/auth/password/activate", json=payload)
 
 
 def login(client, **overrides):
-    payload = {"email": "person@example.test", "password": "a long new password"}
+    payload = {"email": "person@meiko.vn", "password": "a long new password"}
     payload.update(overrides)
     return client.post("/auth/password/login", json=payload)
 
@@ -60,7 +60,7 @@ def test_activation_login_session_and_logout(client):
 
 def test_session_survives_router_recreation_and_directory_removal(tmp_path):
     db = tmp_path / "accounts.sqlite"
-    allowed = {"person@example.test": "123456"}
+    allowed = {"person@meiko.vn": "123456"}
     def build():
         app = FastAPI()
         app.include_router(create_employee_password_router(
@@ -90,7 +90,7 @@ def test_session_survives_router_recreation_and_directory_removal(tmp_path):
 
 
 def test_activation_requires_directory_and_initial_password(client):
-    assert activate(client, email="other@example.test").status_code == 400
+    assert activate(client, email="other@meiko.vn").status_code == 400
     assert activate(client, password="wrong").status_code == 400
     assert login(client).status_code == 401
     assert activate(client).status_code == 200
@@ -118,9 +118,9 @@ def test_csrf_and_rate_limit(client):
     assert activate(client, headers="invalid").status_code == 422
     response = client.post("/auth/password/activate", json={}, headers={"origin": "https://evil.test"})
     assert response.status_code in (403, 422)
-    assert login(client, email="blocked@example.test").status_code == 429
-    assert ("login", "blocked@example.test") in client.attempts
-    assert client.post("/auth/password/login", json={"email": "person@example.test", "password": "anything"}, headers={"origin": "https://evil.test"}).status_code == 403
+    assert login(client, email="blocked@meiko.vn").status_code == 429
+    assert ("login", "blocked@meiko.vn") in client.attempts
+    assert client.post("/auth/password/login", json={"email": "person@meiko.vn", "password": "anything"}, headers={"origin": "https://evil.test"}).status_code == 403
     assert client.get("/auth/password/session").status_code == 401
 
 
@@ -139,7 +139,7 @@ def test_login_and_session_include_profile_when_configured(tmp_path):
     }) as c:
         assert activate(c).status_code == 200
         body = login(c).json()
-        assert body["employee"] == {"id": "123456", "name": "Synthetic"}
+        assert body["employee"] == {"id": "123456", "name": "Synthetic", "initial_password": False}
         assert c.get("/auth/password/session").json()["employee"]["id"] == "123456"
 
 
@@ -153,11 +153,11 @@ def test_lan_https_multi_origin_and_password_reset_flow(tmp_path):
     app = FastAPI()
     app.include_router(create_employee_password_router(
         store,
-        lookup_employee_id=lambda email: "123456" if email == "person@example.test" else None,
+        lookup_employee_id=lambda email: "123456" if email == "person@meiko.vn" else None,
         rate_limit=lambda *args: None,
         allowed_origin="http://localhost:8002, https://192.168.10.20:8443",
         allow_insecure_localhost=True,
-        verified_reset_recipient=lambda email: email == "person@example.test",
+        verified_reset_recipient=lambda email: email == "person@meiko.vn",
         reset_service=reset,
     ))
     headers = {"origin": "https://192.168.10.20:8443", "x-requested-with": "employee-password-auth"}
@@ -169,28 +169,28 @@ def test_lan_https_multi_origin_and_password_reset_flow(tmp_path):
         assert c.get("/auth/password/session").status_code == 200
 
         # Unknown email returns generic 200 without sending mail
-        assert c.post("/auth/password/reset/request", json={"email": "unknown@example.test"}).status_code == 200
+        assert c.post("/auth/password/reset/request", json={"email": "unknown@meiko.vn"}).status_code == 200
         assert sent == []
 
         # Known email sends 6-digit code
-        assert c.post("/auth/password/reset/request", json={"email": "Person@example.test"}).status_code == 200
-        assert len(sent) == 1 and sent[0][0] == "person@example.test"
+        assert c.post("/auth/password/reset/request", json={"email": "Person@meiko.vn"}).status_code == 200
+        assert len(sent) == 1 and sent[0][0] == "person@meiko.vn"
         code = sent[0][1]
 
         # Wrong code fails
         assert c.post("/auth/password/reset/confirm", json={
-            "email": "person@example.test", "code": "000000" if code != "000000" else "111111",
+            "email": "person@meiko.vn", "code": "000000" if code != "000000" else "111111",
             "new_password": "new-long-password-2",
         }).status_code == 400
 
         # Valid code updates password, revokes old session, and cannot be replayed
         assert c.post("/auth/password/reset/confirm", json={
-            "email": "person@example.test", "code": code,
+            "email": "person@meiko.vn", "code": code,
             "new_password": "new-long-password-2",
         }).status_code == 200
         assert c.get("/auth/password/session").status_code == 200
         assert c.post("/auth/password/reset/confirm", json={
-            "email": "person@example.test", "code": code,
+            "email": "person@meiko.vn", "code": code,
             "new_password": "new-long-password-3",
         }).status_code == 400
         assert login(c, password="a long new password").status_code == 401
@@ -216,9 +216,9 @@ def test_password_reset_is_refused_from_plain_http_origin(tmp_path):
     ))
     headers = {"origin": "http://localhost:8002", "x-requested-with": "employee-password-auth"}
     with TestClient(app, base_url="http://localhost:8002", headers=headers) as c:
-        assert c.post("/auth/password/reset/request", json={"email": "person@example.test"}).status_code == 403
+        assert c.post("/auth/password/reset/request", json={"email": "person@meiko.vn"}).status_code == 403
         assert c.post("/auth/password/reset/confirm", json={
-            "email": "person@example.test", "code": "123456", "new_password": "a-long-password-9",
+            "email": "person@meiko.vn", "code": "123456", "new_password": "a-long-password-9",
         }).status_code == 403
         assert sent == []
 
@@ -231,7 +231,7 @@ def test_explicit_http_lan_mode_allows_login_and_reset_but_defaults_stay_strict(
         lambda recipient, code: sent.append((recipient, code)),
     )
     options = dict(
-        lookup_employee_id=lambda email: "123456" if email == "person@example.test" else None,
+        lookup_employee_id=lambda email: "123456" if email == "person@meiko.vn" else None,
         rate_limit=lambda *args: None,
         allowed_origin="http://192.168.10.20:8002",
         reset_service=reset,
@@ -253,49 +253,48 @@ def test_explicit_http_lan_mode_allows_login_and_reset_but_defaults_stay_strict(
         assert response.status_code == 200
         assert "Secure" not in response.headers["set-cookie"]
         assert c.get("/auth/password/session").status_code == 200
-        assert c.post("/auth/password/reset/request", json={"email": "person@example.test"}).status_code == 200
+        assert c.post("/auth/password/reset/request", json={"email": "person@meiko.vn"}).status_code == 200
         assert len(sent) == 1
         assert c.post("/auth/password/reset/confirm", json={
-            "email": "person@example.test", "code": sent[0][1], "new_password": "new-long-password-5",
+            "email": "person@meiko.vn", "code": sent[0][1], "new_password": "new-long-password-5",
         }).status_code == 200
         assert c.get("/auth/password/session").status_code == 200
         assert login(c, password="new-long-password-5").status_code == 200
 
 
-def test_provisioned_login_demands_password_change_without_a_session(tmp_path):
+def test_provisioned_login_issues_a_session_without_forcing_change(tmp_path):
     store = EmployeePasswordStore(tmp_path / "p.sqlite")
-    assert store.provision("person@example.test", "123456")
+    assert store.provision("person@meiko.vn", "123456")
     app = FastAPI()
     app.include_router(create_employee_password_router(
         store,
-        lookup_employee_id=lambda email: "123456" if email == "person@example.test" else None,
+        lookup_employee_id=lambda email: "123456" if email == "person@meiko.vn" else None,
         rate_limit=lambda *args: None,
         allowed_origin="https://example.test",
     ))
     headers = {"origin": "https://example.test", "x-requested-with": "employee-password-auth"}
     with TestClient(app, base_url="https://example.test", headers=headers) as c:
-        denied = login(c, password="123456")
-        assert denied.status_code == 403
-        assert denied.json()["detail"]["code"] == "PASSWORD_CHANGE_REQUIRED"
-        assert "set-cookie" not in denied.headers
-        assert c.get("/auth/password/session").status_code == 401
         assert login(c, password="wrong-password-1").status_code == 401
-        assert activate(c).status_code == 200
-        assert login(c).status_code == 200
+        assert c.get("/auth/password/session").status_code == 401
+        result = login(c, password="123456")
+        assert result.status_code == 200
+        assert "HttpOnly" in result.headers["set-cookie"]
+        assert c.get("/auth/password/session").status_code == 200
+        assert store.must_change("person@meiko.vn")
 
 
 def test_http_test_mode_accepts_same_host_origin_only(tmp_path):
     store = EmployeePasswordStore(tmp_path / "p.sqlite")
     router = create_employee_password_router(
         store,
-        lookup_employee_id=lambda email: "123456" if email == "person@example.test" else None,
+        lookup_employee_id=lambda email: "123456" if email == "person@meiko.vn" else None,
         rate_limit=lambda *args: None,
         allowed_origin="http://localhost:8002",
         allow_insecure_http=True,
     )
     app = FastAPI()
     app.include_router(router)
-    body = {"email": "person@example.test", "password": "x"}
+    body = {"email": "person@meiko.vn", "password": "x"}
     base = {"x-requested-with": "employee-password-auth"}
     with TestClient(app, base_url="http://100.64.0.9:8002") as c:
         same = c.post("/auth/password/login", json=body,

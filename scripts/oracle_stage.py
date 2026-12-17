@@ -114,7 +114,9 @@ def populate_mes(db, rows, proofs, stamp):
                    ('oracle-projection:'+table, info['sha256'], info['bytes'], table))
 
 
-def build(rows, base, target):
+def build(rows, base, target, *, extension=None):
+    if extension is not None and target != 'dev':
+        raise ValueError('extended pilot is Dev only')
     if target not in ('dev', 'prod') or set(rows) != set(COLUMNS):
         raise ValueError('target or table list')
     for t, data in rows.items():
@@ -153,6 +155,9 @@ def build(rows, base, target):
             proofs[table].write_text(json.dumps(proof))
         with closing(sqlite3.connect(pair / FILES[0])) as db, db:
             populate_mes(db, rows, {t:p for t,p in proofs.items() if not t.startswith('PW_')}, stamp)
+            if extension is not None:
+                from scripts.oracle_ops import store
+                report['ops'] = store(db, extension)
         proof = work / 'MES_WMS'
         proof.write_text(json.dumps({t:v for t,v in report['sources'].items() if t.startswith('PW_')}))
         with closing(sqlite3.connect(pair / FILES[1])) as db, db:

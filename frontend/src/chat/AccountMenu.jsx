@@ -1,5 +1,5 @@
 import React from "react";
-import { ClipboardList, Eraser, KeyRound, Languages, LogOut, Pause, Play } from "lucide-react";
+import { ShieldCheck, ClipboardList, Eraser, KeyRound, Languages, LogOut, Pause, Play } from "lucide-react";
 import ChatMenu, { MenuItem } from "./ChatMenu.jsx";
 import { qaSurveyHref } from "../qa-survey-route.js";
 

@@ -52,8 +52,7 @@ class EmployeePasswordStore:
     def provision(self, email: str, employee_id: str) -> bool:
         """Create an account whose first password is the employee ID.
 
-        The account is flagged must_change, so it cannot sign in until the
-        owner has replaced the initial password.
+        The legacy must_change flag now indicates a non-blocking reminder.
         """
         if not re.fullmatch(r"[0-9]{6}", employee_id) or employee_id == "000000":
             return False
@@ -96,32 +95,13 @@ class EmployeePasswordStore:
         salt = secrets.token_bytes(16)
         digest = self._hash(new_password, salt, _ITERATIONS)
         try:
-            connection = self._connect()
-            try:
-                connection.execute("BEGIN IMMEDIATE")
-                row = connection.execute(
-                    "SELECT employee_id, must_change FROM employee_passwords WHERE email = ?",
-                    (normalized_email,),
-                ).fetchone()
-                if row is None:
-                    connection.execute(
-                        "INSERT INTO employee_passwords "
-                        "(email, employee_id, salt, password_hash, iterations, must_change) "
-                        "VALUES (?, ?, ?, ?, ?, 0)",
-                        (normalized_email, employee_id, salt, digest, _ITERATIONS),
-                    )
-                elif row[1] and hmac.compare_digest(row[0], employee_id):
-                    connection.execute(
-                        "UPDATE employee_passwords SET salt=?, password_hash=?, "
-                        "iterations=?, must_change=0 WHERE email=?",
-                        (salt, digest, _ITERATIONS, normalized_email),
-                    )
-                else:
-                    connection.execute("ROLLBACK")
-                    return False
-                connection.execute("COMMIT")
-            finally:
-                connection.close()
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT INTO employee_passwords "
+                    "(email, employee_id, salt, password_hash, iterations, must_change) "
+                    "VALUES (?, ?, ?, ?, ?, 0)",
+                    (normalized_email, employee_id, salt, digest, _ITERATIONS),
+                )
         except sqlite3.IntegrityError:
             return False
         return True
@@ -175,7 +155,7 @@ class EmployeePasswordStore:
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT salt,password_hash,iterations FROM employee_passwords "
-                "WHERE employee_id=? AND email=? AND must_change=0", (employee_id, email),
+                "WHERE employee_id=? AND email=?", (employee_id, email),
             ).fetchone()
         if not row or not hmac.compare_digest(self._hash(current, row[0], row[2]), row[1]):
             return False
@@ -183,8 +163,8 @@ class EmployeePasswordStore:
         digest = self._hash(new_password, salt, _ITERATIONS)
         with self._connect() as connection:
             changed = connection.execute(
-                "UPDATE employee_passwords SET salt=?, password_hash=?, iterations=? "
-                "WHERE email=? AND employee_id=? AND password_hash=? AND must_change=0",
+                "UPDATE employee_passwords SET salt=?, password_hash=?, iterations=?, must_change=0 "
+                "WHERE email=? AND employee_id=? AND password_hash=?",
                 (salt, digest, _ITERATIONS, email, employee_id, row[1]),
             ).rowcount
             if not changed or not on_change(connection):

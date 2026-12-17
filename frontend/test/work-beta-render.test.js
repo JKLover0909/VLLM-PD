@@ -5,7 +5,6 @@ import {
   WORK_LEGACY_KEY,
   clearWorkStore,
   readWorkStore,
-  splitToolSteps,
   workStoreKey,
   writeWorkStore,
 } from "../src/chat/work-helpers.js";
@@ -136,14 +135,12 @@ test("welcome is minimal: robot, composer, four flat chips, no duplicate copy", 
   assert.match(source, /className="chat-foot"/);
 });
 
-test("answers use an export dropdown and fold completed tool steps", () => {
+test("answers keep exports and sources without a lookup status footer", () => {
   const source = workspace();
   assert.match(source, /<ExportMenu/);
   assert.doesNotMatch(source, /data-export=/);
-  assert.match(source, /<ToolSteps/);
-  const steps = read("../src/chat/ToolSteps.jsx");
-  assert.match(steps, /<details/);
-  assert.match(steps, /is-warning/);
+  assert.match(source, /className="chat-sources"/);
+  assert.doesNotMatch(source, /<ToolSteps|message\.unverified|message\.workTools|stepsDone/);
 });
 
 test("Work history is namespaced by employee and cleared on identity change", () => {
@@ -207,15 +204,8 @@ test("work history marks interrupted streams and is wiped on logout", () => {
   assert.doesNotThrow(() => clearWorkStore(null, "1"));
 });
 
-test("tool steps: completed ones fold, anything else stays a warning", () => {
-  const { done, warnings } = splitToolSteps([
-    { name: "hr_directory", status: "VERIFIED" },
-    { name: "mes_data", status: "NOT_FOUND" },
-    { name: "wms_inventory", status: "ERROR" },
-    { name: "web_search", status: "VERIFIED" },
-    { name: "research_docs" },
-  ]);
-  assert.deepEqual(done.map((item) => item.name), ["hr_directory", "web_search"]);
-  assert.deepEqual(warnings.map((item) => item.name), ["mes_data", "wms_inventory", "research_docs"]);
-  assert.deepEqual(splitToolSteps(undefined), { done: [], warnings: [] });
+test("live lookup progress is separate from final answer details", () => {
+  const source = workspace();
+  assert.match(source, /event.type === "tool" && event.status === "running"/);
+  assert.doesNotMatch(source, /Một số nguồn chưa được xác minh đầy đủ|検証できないデータを含みます/);
 });

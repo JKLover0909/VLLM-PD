@@ -156,11 +156,17 @@ def create_employee_password_router(
         employee_id = lookup_employee_id(value)
         return (value, employee_id) if employee_id and employee_id != "000000" else None
 
+    def session_profile(email: str, employee_id: str) -> dict | None:
+        person = profile(employee_id) if profile else None
+        if person is None:
+            return None
+        return {**person, "initial_password": store.must_change(email)}
+
     def issue(request: Request, response: Response, email: str, employee_id: str) -> dict:
         if blocked and blocked(employee_id):
             raise HTTPException(403, detail={"code": "ACCOUNT_LOCKED"})
         try:
-            employee = profile(employee_id) if profile else None
+            employee = session_profile(email, employee_id)
             issued = sessions.create(employee_id, ttl_seconds=session_ttl)
         except (sqlite3.Error, HTTPException):
             if request.url.path.endswith(("/activate", "/reset/confirm")):
@@ -178,9 +184,10 @@ def create_employee_password_router(
         resolved = resolve(payload.identifier)
         email = resolved[0] if resolved else payload.identifier
         rate_limit(request, "activate", email)
-        if not resolved or store.status(*resolved) not in {"missing", "must_change"} or not store.activate(
-            *resolved, payload.password, payload.new_password
-        ):
+        # Legacy activation is only for absent accounts, never a password-change bypass.
+        if ("@" not in payload.identifier or not resolved
+                or store.status(*resolved) != "missing"
+                or not store.activate(*resolved, payload.password, payload.new_password)):
             rate_limit(request, "activate:failed", email)
             raise HTTPException(400, "Activation failed")
         return issue(request, response, *resolved)
@@ -188,7 +195,7 @@ def create_employee_password_router(
     @router.post("/login")
     def login(payload: LoginInput, request: Request, response: Response) -> dict:
         check_origin(request)
-        resolved = resolve(payload.identifier)
+        resolved = resolve(payload.identifier) if re.fullmatch(r"[^@\s]+@meiko\.vn", payload.identifier) else None
         subject = resolved[0] if resolved else payload.identifier
         rate_limit(request, "login", subject)
         def invalid() -> HTTPException:
@@ -200,13 +207,13 @@ def create_employee_password_router(
         if state == "conflict":
             raise invalid()
         if state == "missing":
-            if payload.password == resolved[1]:
-                raise HTTPException(403, detail={"code": "PASSWORD_CHANGE_REQUIRED"})
-            raise invalid()
+            if payload.password != resolved[1]:
+                raise invalid()
+            # Directory additions need a persistent account before issuing a session.
+            if not store.provision(*resolved) and store.status(*resolved) != "must_change":
+                raise invalid()
         if not store.verify(*resolved, payload.password):
             raise invalid()
-        if state == "must_change":
-            raise HTTPException(403, detail={"code": "PASSWORD_CHANGE_REQUIRED"})
         return issue(request, response, *resolved)
 
     @router.post("/change", status_code=204)
@@ -235,10 +242,13 @@ def create_employee_password_router(
     def session_info(request: Request, response: Response) -> dict:
         session = get_session(request)
         response.headers["Cache-Control"] = "no-store"
+        email = store.email_for_employee(session.employee_id)
+        if not email:
+            raise HTTPException(401, "Authentication required")
         return {
-            "email": store.email_for_employee(session.employee_id),
+            "email": email,
             "employee_id": session.employee_id,
-            "employee": profile(session.employee_id) if profile else None,
+            "employee": session_profile(email, session.employee_id),
         }
 
     @router.post("/session")

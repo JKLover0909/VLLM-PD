@@ -8,7 +8,23 @@
 
 ## Current state
 
-- **Oracle MKHC (2026-12-16):** Đã chuyển Dev sang cặp snapshot mới sau kiểm tra staging và backup. Work chọn mẫu nối vật tư MES với WMS cùng batch khi không có audit. MMS vẫn lấy máy độc lập qua Views API. Chưa chuyển dữ liệu Production; phải xuất riêng `--target prod`.
+- **Admin Dev 2026-12-17:** trang quản trị `/admin` đã chạy trên Dev (owner theo tài khoản nhân viên chỉ định, gitignored). Ghi metadata-only vào `data/admin_analytics.sqlite`; chưa commit, chưa đụng Production. Xem entry phiên dưới.
+
+- **Work Dev 2026-12-17:** không hiển thị khối tổng kết công cụ cuối câu trả lời; vẫn có nguồn và trạng thái đang xử lý.
+
+- **Đăng nhập Dev 2026-12-17:** chỉ dùng email công ty làm tên đăng nhập cả trước và sau đổi mật khẩu. Mã nhân viên chỉ là mật khẩu ban đầu. Thay thế hướng dẫn đăng nhập bằng ID bên dưới.
+
+- **Chat/Work Dev 2026-12-17:** câu trả lời dài mới hiển thị dần, có nút hiện toàn bộ. Không trì hoãn đọc SSE, không phát lại lịch sử. Đã build Dev.
+
+- **Đăng nhập Dev 2026-12-17:** email công ty + mật khẩu ban đầu cho vào thẳng. `must_change` chỉ dùng nhắc tự nguyện trên avatar; dùng mã nhân viên làm tên đăng nhập sau khi đổi mật khẩu. Bản Dev đã build/restart; không đổi tài khoản thật.
+
+- **Work Dev nâng cấp chọn mẫu:** chọn Lot theo dữ liệu được hỏi, báo cáo tổng trước khi rút gọn, web PCB cố định không chứa mã nội bộ, không tự xếp mức rủi ro. Chưa commit.
+
+- **Pilot mở rộng đã vào Dev (2026-12-16):** Có BOM, phiên bản kế hoạch và danh mục thiết bị; WIP cửa sổ thử rỗng, nhật ký WMS thiếu xác nhận index. Giữ đối chiếu MMS qua Views. Cron chỉ tạo staging, không đổi live. Production không đổi.
+
+- **Work nhà máy Dev (2026-12-16):** Ưu tiên Lot có vật tư và mã máy trùng MMS Views, chỉ là ứng viên. Hai tool riêng cho nhân viên. Lịch server chỉ staging Dev, đang chờ reader; không thay DB, không triển khai main.
+
+- **Oracle MKHC (2026-12-16):** Đã chuyển Dev sang cặp snapshot mới sau kiểm tra staging và backup. Work chọn mẫu nối vật tư MES với WMS cùng batch khi không có audit. MMS vẫn lấy máy độc lập qua Views API. Production đã dùng cặp riêng từ Oracle, kiểm tra sau chuyển đổi đạt.
 
 - **Work chọn mẫu (2026-12-16):** `work_sample.py` chọn Lot MES ưu tiên có tham chiếu WMS và máy MMS riêng theo mốc nguồn. Nếu thiếu WMS hay view công đoạn thì trả kết quả từng phần. Production Compose bật web và khai báo WMS, cần bản xuất gốc đã duyệt, không copy dữ liệu Dev.
 
@@ -38,6 +54,65 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 - **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-17 — Trang quản trị Admin (P0–P2) trên Dev
+
+- Thêm `src/api/admin_usage.py` (ghi metadata request/LLM/tool vào `data/admin_analytics.sqlite`, 0600, giữ 90 ngày) và `src/api/admin_console.py` (API `/admin/api/*`: tổng quan, người dùng, request, trực tiếp, phiên, model, tool, báo cáo ngày, sức khỏe hệ thống, chính sách/hạn mức owner-only, CSV export). Không lưu nội dung hội thoại, prompt hay token phiên.
+- `src/api/main.py`: gắn router, task housekeeping, chặn phiên bị khóa, route SPA `/admin`. `employee_password_auth.py`: callback `blocked` khi tài khoản bị khóa. `chat_stream.py`/`work_agent.py`: bọc `tracked()`/`llm()`/`tool()`.
+- Frontend: `frontend/src/admin/Admin.jsx` + `admin.css`, menu AccountMenu hiện "Trang quản trị" khi có quyền; lazy-load tại `/admin`. Đã build Dev.
+- Owner: `data/admin_owner.json` (gitignored, 0600) trỏ tới tài khoản nhân viên được chỉ định; không ghi mật khẩu vào bất kỳ file nào.
+- Kiểm chứng: `tests/test_admin_console.py` 8 test đạt (quyền, CSRF, thu hồi phiên, quota, SSE không rò nội dung, snapshot, MMS lỗi, phiên không lộ token); bộ liên quan 159 test đạt; `scripts/harness-check.sh full` PASS; frontend 179 test + build đạt; Chromium headless 1440/390px qua harness cục bộ với danh bạ giả: đủ 10 tab, không lỗi console, không tràn ngang. Smoke Dev sau restart: `/health` OK, `/admin` 200, `/admin/api/*` 401 khi ẩn danh.
+- Chưa commit, chưa đụng Production. vLLM panel trống vì chưa đặt `ADMIN_VLLM_METRICS_URL`. Cron nightly vẫn chờ tài khoản reader riêng.
+
+### 2026-12-17 — Bỏ khối trạng thái cuối câu trả lời Work
+
+- Bỏ ToolSteps và cảnh báo tổng hợp khỏi giao diện, không sửa SSE/backend. Frontend 179 test đạt, build Dev thành công. Chromium 1440/390px với SSE giả lập VERIFIED, PARTIAL, NOT_FOUND và unverified: vẫn có nội dung và nguồn, không còn khối trạng thái kể cả sau F5.
+
+### 2026-12-17 — Chỉ nhận email công ty ở ô tài khoản
+
+- Form VI/JA đăng nhập và quên mật khẩu dùng email. API login từ chối ID kể cả sau đổi mật khẩu. Giữ tương thích API khôi phục, khách và lời nhắc mật khẩu tự nguyện.
+- 19 test backend liên quan, 179 frontend và harness quick đạt. Đã build và restart app Dev. Chromium 390px kiểm tra nhãn VI/JA và chặn ID/email ngoài miền trước POST. Không thử tài khoản thật.
+
+### 2026-12-17 — Work hiểu thời gian tương đối
+
+- Nguyên nhân: prompt Work không có ngày hiện tại nên model hỏi lại "tháng nào" và ví dụ theo 2025. Thêm `src/api/work_time.py` (Asia/Ho_Chi_Minh): ngày, thứ, hôm nay/hôm qua/tuần này/tuần trước/tháng này/tháng trước/7 ngày qua do server tính, đưa vào system prompt VI/JA. `work_mms._within_anchor` cắt `to_date` về mốc dữ liệu MMS; khoảng nằm hoàn toàn sau mốc thì trả PARTIAL, không coi là không phát sinh.
+- Test: `tests/test_work_time.py` (ranh giới năm, tháng nhuận), prompt trong `test_work_agent.py`, cắt khoảng trong `test_work_mms.py`. Chạy lại hội thoại "Trong tháng này" trên Dev với model thật: gọi MMS ngay với 2026-12-01→2026-12-11, nêu mốc 11/12, chỉ hỏi thêm một câu mở rộng. Chưa test trình duyệt. Chưa commit, Production không đổi. Các file đăng nhập đang sửa trong working tree thuộc phiên khác, không đụng.
+
+### 2026-12-17 — Hiển thị dần phản hồi dài
+
+- Tách hiệu ứng sang AnswerReveal ở frontend, bỏ chia nhỏ và sleep trong query-stream. Giữ nguyên Markdown, lịch sử, copy/export. Robot né bảng, không kéo xuống khi người dùng cuộn lên.
+- Chromium trên Dev với phiên và SSE mô phỏng: Chat 1440px, Work 390px, giảm chuyển động 768px. Đã thử câu ngắn, bảng 80 dòng, cuộn lên, bỏ qua hiệu ứng, F5. Không gọi model hoặc dùng tài khoản thật.
+
+### 2026-12-17 — Thay đổi mật khẩu tự nguyện
+
+- Login/session trả `employee.initial_password`. Ngăn dùng cùng mã ở cả hai ô, không cho dùng `/activate` để đổi mật khẩu tài khoản đã cấp. Đổi mật khẩu giữ phiên hiện tại, xóa nhắc; cảnh báo trên avatar Chat/Work mở dialog, hủy không chặn sử dụng. Mã ban đầu dễ đoán cho đến khi được đổi.
+- Harness full đạt (1356 backend, 175 frontend), build và restart app Dev; Chromium 1440/390 với phản hồi đăng nhập/đổi mật khẩu mô phỏng kiểm tra đăng nhập thẳng, vị trí, F5, hủy, đổi và ẩn nhắc. Không gửi mail, không sửa dữ liệu nhân sự, không triển khai Production.
+
+### 2026-12-16 — Nâng cấp chọn mẫu và tổng hợp Work Dev
+
+- Bổ sung test cho xếp hạng theo dữ liệu, tổng trước rút gọn và mã BOM–MES–WMS, web PCB và nguồn. Full harness 1355 backend, 176 frontend. Restart riêng app Dev, health đạt.
+- Chạy lại ba câu với dữ liệu ẩn danh trước model: thời gian 10.2/4.6/14.7 giây; câu 1 nêu đủ 6/6 máy và 4/4 vật tư; câu 2 có BOM, 10/10 mã vật tư, 8/8 mã ba nguồn; câu 3 có ba truy vấn PCB, 3 URL được thêm cuối bài, không tự xếp mức rủi ro. Mô hình chưa gắn URL ngay trong từng mục; câu 3 sót 1/2 máy và 2/10 vật tư. Không kiểm thử browser.
+
+### 2026-12-16 — Test ba báo cáo Work Dev
+
+- Test ASGI trong container, tài khoản giả lập, nguồn thật, ẩn danh/thay số liệu trước khi tổng hợp bằng model thật. Không kiểm tra browser hay phiên đăng nhập thật. 83 test mục tiêu đạt. Ba câu đều kết thúc SSE, lặp câu web cũng hoàn tất.
+- Câu 1 thiếu factory_lot_report nên chỉ thấy máy và vật tư trùng. Câu 2 chọn Lot thiếu BOM dù có ứng viên tốt hơn. Câu 3 truy vấn web OEE chung, không có URL trong nội dung cả hai lần, có nhận định rủi ro thiếu cơ sở. Cần tách thiếu bằng chứng khỏi rủi ro sản xuất.
+
+### 2026-12-16 — Áp dụng pilot mở rộng trên Dev
+
+- Đối chiếu manifest, số dòng, integrity, FK, nguồn và batch; xác minh báo cáo trên staging trước backup và thay cặp khi app Dev dừng. Health đạt sau start. Không commit/push.
+- 83 test mục tiêu đạt. Smoke backend Dev đọc được BOM và phiên bản kế hoạch cùng Lot, kịch bản tồn với nhu cầu giả định, và mã máy trùng qua MMS Views. Không kiểm thử LLM/UI. Không dùng danh mục Oracle MMS thay Views, không suy đạt QA từ mã.
+
+### 2026-12-16 — Pilot P0–P2, chỉ Dev
+
+- `scripts/oracle_ops.py` + `scripts/oracle-nightly.sh`: cron 02:15 UTC+7 trên máy AI, chỉ export-dev, bỏ qua khi thiếu cấu hình. Đã thử nhánh chờ reader. Cần người vận hành chạy pilot; chưa kiểm chứng truy vấn mở rộng với Oracle thật.
+- `work_factory.py`, `work_sample.py`, `work_links.py`, `work_agent.py`, `main.py`, nhãn Work: đối chiếu máy theo Lot, báo cáo Lot, kịch bản tồn có điều kiện. Smoke Dev qua registry: trùng mã máy, tồn theo mã có dữ liệu, MMS trạng thái một phần, downtime không tìm thấy. Không gọi LLM.
+- Harness full 1352 backend, 176 frontend; build frontend, restart Dev và health đạt. Không thay dữ liệu live, chưa commit. Phần mở rộng chỉ test fixture; xem tài liệu bàn giao mục 14.
+
+### 2026-12-16 — Production MKHC đã chuyển sang bộ Oracle riêng
+
+- Main và Dev chạy `dc9256d`. Đã kiểm tra cả hai SQLite đúng target prod, cùng batch, backup MES và ghi nhận WMS trước đó chưa có. Chỉ dừng/start app Production. Không sao chép dữ liệu Dev.
+- Health hai app đạt; smoke qua Work Production đọc được Lot và dòng tồn theo mã vật tư. MMS phản hồi PARTIAL cho máy mẫu, downtime NOT_FOUND. Không gọi LLM; chưa có nhật ký giao dịch và chưa chứng minh máy mẫu thuộc Lot.
 
 ### 2026-12-16 — Áp dụng snapshot Oracle trên Dev
 

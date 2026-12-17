@@ -1,5 +1,4 @@
-// Work history helpers: tab-only (sessionStorage) history namespaced per employee,
-// plus the pure split between folded tool steps and visible warnings.
+// Work history helpers: tab-only (sessionStorage) history namespaced per employee.
 import { emptyStore } from "./chat-store.js";
 
 export const WORK_KEY_PREFIX = "meibook-work-v2:";
@@ -73,15 +72,4 @@ export function writeWorkStore(storage, owner, store) {
   } catch {
     // Quota or blocked storage: history then lives in memory only.
   }
-}
-
-// Completed (VERIFIED) steps fold away; everything else is a warning that stays visible.
-export function splitToolSteps(items) {
-  const done = [];
-  const warnings = [];
-  for (const item of Array.isArray(items) ? items : []) {
-    if (item?.status === "VERIFIED") done.push(item);
-    else if (item) warnings.push(item);
-  }
-  return { done, warnings };
 }

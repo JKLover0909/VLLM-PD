@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-17",
   "description": "Feature inventory for session handoff. Update status/verified only for checks that actually ran. No secrets, employee IDs/names, or real HR/MES values.",
   "status_values": [
     "implemented",
@@ -94,7 +94,7 @@
       "status": "implemented",
       "enabled": {
         "dev": true,
-        "prod": false
+        "prod": true
       },
       "flags": [
         "MES_WMS_DATABASE_ENABLED"
@@ -117,7 +117,7 @@
         "date": "2026-12-16",
         "level": "smoke"
       },
-      "notes": "Dev Oracle snapshot verified; Production flag enabled but requires a separate production batch.",
+      "notes": "Separate Dev and Production Oracle snapshots verified via Work. Current balances only, no transaction audit or archive.",
       "git_state": "committed"
     },
     {
@@ -442,10 +442,10 @@
         "frontend/test/password-login.test.js"
       ],
       "verified": {
-        "date": "2026-12-16",
-        "level": "unit"
+        "date": "2026-12-17",
+        "level": "smoke"
       },
-      "notes": "Email or six-digit employee ID resolves through the HR directory to one account store. Initial or reset flows create the account when absent and then sign in. Reset delivery keeps the previous valid code until the mail provider accepts the new one. Signed-in password change does not need email. Only failed logins count toward limits. Session expiry restores a text draft for the same employee. Verified with synthetic stores and mocked auth responses; no real email was sent. Dev HTTP is for testing only.",
+      "notes": "Use company email with initial password; no forced change. A sidebar reminder persists until change/reset. Login requires a company email even after a password change. Reset delivery keeps the previous valid code until the mail provider accepts the new one. Signed-in password change does not need email. Only failed logins count toward limits. Session expiry restores a text draft for the same employee. Verified with synthetic stores and mocked auth responses; no real email was sent. Dev HTTP is for testing only.",
       "git_state": "untracked"
     },
     {
@@ -707,6 +707,8 @@
         "frontend/src/chat/chat-store.js",
         "frontend/src/chat/chat-stream.js",
         "frontend/src/chat/chat.css",
+        "frontend/src/chat/AnswerReveal.jsx",
+        "frontend/src/chat/answer-reveal.js",
         "frontend/src/main.jsx",
         "frontend/src/chat/model-pref.js",
         "src/api/main.py",
@@ -717,6 +719,7 @@
         "frontend/test/chat-presence.test.js",
         "frontend/test/chat-store.test.js",
         "frontend/test/chat-stream.test.js",
+        "frontend/test/answer-reveal.test.js",
         "frontend/test/chat-files.test.js",
         "frontend/test/chat-export.test.js",
         "frontend/test/model-pref.test.js",
@@ -725,7 +728,7 @@
         "frontend/test/work-beta-render.test.js"
       ],
       "verified": {
-        "date": "2026-12-16",
+        "date": "2026-12-17",
         "level": "smoke"
       },
       "notes": "GET /ui/config supplies public catalog and flags. Work uses /work/stream, not the retired mode tabs. QA survey remains available. No silent fallback to legacy Work.",
@@ -750,6 +753,9 @@
         "src/api/work_links.py",
         "src/api/work_plan.py",
         "src/api/work_sample.py",
+        "src/api/work_factory.py",
+        "scripts/oracle_ops.py",
+        "scripts/oracle-nightly.sh",
         "Markdowns/MMS_SCHEMA_SURVEY.md",
         "config/work_links.json",
         "frontend/src/chat/ChatWorkspace.jsx",
@@ -762,6 +768,7 @@
         "tests/test_work_tools.py",
         "tests/test_work_mms.py",
         "tests/test_work_links.py",
+        "tests/test_factory_ops.py",
         "frontend/test/work-beta-render.test.js",
         "agents/agent-platform/agent/tests/mms/test_tools_read.py"
       ],
@@ -771,6 +778,32 @@
       },
       "notes": "Unified Work; employee-only sample selection across MES/WMS/MMS, bounded public web lookup. Production WMS snapshot pending; automatic web, Research preference. Employee-only cross-domain lookup: single Lot resolves through WMS production_lot_id and transaction header item_code, never by MES product substitution. MMS material_id lookup requires a usage month; both relationships provisional. Read-only checks with Dev snapshots and 69 targeted Work/SSE tests passed. See Markdowns/MMS_SCHEMA_SURVEY.md. Machine/process mapping and QA integration pending.",
       "git_state": "untracked"
+    },
+    {
+      "id": "admin.console",
+      "title": "Trang quản trị Admin (metadata-only)",
+      "status": "implemented",
+      "enabled": true,
+      "flags": [
+        "EMPLOYEE_PASSWORD_AUTH_ENABLED",
+        "EMPLOYEE_AUTH_ENFORCED"
+      ],
+      "entry_points": [
+        "src/api/admin_console.py",
+        "src/api/admin_usage.py",
+        "frontend/src/admin/Admin.jsx",
+        "data/admin_owner.json (gitignored, tạo lúc chạy)",
+        "GET /admin",
+        "GET /admin/api/*",
+        "POST /admin/api/policy",
+        "POST /admin/api/retention"
+      ],
+      "tests": [
+        "tests/test_admin_console.py"
+      ],
+      "verified": "unit",
+      "notes": "2026-12-17: 8 unit test đạt; harness-check full PASS; frontend 179 test + build đạt; Chromium headless 1440/390px qua harness cục bộ với danh bạ giả đủ 10 tab, không lỗi console; smoke Dev sau restart (/health, /admin 200, /admin/api 401 ẩn danh). Chưa chạy trên tài khoản thật, chưa commit, chưa đụng Production. vLLM panel trống thiếu ADMIN_VLLM_METRICS_URL; token Work phụ thuộc usage upstream; DISK_LOW đang báo động; cron nightly chờ reader riêng.",
+      "git_state": "uncommitted"
     }
   ]
 }

@@ -297,3 +297,23 @@ def test_state_null_is_not_offline(registry, monkeypatch, state, expected):
         'found': True, 'total': 1, 'data_as_of':'2026-12-11',
         'rows':[{'machine_id':'SYN-01','state_name':None,'state_code':state}]}
     assert work_mms._run('get_machine_current_state', {'machine_id':'SYN-01'}).status == expected
+
+
+def test_range_is_clamped_to_data_anchor(monkeypatch):
+    from datetime import date
+    from types import SimpleNamespace as NS
+    seen = {}
+    monkeypatch.setenv("MMS_VIEW_API_URL", "http://mms.test")
+    monkeypatch.setenv("MMS_VIEW_API_KEY", "k")
+    monkeypatch.setattr(work_mms, "_client", lambda: NS(get_anchor=lambda: NS(as_of_date=date(2026, 12, 11)), s=NS(close=lambda: None)))
+    def fn(_client, **kw):
+        seen.update(kw)
+        return {"rows": [], "total": 0, "found": True, "data_as_of": "2026-12-11"}
+    monkeypatch.setitem(work_mms._MMS_TOOLS, "get_downtime", {"fn": fn})
+    result = work_mms._run("get_downtime", {"machine_id": "M1", "from_date": "2026-12-01", "to_date": "2026-12-17"})
+    assert seen["to_date"] == "2026-12-11" and "cắt từ 2026-12-17" in result.text
+    seen.clear()
+    late = work_mms._run("get_downtime", {"machine_id": "M1", "from_date": "2026-12-14", "to_date": "2026-12-17"})
+    assert not seen and late.status == "PARTIAL" and "sau mốc dữ liệu" in late.text
+    ok = work_mms._run("get_downtime", {"machine_id": "M1", "from_date": "2026-12-01", "to_date": "2026-12-10"})
+    assert seen["to_date"] == "2026-12-10" and "note_range" not in ok.text

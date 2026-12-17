@@ -1,8 +1,12 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isSessionExpired } from "../password-login.js";
+import { isSessionExpired, showPasswordReminder } from "../password-login.js";
 import { saveDraft, takeDraft } from "../session-draft.js";
 import ReactMarkdown from "react-markdown";
+import AnswerReveal from "./AnswerReveal.jsx";
+import { shouldReveal } from "./answer-reveal.js";
+import { prefersReducedMotion } from "../motion.js";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Bot,
@@ -50,7 +54,6 @@ import { resolveChatPresence } from "./chat-presence.js";
 import AccountMenu from "./AccountMenu.jsx";
 import ChatMenu, { MenuItem } from "./ChatMenu.jsx";
 import ExportMenu from "./ExportMenu.jsx";
-import ToolSteps from "./ToolSteps.jsx";
 import {
   WORK_MODEL_KEY,
   clearWorkStore,
@@ -114,7 +117,6 @@ const COPY = {
     workShare: "Chia sẻ lịch sử Work",
     workExport: "Tải lịch sử Work",
     workClear: "Xóa lịch sử Work",
-    workUnverified: "Snapshot/kết quả chưa kiểm chứng — kiểm tra nguồn trước khi dùng.",
     workSource: "Mở nguồn",
     workModel: "Model Work",
     search: "Tìm kiếm",
@@ -165,7 +167,6 @@ const COPY = {
     motionOff: "Bật chuyển động robot",
     survey: "Khảo sát QA",
     changePassword: "Đổi mật khẩu",
-    stepsDone: "{count} bước tra cứu đã hoàn tất",
     ocrTag: "OCR",
     sources: "Nguồn",
     defaultFileQuestion: "Hãy tóm tắt nội dung của tệp đính kèm.",
@@ -199,7 +200,6 @@ const COPY = {
     workShare: "Work履歴を共有",
     workExport: "Work履歴をダウンロード",
     workClear: "Work履歴を削除",
-    workUnverified: "未検証のsnapshotデータです。使用前に参照元を確認してください。",
     workSource: "参照元を開く",
     workModel: "Workモデル",
     search: "チャットを検索",
@@ -250,7 +250,6 @@ const COPY = {
     motionOff: "ロボットの動きをオン",
     survey: "QAアンケート",
     changePassword: "パスワードを変更",
-    stepsDone: "{count}件の検索が完了",
     ocrTag: "OCR",
     sources: "出典",
     defaultFileQuestion: "添付ファイルの内容を要約してください。",
@@ -291,20 +290,12 @@ function fill(template, values) {
   return String(template).replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "");
 }
 
-function workResultLabel(status, ja) {
-  const labels = {
-    VERIFIED: ["Đã đối chiếu nguồn", "参照済み"], UNVERIFIED: ["Chưa xác minh", "未検証"],
-    NOT_FOUND: ["Không tìm thấy", "該当なし"], UNAVAILABLE: ["Chưa kết nối", "利用不可"],
-    DENIED: ["Không có quyền", "権限なし"], ERROR: ["Lỗi truy vấn", "取得エラー"],
-    PARTIAL: ["Dữ liệu một phần", "一部のみ"],
-  };
-  return (labels[status] || labels.UNVERIFIED)[ja ? 1 : 0];
-}
-
 function workToolLabel(name, ja) {
   if (name?.startsWith("mms_")) return "MMS";
   return ({ hr_directory: "HR", mes_data: "MES", wms_inventory: "WMS", web_search: "Web",
     research_docs: "Research", company_docs: ja ? "社内資料" : "Tài liệu công ty",
+    factory_lot_report: ja ? "ロット照合" : "Báo cáo Lot",
+    factory_stock_scenario: ja ? "在庫試算" : "Kịch bản tồn kho",
     chat_attachments: ja ? "添付資料" : "Tệp đính kèm", lookup_work_links: ja ? "コード照合" : "Đối chiếu mã",
   })[name] || name;
 }
@@ -354,7 +345,6 @@ export default function ChatWorkspace({
     workShare: ja ? "Work履歴を共有" : "Chia sẻ lịch sử Work",
     workExport: ja ? "Work履歴をダウンロード" : "Tải lịch sử Work",
     workClear: ja ? "Work履歴を削除" : "Xóa lịch sử Work",
-    workUnverified: ja ? "未検証のsnapshotデータです。使用前に参照元を確認してください。" : "Snapshot/chưa kiểm chứng — hãy đối chiếu nguồn trước khi dùng.",
     workSource: ja ? "参照元を開く" : "Mở nguồn",
     workModel: ja ? "Workモデル" : "Model Work",
     suggestions: (employee?.id === "000000" ? [
@@ -433,6 +423,7 @@ export default function ChatWorkspace({
 
   const abortRef = useRef(null);
   const activeTurnRef = useRef("");
+  const [revealId, setRevealId] = useState("");
   const saveTimerRef = useRef(0);
   const ownerRef = useRef(ownerId);
   const prevOwnerRef = useRef(ownerId);
@@ -489,6 +480,7 @@ export default function ChatWorkspace({
   }
 
   function resetTransient() {
+    setRevealId("");
     inFlight.current = null;
     abortRef.current?.abort();
     abortRef.current = null;
@@ -603,9 +595,10 @@ export default function ChatWorkspace({
     if (el) el.scrollTo({ top: el.scrollHeight, behavior });
   }, []);
 
-  useEffect(() => {
+  const followAnswer = useCallback(() => {
     if (stickRef.current) scrollToEnd("auto");
-  }, [messages, scrollToEnd]);
+  }, [scrollToEnd]);
+  useEffect(followAnswer, [messages, followAnswer]);
 
   useEffect(() => {
     if (!active || !ownerId) return undefined;
@@ -642,6 +635,7 @@ export default function ChatWorkspace({
 
   function startNewChat() {
     if (streaming) return;
+    setRevealId("");
     updateActive((s) => ({ ...s, activeId: "" }));
     setError("");
     setDrawerOpen(false);
@@ -650,6 +644,7 @@ export default function ChatWorkspace({
 
   function openThread(id) {
     if (streaming) return;
+    setRevealId("");
     updateActive((s) => ({ ...s, activeId: id }));
     stickRef.current = true;
     setError("");
@@ -764,6 +759,7 @@ export default function ChatWorkspace({
     inFlight.current = { question, files: attachmentIds.length > 0 };
     abortRef.current = controller;
     activeTurnRef.current = aiId;
+    setRevealId(aiId);
     setStreaming(true);
     setStreamStatus("");
     setError("");
@@ -1084,6 +1080,7 @@ export default function ChatWorkspace({
   const hasVisibleError = Boolean(exportError) || lastAssistant?.status === "error";
   const ThemeIcon = theme === "dark" ? Moon : Sun;
   const hasMessages = messages.length > 0;
+  const reveal = shouldReveal({ current: active && revealId === lastAssistant?.id, status: lastAssistant?.status, motion, reduced: prefersReducedMotion() });
   const beat = deriveLiveHeartbeat({ health, state: "ready", language });
   const footNote = beta
     ? [
@@ -1322,6 +1319,13 @@ export default function ChatWorkspace({
           ))}
         </nav>
 
+        {showPasswordReminder(employee) && onChangePassword && (
+          <button type="button" className="password-reminder" title={copy.changePassword}
+            aria-label={copy.changePassword} onClick={onChangePassword}>
+            <AlertTriangle size={16} aria-hidden="true" />
+            <span className="chat-label">{ja ? "初期パスワードを変更してください" : "Hãy đổi mật khẩu"}</span>
+          </button>
+        )}
         <div className="chat-sidebar-footer">
           {authed && (
             <AccountMenu
@@ -1466,27 +1470,15 @@ export default function ChatWorkspace({
                             <Bot size={18} aria-hidden="true" />
                           </span>
                           <div className="chat-ai-body">
-                            {message.content ? <div className="chat-prose"><ChatMarkdown content={message.content} /></div> : null}
+                            {message.content && message.id === revealId ? (
+                              <AnswerReveal content={message.content} enabled={reveal} follow={followAnswer} language={language}>
+                                <ChatMarkdown content={message.content} />
+                              </AnswerReveal>
+                            ) : message.content ? <div className="chat-prose"><ChatMarkdown content={message.content} /></div> : null}
                             {message.status === "streaming" && !message.content && <p className="chat-thinking">{streamStatus || copy.thinking}</p>}
                             {describeMeta(message.info, language).map((line) => (
                               <p key={line} className="chat-info">{line}</p>
                             ))}
-                            {beta && (message.workScope || message.workTools?.length) ? (
-                              <ToolSteps
-                                steps={message.workTools}
-                                scopeLabel={message.workScope
-                                  ? `${copy.workScope}: ${message.workScope.length > 1 ? copy.workScopeAll
-                                    : message.workScope[0] === "company" ? copy.workScopeCompany : copy.workScopeResearch}`
-                                  : ""}
-                                describe={(item) => `${workToolLabel(item.name, ja)} · ${workResultLabel(item.status, ja)}`}
-                                summary={(count) => (count ? fill(copy.stepsDone, { count }) : copy.workScope)}
-                              />
-                            ) : null}
-                            {beta && message.unverified && (
-                              <p className="chat-info is-warning">
-                                {ja ? "検証できないデータを含みます。" : "Một số nguồn chưa được xác minh đầy đủ. Hãy xem trạng thái từng nguồn."}
-                              </p>
-                            )}
                             {message.sources?.length ? (
                               <details className="chat-sources" open={!beta}>
                                 <summary className="chat-sources-title"><ExternalLink size={14} aria-hidden="true" /> {copy.sources} ({message.sources.length})</summary>

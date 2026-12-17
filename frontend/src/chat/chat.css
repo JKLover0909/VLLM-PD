@@ -259,6 +259,26 @@ html[data-theme="dark"] .chat-surface {
   font-size: 13px;
 }
 
+.chat-sidebar .password-reminder {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 6px;
+  min-height: 38px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--chat-warning);
+  background: color-mix(in srgb, var(--chat-warning) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chat-warning) 24%, transparent);
+}
+.chat-sidebar .password-reminder:hover {
+  background: color-mix(in srgb, var(--chat-warning) 16%, transparent);
+}
+.password-reminder svg { flex: none; }
+
 .chat-sidebar-footer {
   display: flex;
   align-items: center;
@@ -756,6 +776,30 @@ html[data-theme="dark"] .surface-switch button.is-active {
   line-height: 1.55;
 }
 
+/* Keep the robot clear of text while the answer scrolls into view. */
+.chat-stage:has(.answer-viewport.is-revealing) .roaming-robot {
+  transform: translate3d(6px, 10px, 0) !important;
+  transition: none;
+}
+.chat-stage:has(.answer-viewport.is-revealing) .chat-ai-avatar { visibility: hidden; }
+.answer-viewport > .chat-prose { display: flow-root; }
+.answer-viewport.is-revealing {
+  overflow: clip;
+  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
+}
+.chat-ai-body .answer-reveal-all {
+  position: absolute;
+  inset-inline-end: 16px;
+  bottom: 10px;
+  z-index: 3;
+  padding: 8px 12px;
+  color: var(--chat-accent);
+  font-size: 13px;
+  background: var(--body-bg);
+  border: 1px solid var(--chat-border);
+  border-radius: 20px;
+}
+
 .chat-prose {
   line-height: 1.7;
   font-size: 15.5px;
@@ -1117,39 +1161,6 @@ html[data-theme="dark"] .chat-send.is-stop {
   margin: 8px 0 0;
   color: var(--chat-muted);
   font-size: 12.5px;
-}
-
-.chat-info.is-warning {
-  padding-left: 8px;
-  border-left: 2px solid var(--chat-warning);
-  color: var(--chat-warning);
-}
-
-.chat-tool-steps {
-  margin-top: 8px;
-}
-
-.chat-tool-done summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  color: var(--chat-muted);
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.chat-tool-done summary svg {
-  color: #16a34a;
-}
-
-.chat-tool-done ul {
-  margin: 2px 0 0 20px;
-  padding: 0;
-  list-style: none;
-  color: var(--chat-muted);
-  font-size: 12.5px;
-  line-height: 1.7;
 }
 
 .chat-sources {

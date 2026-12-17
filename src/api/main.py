@@ -202,7 +202,7 @@ from src.api.abnormal_agent import router as abnormal_router
 from src.api.account_auth import create_account_router
 from src.api.google_auth import create_google_auth_router
 from src.api import chat_stream, work_agent
-from src.api import admin_console, work_links, work_mms
+from src.api import admin_console, work_factory, work_links, work_mms
 from src.rag import gpu_reserve
 from src.api.work_tools import build_backends
 from src.api.chat_stream import router as chat_router
@@ -4547,6 +4547,7 @@ if config.WORK_AGENT_ENABLED:
     if work_mms.configured():
         work_agent.register_tools(work_mms.MMS_TOOLS)
     work_agent.register_tools(work_links.LINKS_TOOLS)
+    work_agent.register_tools(work_factory.TOOLS)
     work_agent.configure(
         verify_employee=verify_mkac_employee,
         rate_limiter=enforce_rate_limit,
@@ -4557,6 +4558,7 @@ if config.WORK_AGENT_ENABLED:
                 lambda: rag_pipeline,
             ),
             **work_links.build_backends(mappings=work_links.configured_mappings()),
+            **{tool.name: work_factory.run for tool in work_factory.TOOLS},
             **(
                 work_mms.build_backends()
                 if work_mms.configured()

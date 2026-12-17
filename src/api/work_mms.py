@@ -12,6 +12,7 @@ import importlib
 import json
 import os
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -84,6 +85,27 @@ def _client() -> MmsViewClient:
     )
 
 
+def _within_anchor(client, args: dict[str, Any]):
+    """Never query MMS past its data mark; a later range would look like 'no events'."""
+    if "to_date" not in args:
+        return args, None
+    try:
+        end = date.fromisoformat(str(args["to_date"]))
+        anchor = client.get_anchor().as_of_date
+    except Exception:
+        return args, None
+    if end <= anchor:
+        return args, None
+    if "from_date" in args:
+        try:
+            if date.fromisoformat(str(args["from_date"])) > anchor:
+                return args, "after_anchor"
+        except ValueError:
+            return args, None
+    fixed = {**args, "to_date": anchor.isoformat()}
+    return fixed, {"requested_to": str(args["to_date"]), "to_date": anchor.isoformat()}
+
+
 def _run(name: str, args: dict[str, Any]) -> ToolResult:
     if not configured():
         return ToolResult("Nguồn dữ liệu MMS chưa được cấu hình.", status="UNAVAILABLE")
@@ -91,7 +113,15 @@ def _run(name: str, args: dict[str, Any]) -> ToolResult:
     if name not in _MMS_READ_TOOL_NAMES or spec is None:
         return ToolResult("Công cụ MMS không hợp lệ.", status="ERROR")
     client = _client()
+    adjusted = None
     try:
+        args, adjusted = _within_anchor(client, args)
+        if adjusted == "after_anchor":
+            return ToolResult(
+                "Khoảng ngày yêu cầu nằm hoàn toàn sau mốc dữ liệu MMS; chưa có dữ liệu để trả lời. "
+                "Không coi là không phát sinh.", status="PARTIAL",
+                details={"range_adjusted": adjusted},
+            )
         data = spec["fn"](client, **args)
     except Exception as exc:  # do not expose upstream response details
         return ToolResult(
@@ -108,6 +138,12 @@ def _run(name: str, args: dict[str, Any]) -> ToolResult:
         else "MMS · dữ liệu chưa xác định mốc"
     )
     payload = dict(data)
+    if isinstance(adjusted, dict):
+        payload["range_adjusted"] = adjusted
+        payload["note_range"] = (
+            f"Khoảng ngày được cắt từ {adjusted['requested_to']} xuống {adjusted['to_date']} "
+            "vì MMS chỉ có dữ liệu đến mốc này; không coi các ngày sau đó là không phát sinh."
+        )
     missing_state = (name == 'get_machine_current_state' and data.get('found') and not any(
         row.get('state_code') is not None or row.get('state_name')
         for row in data.get('rows') or [] if isinstance(row, dict)

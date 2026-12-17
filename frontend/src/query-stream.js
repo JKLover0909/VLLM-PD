@@ -1,37 +1,3 @@
-const TOKEN_DRIP_MIN_LENGTH = 60;
-const TOKEN_DRIP_MAX_CHUNKS = 24;
-const TOKEN_DRIP_DELAY_MS = 35;
-
-function sleep(ms, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException("Aborted", "AbortError"));
-      return;
-    }
-    const timer = setTimeout(() => {
-      if (signal) signal.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    function onAbort() {
-      clearTimeout(timer);
-      reject(new DOMException("Aborted", "AbortError"));
-    }
-    if (signal) signal.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
-function splitForDrip(text) {
-  const chars = Array.from(text);
-  if (chars.length <= 1) return [text];
-  const chunkCount = Math.min(TOKEN_DRIP_MAX_CHUNKS, chars.length);
-  const size = Math.ceil(chars.length / chunkCount);
-  const parts = [];
-  for (let i = 0; i < chars.length; i += size) {
-    parts.push(chars.slice(i, i + size).join(""));
-  }
-  return parts;
-}
-
 function parseSseBlock(block) {
   const data = [];
   for (const line of block.split("\n")) {
@@ -104,13 +70,7 @@ export async function streamQuery(payload, onEvent, signal, fetchImpl = fetch, e
       throw terminalError(event);
     }
     if (event.type === "done") terminal = true;
-    if (event.type === "token" && event.content?.length >= TOKEN_DRIP_MIN_LENGTH) {
-      for (const part of splitForDrip(event.content)) {
-        await sleep(TOKEN_DRIP_DELAY_MS, signal);
-        onEvent({ ...event, content: part });
-      }
-      return;
-    }
+    // Presentation pacing belongs to AnswerReveal, not the transport.
     onEvent(event);
   }
 

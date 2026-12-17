@@ -495,3 +495,12 @@ def test_sample_handles_web_unavailable_and_explicit_lookup(harness, monkeypatch
     assert events[-1]['type'] == 'done' and len(client.calls) == 1
     assert not harness['backend_calls']
     assert any(i['name']=='web_search' and i['status']=='UNAVAILABLE' for e in events if e['type']=='work_tools' for i in e['items'])
+
+
+def test_system_prompt_has_server_date_not_model_guess(harness):
+    from src.api import work_time
+    client = harness['use']([_reply('ok')])
+    post(harness, question='Cho tôi xem sản xuất trong tháng này')
+    system = client.calls[0]['messages'][0]['content']
+    assert work_time.now().date().isoformat() in system
+    assert 'tháng này:' in system and 'không hỏi lại' in system

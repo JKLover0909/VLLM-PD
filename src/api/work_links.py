@@ -19,11 +19,11 @@ from src.integrations.mes_wms_database import MesWmsDatabase
 
 _GAPS = {
     "machine_id": (
-        "MES không có machine_id. Chỉ tra trạng thái MMS và công đoạn MES "
+        "Ưu tiên mã máy ghi nhận trên Lot MES; nếu thiếu bảng thì dùng công đoạn "
         "được cấu hình; không chứng minh máy đã xử lý Lot."
     ),
     "line_id": (
-        "MES không có line_id. Chỉ tra công đoạn theo ánh xạ tĩnh; "
+        "Mã chuyền MES hoặc ánh xạ tĩnh; "
         "không suy chuyền từ route_id hay process_id."
     ),
     "department_code": (
@@ -253,6 +253,21 @@ def _material(month, value):
         return source
 
 
+def _observed_machine(key, value):
+    if key not in ('machine_id', 'line_id'):
+        return None
+    mes = MesDatabase.from_env()
+    if not mes or not mes.available:
+        return None
+    with closing(_read(mes.db_path)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lot_machines'").fetchone():
+            return None
+        row = db.execute(f"""SELECT COUNT(*),COUNT(DISTINCT l.lot_id) FROM lot_machines m
+            JOIN lots l USING(lot_id,route_id) JOIN v_lot_error_summary v USING(lot_pk)
+            WHERE m.{key} COLLATE BINARY=?""", (value,)).fetchone()
+        return dict(_source('mes', key, 'D_MACHINE'), status='ok', rows=row[0], lots=row[1])
+
+
 def _lookup(key, value, mappings, month=None):
     sources, gaps = [], [_GAPS[key]]
     if key == "department_code":
@@ -268,7 +283,13 @@ def _lookup(key, value, mappings, month=None):
         queries = [("MMS", _machine, value)] if key == "machine_id" else []
         table = mappings.get(key)
         codes = table.get(value) if isinstance(table, dict) else None
-        if (isinstance(codes, (list, tuple)) and 1 <= len(codes) <= 10
+        try:
+            observed = _observed_machine(key, value)
+        except (OSError, sqlite3.Error):
+            observed = None
+        if observed:
+            queries.append(('MES', lambda *_: observed, value))
+        elif (isinstance(codes, (list, tuple)) and 1 <= len(codes) <= 10
                 and all(_valid_code(code) for code in codes)):
             queries.append(("MES", _mes, tuple(dict.fromkeys(codes))))
         else:

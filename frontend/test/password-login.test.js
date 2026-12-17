@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  changePassword, isSessionExpired, normalizeCode, passwordError, activateAccount, confirmPasswordReset, insecureLanOrigin, isInitialPassword, requestPasswordReset, secureLanUrl, loginWithPassword, logoutPasswordSession, validateNewPassword,
+  changePassword, isSessionExpired, normalizeCode, passwordError, showPasswordReminder, confirmPasswordReset, insecureLanOrigin, isInitialPassword, requestPasswordReset, secureLanUrl, loginWithPassword, logoutPasswordSession, validateNewPassword,
 } from "../src/password-login.js";
 
 test("initial password is exactly six digits", () => {
@@ -35,13 +35,11 @@ test("failed login exposes only status", async () => {
   );
 });
 
-test("activation sends initial and new password", async () => {
-  let body;
-  await activateAccount("a@meiko.vn", "123456", "a-long-password-1", async (url, options) => {
-    body = JSON.parse(options.body);
-    return { ok: true, json: async () => ({}) };
-  });
-  assert.deepEqual(body, { identifier: "a@meiko.vn", password: "123456", new_password: "a-long-password-1" });
+test("only employees still using the initial password get the sidebar reminder", () => {
+  assert.equal(showPasswordReminder({ id: "001234", initial_password: true }), true);
+  assert.equal(showPasswordReminder({ id: "001234", initial_password: false }), false);
+  assert.equal(showPasswordReminder({ id: "000000", initial_password: true }), false);
+  assert.equal(showPasswordReminder(null), false);
 });
 
 test("logout refreshes CSRF then posts it", async () => {
@@ -71,29 +69,22 @@ test("plain HTTP on a LAN host is flagged and gets an https URL", () => {
   assert.equal(secureLanUrl({ hostname: "192.168.10.20", pathname: "/" }), "https://192.168.10.20:8443/");
 });
 
-test("a required password change exposes its safe code", async () => {
-  await assert.rejects(
-    loginWithPassword("a@meiko.vn", "123456", async () => ({
-      ok: false, status: 403, json: async () => ({ detail: { code: "PASSWORD_CHANGE_REQUIRED" } }),
-    })),
-    (error) => error.status === 403 && error.code === "PASSWORD_CHANGE_REQUIRED",
-  );
-});
-
-test("only an explicit server challenge starts first-password setup", () => {
+test("login errors never start a required password change", () => {
   assert.equal(passwordError({status:401}), "failed");
   assert.equal(passwordError({status:403}), "origin");
-  assert.equal(passwordError({status:403, code:"PASSWORD_CHANGE_REQUIRED"}), "activate");
   assert.equal(passwordError({status:429}), "limited");
   assert.equal(passwordError(new TypeError()), "network");
 });
 
-test("employee ID or email can be typed with surrounding spaces", async () => {
+test("login rejects employee IDs and non-company domains before sending credentials", async () => {
+  for (const id of ["001234", "name@meiko.vn.example", "a@other.vn"]) {
+    await assert.rejects(loginWithPassword(id, "x", () => assert.fail("unexpected request")), {code:"INVALID_EMAIL"});
+  }
   let body;
-  await loginWithPassword(" 001234 ", "x", async (_url, options) => {
+  await loginWithPassword(" a@meiko.vn ", "x", async (_url, options) => {
     body = JSON.parse(options.body); return { ok: true, json: async () => ({}) };
   });
-  assert.equal(body.identifier, "001234");
+  assert.equal(body.identifier, "a@meiko.vn");
   assert.equal(normalizeCode("12 34-56"), "123456");
 });
 
@@ -101,7 +92,7 @@ test("reset errors expose actionable states and wait time", async () => {
   assert.equal(passwordError({ status: 400, code: "CODE_EXPIRED" }), "codeExpired");
   assert.equal(passwordError({ status: 503, code: "RESET_MAIL_FAILED" }), "mailFailed");
   await assert.rejects(
-    loginWithPassword("a", "b", async () => ({ ok: false, status: 429, json: async () => ({ detail: { retry_after: 31 } }) })),
+    loginWithPassword("a@meiko.vn", "b", async () => ({ ok: false, status: 429, json: async () => ({ detail: { retry_after: 31 } }) })),
     (error) => error.retryAfter === 31 && passwordError(error) === "limited",
   );
 });

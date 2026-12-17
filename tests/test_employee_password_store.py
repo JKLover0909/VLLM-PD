@@ -21,7 +21,7 @@ def test_activation_rejects_short_password_and_guest(tmp_path):
     assert not store.activate("person@example.test", "000000", "000000", "a-long-password")
 
 
-def test_provisioned_account_requires_change_and_cannot_be_reprovisioned(tmp_path):
+def test_provisioned_account_keeps_reminder_until_authenticated_change(tmp_path):
     store = EmployeePasswordStore(tmp_path / "accounts.sqlite")
     assert store.provision("person@example.test", "123456") is True
     assert store.provision("person@example.test", "123456") is False
@@ -32,7 +32,8 @@ def test_provisioned_account_requires_change_and_cannot_be_reprovisioned(tmp_pat
     with pytest.raises(ValueError):
         store.activate("person@example.test", "123456", "123456", "short")
     assert not store.activate("person@example.test", "123456", "654321", "a-long-password-1")
-    assert store.activate("person@example.test", "123456", "123456", "a-long-password-1")
+    assert not store.activate("person@example.test", "123456", "123456", "a-long-password-1")
+    assert store.change("person@example.test", "123456", "123456", "a-long-password-1", on_change=lambda _: True)
     assert store.must_change("person@example.test") is False
     assert not store.verify("person@example.test", "123456", "123456")
     assert store.verify("person@example.test", "123456", "a-long-password-1")

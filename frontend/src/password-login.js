@@ -36,7 +36,9 @@ async function post(path, body, extraHeaders, fetchImpl) {
   }));
 }
 
-// Accepts a company email or a six-digit employee ID; the server resolves it.
+export function isCompanyEmail(value) {
+  return /^[^\s@]+@meiko\.vn$/i.test(normalizeIdentifier(value));
+}
 export function normalizeIdentifier(value) {
   return String(value || "").trim();
 }
@@ -46,13 +48,12 @@ export function normalizeCode(value) {
 }
 
 export async function loginWithPassword(identifier, password, fetchImpl = fetch) {
+  if (!isCompanyEmail(identifier)) throw Object.assign(new Error("Invalid company email"), { code: "INVALID_EMAIL" });
   return post("/auth/password/login", { identifier: normalizeIdentifier(identifier), password: String(password || "") }, null, fetchImpl);
 }
 
-export async function activateAccount(identifier, initialPassword, newPassword, fetchImpl = fetch) {
-  return post("/auth/password/activate", {
-    identifier: normalizeIdentifier(identifier), password: String(initialPassword || ""), new_password: String(newPassword || ""),
-  }, null, fetchImpl);
+export function showPasswordReminder(employee) {
+  return Boolean(employee?.id && employee.id !== "000000" && employee.initial_password === true);
 }
 
 export async function changePassword(current, next, fetchImpl = fetch) {
@@ -75,7 +76,6 @@ export function passwordError(error, fallback = "failed") {
     PASSWORD_SAVED: "resetDone", RESET_PENDING: "pending", CODE_INVALID: "codeInvalid", CODE_EXPIRED: "codeExpired", CODE_EXHAUSTED: "codeExhausted",
     CODE_USED: "codeUsed", RESET_MAIL_FAILED: "mailFailed", RESET_FAILED: "resetFailed",
   };
-  if (error.status === 403 && error.code === "PASSWORD_CHANGE_REQUIRED") return "activate";
   if (codes[error.code]) return codes[error.code];
   if (error.status === 403) return "origin";
   if (error.status === 429) return "limited";

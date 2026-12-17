@@ -113,3 +113,13 @@ test("errors are translated into clear messages", () => {
   assert.equal(formatChatError({ code: "CHAT_MODEL_UNAVAILABLE", message: "Model chat hiện không phản hồi." }, "vi"), "Model chat hiện không phản hồi.");
   assert.match(formatChatError(new TypeError("Failed to fetch"), "vi"), /kết nối/);
 });
+
+test("large SSE bursts reach history intact without artificial token splitting", async () => {
+  const content = "日本語 và tiếng Việt 🚀".repeat(40);
+  const token = { type: "token", content };
+  const events = [];
+  await streamChat({}, event => events.push(event), undefined, async () =>
+    sseResponse(`data: ${JSON.stringify(token)}\n\ndata: {"type":"done"}\n\n`));
+  assert.equal(events.length, 2);
+  assert.deepEqual(events[0], token);
+});

@@ -137,7 +137,10 @@ function App() {
     checking.current = (async () => {
       try {
         const {employee: restored} = await restorePasswordSession();
-        if (restored?.id === owner.id) return;
+        if (restored?.id === owner.id) {
+          if (personRef.current === owner && restored.initial_password !== owner.initial_password) identify(restored);
+          return;
+        }
       } catch (err) {
         if (err.status !== 401) {
           setNotice(ja ? "接続を確認してください。" : "Không thể kiểm tra phiên. Vui lòng kiểm tra kết nối.");
@@ -210,6 +213,7 @@ function App() {
     /> : <main className="workspace-fallback" role="status">Meibook…</main>}
     {changing && employee && !guest && <PasswordDialog employee={employee} language={language} config={config.auth}
       onClose={() => setChanging(false)} onExpired={checkSession} onChanged={() => {
+        identify({ ...employee, initial_password: false });
         setChanging(false); setNotice(ja ? "パスワードを変更しました。" : "Đã đổi mật khẩu. Bạn có thể tiếp tục làm việc.");
       }}/>}
   </>;
