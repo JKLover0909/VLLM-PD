@@ -796,6 +796,7 @@
         "src/api/domain_proxy.py",
         "src/api/main.py",
         "src/api/config.py",
+        "docker-compose.dev.yml",
         "Markdowns/2026-12-17-qa-unified-read-plan.md",
         "Markdowns/2026-12-17-qa-wave2-5m1e-msm-design.md"
       ],
@@ -808,8 +809,8 @@
         "date": "2026-12-18",
         "level": "smoke"
       },
-      "notes": "Merged hungvd/dev into dev (eb0f944), pushed origin/dev. Dev env QA block enabled; 3 domains registered (37 backends, 44 Work tools). Container smoke: Abnormal/5M1E/QA-ETL MSM insight VERIFIED with system scope, guest denied. MSM KONG 192.84.100.67:9000 unreachable from Dev host (dynamic MSM tools UNAVAILABLE); f5_search_reports truncated at 12k chars. Production not deployed from this machine.",
-      "git_state": "committed"
+      "notes": "Merged hungvd/dev into dev (eb0f944), pushed origin/dev; UI labels in 579f075. Dev env QA block enabled; 3 domains registered (37 backends, 44 Work tools). Dev reaches MSM KONG via SSH local forward through mkacai-prod (systemd user unit meibook-msm-tunnel.service, 172.19.0.1:19000 -> 192.84.100.67:9000); compose.dev sets AGENT_DATA_DIR/AGENT_LOG_DIR to /app/data/qa_agent/{data,logs} so vendored MSM CSV/spill writes stay writable. Container smoke: all 7 MSM dynamic tools + 3 insights, Abnormal and 5M1E VERIFIED with system scope, guest denied. f5_search_reports truncated at 12k chars; 5 allowlist-blocked MSM tools not registered. Production not deployed from this machine.",
+      "git_state": "uncommitted"
     },
     {
       "id": "admin.console",
