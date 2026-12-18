@@ -34,6 +34,11 @@ services:
       QDRANT_PORT: "6333"
       LITELLM_URL: http://litellm:4000/v1
       UPLOAD_DIR: /app/uploads
+      # Vendored agent platform (QA tools) writes MSM CSV/spill/TTL cache under
+      # its own data/log dirs; the snapshot mount is read-only, so point them
+      # at the writable data mount (domain-namespaced by agent_core.paths_for).
+      AGENT_DATA_DIR: /app/data/qa_agent/data
+      AGENT_LOG_DIR: /app/data/qa_agent/logs
       MKAC_SOURCE_DIR: /app/documents/MKAC
       MKAC_TEXT_SOURCE_DIR: /app/documents/MKAC-md
       MKAC_MANIFEST_PATH: /app/config/mkac_manifest.json
