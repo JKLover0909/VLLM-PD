@@ -143,6 +143,13 @@ test("answers keep exports and sources without a lookup status footer", () => {
   assert.doesNotMatch(source, /<ToolSteps|message\.unverified|message\.workTools|stepsDone/);
 });
 
+test("Work status labels cover QA tools without exposing raw tool names", () => {
+  const source = workspace();
+  assert.match(source, /startsWith\("abn_"\)\) return "QMS"/);
+  assert.match(source, /startsWith\("f5_"\)\) return "5M1E"/);
+  assert.match(source, /startsWith\("msm_"\)\) return "MSM"/);
+});
+
 test("Work history is namespaced by employee and cleared on identity change", () => {
   const source = workspace();
   assert.doesNotMatch(source, /["']work-beta["']|meibook-work-beta-v1/);

@@ -3,7 +3,8 @@
 The model chooses which read-only tools to call (possibly several, across
 business domains). The tools wrap the existing, tested services; the model
 never receives a database connection or an unchecked SQL execution primitive.
-The external QA/QMS agent intentionally stays out of this surface.
+Read-only QA tools (Abnormal, 5M1E, MSM) are registered from the vendored
+platform only when QA_UNIFIED_TOOLS_ENABLED is on and each domain's env is set.
 """
 
 from __future__ import annotations

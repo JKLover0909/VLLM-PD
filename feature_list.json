@@ -780,6 +780,38 @@
       "git_state": "untracked"
     },
     {
+      "id": "work.qa_unified",
+      "title": "Unified read-only QA tools in Work (Abnormal abn_*, 5M1E f5_*, MSM msm_*) via vendored agent-platform",
+      "status": "implemented",
+      "enabled": {
+        "dev": "env",
+        "prod": "n/a"
+      },
+      "flags": [
+        "QA_UNIFIED_TOOLS_ENABLED",
+        "WORK_AGENT_ENABLED"
+      ],
+      "entry_points": [
+        "src/api/qa_toolkit.py",
+        "src/api/domain_proxy.py",
+        "src/api/main.py",
+        "src/api/config.py",
+        "Markdowns/2026-12-17-qa-unified-read-plan.md",
+        "Markdowns/2026-12-17-qa-wave2-5m1e-msm-design.md"
+      ],
+      "tests": [
+        "tests/test_qa_toolkit.py",
+        "tests/test_qa_work_wiring.py",
+        "tests/test_domain_proxy.py"
+      ],
+      "verified": {
+        "date": "2026-12-18",
+        "level": "smoke"
+      },
+      "notes": "Merged hungvd/dev into dev (eb0f944), pushed origin/dev. Dev env QA block enabled; 3 domains registered (37 backends, 44 Work tools). Container smoke: Abnormal/5M1E/QA-ETL MSM insight VERIFIED with system scope, guest denied. MSM KONG 192.84.100.67:9000 unreachable from Dev host (dynamic MSM tools UNAVAILABLE); f5_search_reports truncated at 12k chars. Production not deployed from this machine.",
+      "git_state": "committed"
+    },
+    {
       "id": "admin.console",
       "title": "Trang quản trị Admin (metadata-only)",
       "status": "implemented",

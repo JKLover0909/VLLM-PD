@@ -8,6 +8,8 @@
 
 ## Current state
 
+- **QA hợp nhất trên Dev (18/12):** `integrate/qa-hung` @ `eb0f944` đã merge fast-forward vào `dev` và push `origin/dev`. Recreate `meibook-web-dev` (evolve `./src` mount, image `meibook-web:dev`); `frontend/dist` build lại (`index-3jBSS1Mm.js`). `.env.docker` Dev thêm block QA (`QA_UNIFIED_TOOLS_ENABLED=true` + 13 key QA, sao từ env server 17/12; backup `.env.docker.bak-20261218-093059`, không in giá trị). Cờ bật, đủ 3 miền đăng ký (Abnormal 6, 5M1E 21, MSM 10 → 37 backend, 44 tool Work). Smoke trong container: `abn_lookup_process`, `abn_open_in_source`, `f5_search_reports`, `f5_lookup_department`, `f5_get_division_workload`, 5 tool catalog 5M1E + 3 insight MSM `VERIFIED` scope `system`; guest `DENIED`. **MSM KONG `192.84.100.67:9000` không có route từ máy Dev** (`No route to host`; server Production thì mở) → các tool MSM dynamic/tra máy (`get_overview`, `search_machines`, ...) `UNAVAILABLE`, 5 tool bị allowlist chặn không đăng ký; insight MSM vẫn chạy qua QA-ETL. `f5_search_reports` trả 12k ký tự bị cắt do `MAX_RESULT_CHARS`. `/health`, `/ui/config`, `/work/models`, `/admin` 200; harness full PASS (1476 backend, 180 frontend). Thêm nhãn trạng thái UI `abn_*`→QMS, `f5_*`→5M1E, `msm_*`→MSM; sửa docstring `work_agent.py`. 5 file Oracle chưa commit vẫn giữ nguyên.
+
 - **Admin Dev 2026-12-17:** trang quản trị `/admin` đã chạy trên Dev (owner theo tài khoản nhân viên chỉ định, gitignored). Ghi metadata-only vào `data/admin_analytics.sqlite`; chưa commit, chưa đụng Production. Xem entry phiên dưới.
 
 - **Work Dev 2026-12-17:** không hiển thị khối tổng kết công cụ cuối câu trả lời; vẫn có nguồn và trạng thái đang xử lý.
@@ -54,6 +56,15 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 - **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-18 — Đưa QA hợp nhất của Hùng vào Dev
+
+- Merge fast-forward `integrate/qa-hung` (`eb0f944`) vào `dev`, push `origin/dev` (`b1a5a5d..eb0f944`); 5 file Oracle chưa commit giữ nguyên trong working tree.
+- `.env.docker` Dev: thêm block QA (14 key, `QA_UNIFIED_TOOLS_ENABLED=true`) sao từ `.env.docker` server Production qua SSH, không in giá trị; backup `.env.docker.bak-20261218-093059`.
+- Recreate `meibook-web-dev` (`docker compose -f docker-compose.dev.yml up -d --no-deps --force-recreate app`); build lại `frontend/dist` (`index-3jBSS1Mm.js`, 180 test frontend).
+- Sửa nhỏ: `workToolLabel` thêm `abn_*`→QMS, `f5_*`→5M1E, `msm_*`→MSM + test; docstring `work_agent.py` mô tả đúng QA tools; thêm mục `work.qa_unified` vào `feature_list.json`.
+- Smoke trong container: 37 QA backend / 44 tool Work; `abn_lookup_process`, `abn_open_in_source`, `f5_search_reports`, `f5_lookup_department`, `f5_get_division_workload`, `f5_get_stale_reports`, `f5_get_bottleneck_steps`, `f5_get_volume_trend`, `msm_get_executive_report`, `msm_get_urgent_actions`, `msm_get_workload_forecast` → `VERIFIED` scope `system`; guest `DENIED`. Còn lỗi môi trường: MSM KONG `192.84.100.67:9000` `No route to host` từ máy Dev (server Production mở) nên tool MSM tra máy trả `UNAVAILABLE`; `f5_search_reports` bị cắt ở 12k ký tự. `/health`, `/ui/config`, `/work/models`, `/admin` 200.
+- `scripts/harness-check.sh full` PASS: 1476 backend test, 180 frontend, pyflakes sạch, Compose Dev `config -q` OK.
 
 ### 2026-12-17 — Trang quản trị Admin (P0–P2) trên Dev
 
