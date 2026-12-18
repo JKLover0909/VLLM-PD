@@ -238,19 +238,47 @@ def prepare_mkhc(pair, target):
     return dest
 
 
-def pull_dev(batch, base):
+def pull_latest_dev(base, now=None):
+    """Only accept today's completed AI-server export, never yesterday's success."""
+    from zoneinfo import ZoneInfo
+
+    zone = ZoneInfo('Asia/Ho_Chi_Minh')
+    report = json.loads(subprocess.check_output([
+        'ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', 'mkacai-prod',
+        'cat ~/meibook-sync/latest-dev-report.json',
+    ], timeout=30))
+    now = now or datetime.now(timezone.utc)
+    finished = datetime.fromisoformat(report['finished'])
+    if (finished.tzinfo is None or finished > now
+            or finished.astimezone(zone).date() != now.astimezone(zone).date()):
+        raise ValueError('no current Dev export')
+    return pull_dev(report['batch'], base, finished=finished)
+
+
+def pull_dev(batch, base, *, finished=None):
     if not re.fullmatch('[0-9a-f]{32}', batch):
         raise ValueError('invalid batch')
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
+    def validate(pair):
+        manifest = verify(pair, 'dev')
+        if finished is not None:
+            created = datetime.fromisoformat(manifest['created_utc'])
+            # The server limits a nightly run to 600 seconds.
+            if created.tzinfo is None or not 0 <= (finished - created).total_seconds() <= 600:
+                raise ValueError('export timestamp mismatch')
+
     if (base / batch).exists():
-        raise FileExistsError('batch exists')
+        if finished is None or (base / batch).is_symlink():
+            raise FileExistsError('batch exists')
+        validate(base / batch)
+        return base / batch
     with tempfile.TemporaryDirectory(dir=base, prefix='.pull-') as tmp:
         pair = Path(tmp) / batch
         pair.mkdir(mode=0o700)
         for name in ('manifest.json', *FILES):
             subprocess.run(['scp','-q','-o','BatchMode=yes',
                             f'mkacai-prod:meibook-sync/export-dev/{batch}/{name}',str(pair / name)], check=True)
-        verify(pair,'dev')
+        validate(pair)
         pair.rename(base / batch)
     return base / batch
 
@@ -264,6 +292,7 @@ def main():
     modes.add_argument('--verify', type=Path)
     modes.add_argument('--prepare-mkhc', type=Path)
     modes.add_argument('--pull-dev', metavar='BATCH')
+    modes.add_argument('--pull-latest-dev', action='store_true', help='stage only today’s verified Dev export (Vietnam time)')
     parser.add_argument('--target', choices=('dev','prod'), required=True)
     args = parser.parse_args()
     if args.prepare_mkhc:
@@ -273,13 +302,20 @@ def main():
         verify(args.verify, args.target)
         print('Validated staged pair only.')
         return
-    if args.pull_dev:
+    if args.pull_dev is not None or args.pull_latest_dev:
         if args.target != 'dev' or ROOT != Path('/home/jkl/Code/VLLM-PD'):
             parser.error('Dev checkout only')
         branch = subprocess.check_output(['git', 'branch', '--show-current'], cwd=ROOT, text=True).strip()
         if branch != 'dev':
             parser.error('not the Dev branch')
-        print(pull_dev(args.pull_dev, ROOT / 'data/staging/oracle'))
+        base = ROOT / 'data/staging/oracle'
+        if args.pull_latest_dev:
+            try:
+                print(pull_latest_dev(base))
+            except ValueError:
+                parser.error('No valid current Dev batch. Check server clock, nightly status and manifest.')
+        else:
+            print(pull_dev(args.pull_dev, base))
         return
     import socket
     if socket.gethostname() != 'mkacai-server' or not sys.stdin.isatty():

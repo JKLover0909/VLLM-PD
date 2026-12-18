@@ -106,6 +106,45 @@ def test_pull_validates_before_publish_and_rejects_wrong_target(tmp_path, monkey
     assert job.verify(dev, 'dev')['overlap']['linked_lots'] == 1
 
 
+def test_latest_dev_rejects_stale_report_before_transfer(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 17, 18, tzinfo=timezone.utc)  # 01:00 next day in VN
+    report = {'finished': '2026-12-17T16:59:59+00:00', 'batch': 'a' * 32}
+    monkeypatch.setattr(job.subprocess, 'check_output', lambda *a, **kw: json.dumps(report))
+    monkeypatch.setattr(job.subprocess, 'run', lambda *a, **kw: pytest.fail('unexpected scp'))
+    for stamp in (report['finished'], '2026-12-17T19:00:00+00:00', '2026-12-18T00:00:00'):
+        report['finished'] = stamp
+        with pytest.raises(ValueError):
+            job.pull_latest_dev(tmp_path / 'dest', now)
+    assert not (tmp_path / 'dest').exists()
+
+
+def test_latest_dev_checks_manifest_and_is_repeatable(tmp_path, monkeypatch):
+    from datetime import datetime, timezone, timedelta
+    import shutil
+    source = job.build(inputs(), tmp_path / 'exports', 'dev')
+    dest = tmp_path / 'dest'
+    now = datetime.now(timezone.utc)
+    report = {'finished': now.isoformat(), 'batch': source.name}
+    monkeypatch.setattr(job.subprocess, 'check_output', lambda *a, **kw: json.dumps(report))
+
+    def transfer(cmd, check):
+        assert check and '/export-dev/' in cmd[-2]
+        shutil.copyfile(source / cmd[-2].split('/')[-1], cmd[-1])
+
+    monkeypatch.setattr(job.subprocess, 'run', transfer)
+    manifest = source / 'manifest.json'
+    original = manifest.read_text()
+    manifest.write_text(json.dumps({**json.loads(original), 'created_utc': (now-timedelta(days=2)).isoformat()}))
+    with pytest.raises(ValueError):
+        job.pull_latest_dev(dest, now)
+    assert not (dest / source.name).exists()
+    manifest.write_text(original)
+    assert job.pull_latest_dev(dest, now) == dest / source.name
+    monkeypatch.setattr(job.subprocess, 'run', lambda *a, **kw: pytest.fail('duplicate transfer'))
+    assert job.pull_latest_dev(dest, now) == dest / source.name
+
+
 def test_unapproved_fields_fail_before_build(tmp_path):
     rows = inputs()
     rows['D_MAIN'][0]['STAFF_NAME'] = 'synthetic'

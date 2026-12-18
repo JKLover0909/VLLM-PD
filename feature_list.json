@@ -114,10 +114,10 @@
         "tests/test_oracle_stage.py"
       ],
       "verified": {
-        "date": "2026-12-16",
+        "date": "2026-12-17",
         "level": "smoke"
       },
-      "notes": "Separate Dev and Production Oracle snapshots verified via Work. Current balances only, no transaction audit or archive.",
+      "notes": "Dev Work opened a matched pair. --pull-latest-dev rejected the stale server report; successful pull tested with fixtures. Nightly staging awaiting reader. Production checkout differs from main; runtime not reverified. Current balances only, no transaction audit or archive.",
       "git_state": "committed"
     },
     {

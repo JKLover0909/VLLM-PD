@@ -2,6 +2,10 @@
 
 **Mốc bàn giao: 16/12/2026 · Nội bộ · Đã áp dụng Dev và Production, xem mục 12–13.** Mốc code tham chiếu: `1686578`. Đọc mục 1 và 8 trước khi tiếp tục. Không lưu mật khẩu, khóa, bản ghi nhân viên hay mẫu dữ liệu sản xuất trong tài liệu này. Không đưa file khảo sát thô, bản xuất hay SQLite vào Git.
 
+**Cập nhật 17/12/2026:** Mục 12–15 ghi lịch sử, không bảo đảm checkout đang phục vụ. Máy AI ở `hungvd/dev`, không phải `main`. Cron 02:15 chỉ tạo staging Dev và đang chờ tài khoản đọc riêng. Báo cáo gần nhất có thể là lần thành công cũ.
+
+Sau preflight Dev, dùng `scripts/meibook-python scripts/oracle_stage.py --target dev --pull-latest-dev`. Lệnh chỉ nhận báo cáo hoàn tất hôm nay theo giờ Việt Nam, không ở tương lai, và manifest tạo không quá 600 giây trước khi hoàn tất. Kiểm tra lại cả cặp nếu đã có sẵn; không đổi live. Ngày tạo batch không phải mốc nghiệp vụ. Xem thêm `ops.unavailable`, `max_observed` và mốc MMS trước khi duyệt. `--pull-dev <batch>` vẫn dành cho đợt chỉ định thủ công, không kiểm tra ngày.
+
 ## 1. Quyết định và việc cần làm tiếp
 
 **Giữ Work Agent và SQLite như hiện nay.** Chưa xây Data Service, chưa để model truy cập Oracle, chưa thay MMS Views API. Dùng máy AI làm nơi kết nối Oracle và tạo **hai bộ snapshot riêng**. Dev kéo bản đã giảm dữ liệu qua SSH. Production dùng bản phát hành cục bộ trên chính máy AI, tạo từ Oracle, không lấy ngược SQLite của Dev. Cùng hợp đồng bảng/view và cùng mã đồng bộ, nhưng quyền, đường dẫn, dữ liệu và nhịp cập nhật độc lập.
