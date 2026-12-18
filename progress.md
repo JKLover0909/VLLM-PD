@@ -12,6 +12,8 @@
 
 - **Oracle 17/12:** Dev đọc được cặp MES/WMS và mốc MMS. Cron máy AI chờ reader; checkout server khác main. Chưa xác minh lại runtime Production. Không tự thay live.
 
+- **Production deploy `dev` (18/12):** thêm `AGENT_DATA_DIR=/app/data/qa_agent/data`, `AGENT_LOG_DIR=/app/data/qa_agent/logs` vào `docker-compose.web.yml` (commit `f992f67`, push `origin/dev`). Trên `mkacai-prod`: checkout nhánh `dev` từ `origin/dev` @ `f992f67` (thay `hungvd/dev` @ `e45f9a5`; `hungvd/dev` vẫn còn), build `frontend/dist` bằng container `node:20-bookworm-slim` (`index-3jBSS1Mm.js`), recreate `meibook-web`. Preflight khớp: project `vllm-pd`, `docker-compose.web.yml`, port 8001, mount `./src`, `./data`, `./frontend/dist`, `agents/agent-platform/*` đúng. Sau recreate: `/health` healthy, Qdrant OK, `mes_database.available=true`, `mes_wms_database.state=READY`, 154 nhân sự; `/health`, `/ui/config`, `/work/models`, `/admin` 200; `admin/api/me` 404 (Production chưa có `data/admin_owner.json` → admin console tắt). Smoke container: đủ 3 miền QA (37 backend), `abn_lookup_process`, `f5_search_reports`, `f5_get_division_workload`, `msm_get_overview`, `msm_search_machines`, `msm_get_executive_report` → `VERIFIED` scope `system`, guest `DENIED`. Đã dọn `data/qa_agent` smoke trên server; checkout sạch khớp `origin/dev`. Không đổi `main`, không restart LiteLLM/qdrant.
+
 - **Admin Dev 2026-12-17:** trang quản trị `/admin` đã chạy trên Dev (owner theo tài khoản nhân viên chỉ định, gitignored). Ghi metadata-only vào `data/admin_analytics.sqlite`; chưa commit, chưa đụng Production. Xem entry phiên dưới.
 
 - **Work Dev 2026-12-17:** không hiển thị khối tổng kết công cụ cuối câu trả lời; vẫn có nguồn và trạng thái đang xử lý.
@@ -58,6 +60,15 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 - **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-18 — Deploy `dev` lên server Production (`mkacai-prod`)
+
+- Local: thêm `AGENT_DATA_DIR`/`AGENT_LOG_DIR` vào `docker-compose.web.yml` (Production cũng bật `QA_UNIFIED_TOOLS_ENABLED`, snapshot mount `:ro`), commit `f992f67`, push `origin/dev`.
+- Server `mkacai-prod` (`/home/mkacai/Code/VLLM-PD`): trước đó nhánh `hungvd/dev` @ `e45f9a5` (checkout sạch), `origin/dev` fast-forward được. Fetch + `git checkout --track origin/dev` → `dev` @ `f992f67`.
+- Build frontend bằng `docker run --rm --user 1000:1000 node:20-bookworm-slim` (host không có node): `npm test` + `npm run build` → `frontend/dist/assets/index-3jBSS1Mm.js`.
+- Recreate `meibook-web` (`docker compose -f docker-compose.web.yml up -d --no-deps --force-recreate app`), chờ `/health` 200 healthy.
+- Smoke container: `QA_UNIFIED_TOOLS_ENABLED=true`, 37 QA backend, `abn_lookup_process`, `f5_search_reports`, `f5_get_division_workload`, `msm_get_overview`, `msm_search_machines`, `msm_get_executive_report` → `VERIFIED` scope `system`; guest `DENIED`. Đã dọn CSV smoke `data/qa_agent`.
+- Ghi chú: Production không có `MSM_KONG_URL` nhưng tới trực tiếp KONG `192.84.100.67:9000`; không có `admin_owner.json` nên admin console chưa bật (404); `/admin` vẫn trả 200 vì route SPA chung. Không đụng `main`, LiteLLM, Qdrant.
 
 ### 2026-12-18 — Đưa QA hợp nhất của Hùng vào Dev
 

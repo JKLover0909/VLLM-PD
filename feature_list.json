@@ -785,7 +785,7 @@
       "status": "implemented",
       "enabled": {
         "dev": "env",
-        "prod": "n/a"
+        "prod": "env"
       },
       "flags": [
         "QA_UNIFIED_TOOLS_ENABLED",
@@ -797,6 +797,7 @@
         "src/api/main.py",
         "src/api/config.py",
         "docker-compose.dev.yml",
+        "docker-compose.web.yml",
         "Markdowns/2026-12-17-qa-unified-read-plan.md",
         "Markdowns/2026-12-17-qa-wave2-5m1e-msm-design.md"
       ],
@@ -809,7 +810,7 @@
         "date": "2026-12-18",
         "level": "smoke"
       },
-      "notes": "Merged hungvd/dev into dev (eb0f944), pushed origin/dev; UI labels in 579f075. Dev env QA block enabled; 3 domains registered (37 backends, 44 Work tools). Dev reaches MSM KONG via SSH local forward through mkacai-prod (systemd user unit meibook-msm-tunnel.service, 172.19.0.1:19000 -> 192.84.100.67:9000); compose.dev sets AGENT_DATA_DIR/AGENT_LOG_DIR to /app/data/qa_agent/{data,logs} so vendored MSM CSV/spill writes stay writable. Container smoke: all 7 MSM dynamic tools + 3 insights, Abnormal and 5M1E VERIFIED with system scope, guest denied. f5_search_reports truncated at 12k chars; 5 allowlist-blocked MSM tools not registered. Production not deployed from this machine.",
+      "notes": "Merged hungvd/dev into dev (eb0f944), pushed origin/dev; UI labels in 579f075. Dev env QA block enabled; 3 domains registered (37 backends, 44 Work tools). Dev reaches MSM KONG via SSH local forward through mkacai-prod (systemd user unit meibook-msm-tunnel.service, 172.19.0.1:19000 -> 192.84.100.67:9000); compose.dev sets AGENT_DATA_DIR/AGENT_LOG_DIR to /app/data/qa_agent/{data,logs} so vendored MSM CSV/spill writes stay writable. Container smoke: all 7 MSM dynamic tools + 3 insights, Abnormal and 5M1E VERIFIED with system scope, guest denied. f5_search_reports truncated at 12k chars; 5 allowlist-blocked MSM tools not registered. Production server (mkacai-prod) pulled dev f992f67 on 2026-12-18 (branch dev from hungvd/dev e45f9a5), frontend dist rebuilt (index-3jBSS1Mm.js), meibook-web recreated; health healthy, WMS READY, 154 employees; compose.web got AGENT_DATA_DIR/AGENT_LOG_DIR; container smoke abn/f5/msm tools VERIFIED, guest DENIED. Production still has no admin_owner.json (admin console inactive) and .env.docker lacks MSM_KONG_URL but uses direct 192.84.100.67:9000 reachable from the server.",
       "git_state": "uncommitted"
     },
     {
