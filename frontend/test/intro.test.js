@@ -1,10 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  formatElapsed,
   handoffTransform,
   introDuration,
-  introForced,
   introStageTilt,
   introVariant,
   shouldPlayIntro,
@@ -28,8 +26,6 @@ test("?intro=0 skips the intro for a single load; ?intro=1 still plays", () => {
   assert.equal(shouldPlayIntro({ search: "?intro=0" }), false);
   assert.equal(shouldPlayIntro({ search: "?mode=mes&intro=0" }), false);
   assert.equal(shouldPlayIntro({ search: "?intro=1" }), true);
-  assert.equal(introForced("?intro=1"), true);
-  assert.equal(introForced("?mode=mes"), false);
 });
 
 test("variant honours reduced motion, save-data and very weak devices only", () => {
@@ -45,16 +41,6 @@ test("variant honours reduced motion, save-data and very weak devices only", () 
 test("reduced intro is short; full intro stays under the 10 s attention limit", () => {
   assert.ok(introDuration("reduced") <= 1000);
   assert.ok(introDuration("full") <= 3000);
-});
-
-test("elapsed time is whole seconds of real wall-clock time", () => {
-  assert.equal(formatElapsed(0), "0 giây");
-  assert.equal(formatElapsed(12_900), "12 giây");
-  assert.equal(formatElapsed(75_000), "1 phút 15 giây");
-  assert.equal(formatElapsed(12_000, "ja"), "12秒");
-  assert.equal(formatElapsed(75_000, "ja"), "1分15秒");
-  assert.equal(formatElapsed(-5), "0 giây");
-  assert.equal(formatElapsed(undefined), "0 giây");
 });
 
 test("handoff flies the intro robot onto the real robot's box", () => {
@@ -76,25 +62,6 @@ test("handoff scale is clamped so a tiny or huge target never distorts", () => {
   const from = { left: 0, top: 0, width: 100, height: 100 };
   assert.equal(handoffTransform(from, { left: 0, top: 0, width: 1, height: 1 }).scale, 0.2);
   assert.equal(handoffTransform(from, { left: 0, top: 0, width: 900, height: 900 }).scale, 2);
-});
-
-test("waiting copy prefers the real backend status and never invents progress", async () => {
-  const { waitingCopy } = await import("../src/intro.js");
-  assert.deepEqual(waitingCopy({ status: "Đang truy vấn MES", elapsedMs: 3000 }), { label: "Đang truy vấn MES", hint: "" });
-  const vi = waitingCopy({ status: "", elapsedMs: 3000 });
-  assert.equal(vi.hint, "");
-  assert.doesNotMatch(vi.label, /đối chiếu|tổng hợp|sắp có|nguồn/i);
-  const ja = waitingCopy({ status: "", elapsedMs: 3000, language: "ja" });
-  assert.match(ja.label, /[぀-ヿ一-龯]/);
-});
-
-test("after 10 s the waiting copy says it can take longer and can be stopped", async () => {
-  const { waitingCopy } = await import("../src/intro.js");
-  assert.equal(waitingCopy({ elapsedMs: 9_999 }).hint, "");
-  assert.match(waitingCopy({ elapsedMs: 10_000 }).hint, /Dừng/);
-  assert.match(waitingCopy({ elapsedMs: 12_000, language: "ja" }).hint, /停止/);
-  // Real status still wins for the label; the hint is time-based only.
-  assert.equal(waitingCopy({ status: "Đang dịch", elapsedMs: 15_000 }).label, "Đang dịch");
 });
 
 test("introStageTilt computes bounded 3D parallax from pointer and skips non-full variants or invalid rects", () => {

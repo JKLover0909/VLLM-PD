@@ -48,7 +48,7 @@ import NeuralCore from "../components/NeuralCore.jsx";
 import RoamingRobot from "../components/RoamingRobot.jsx";
 import { AgentStatus } from "../components/AgentPresence.jsx";
 import { deriveLiveHeartbeat } from "../live-telemetry.js";
-import { isNearBottom } from "../scroll-follow.js";
+import { anchorFollowTop, isNearBottom } from "../scroll-follow.js";
 import { shouldApplyStreamEvent } from "../query-stream.js";
 import { resolveChatPresence } from "./chat-presence.js";
 import AccountMenu from "./AccountMenu.jsx";
@@ -114,14 +114,14 @@ const COPY = {
     workScopeCompany: "Công ty · HR + MES + WMS + chính sách",
     workScopeResearch: "Tài liệu Research",
     workResearchTopic: "Nhóm tài liệu",
-    workShare: "Chia sẻ lịch sử Work",
+    workShare: "Sao chép lịch sử Work (JSON)",
     workExport: "Tải lịch sử Work",
     workClear: "Xóa lịch sử Work",
-    workSource: "Mở nguồn",
     workModel: "Model Work",
+    workUserLabel: "Bạn",
+    workAssistantLabel: "Meibook",
     search: "Tìm kiếm",
     searchHint: "Ctrl K",
-    empty: "Chưa có cuộc trò chuyện nào",
     noMatch: "Không tìm thấy",
     groups: { today: "Hôm nay", week: "7 ngày trước", month: "30 ngày trước", older: "Cũ hơn" },
     work: "Work",
@@ -138,7 +138,7 @@ const COPY = {
     remove: "Xóa",
     confirmRemove: "Xóa cuộc trò chuyện này?",
     chatNote: "Không tra dữ liệu công ty · Lịch sử chỉ lưu trong tab này.",
-    workNote: "Có thể dùng mô hình đám mây khi có lỗi.",
+    workNote: "Tra cứu chỉ đọc; có thể dùng mô hình đám mây khi có lỗi.",
     workWebOn: "Có thể tìm web bên ngoài",
     workWebOff: "Web chưa sẵn sàng",
     mmsOn: "MMS chỉ đọc",
@@ -149,7 +149,6 @@ const COPY = {
     uploading: "Đang tải lên…",
     removeFile: "Gỡ tệp",
     expiredFile: "hết hạn",
-    webPausedNote: "Tìm web đã bị bỏ qua cho tin nhắn này.",
     webNote: "Tìm web gửi câu hỏi ra ngoài.",
     exportWord: "Tải Word",
     exportExcel: "Tải Excel",
@@ -197,14 +196,14 @@ const COPY = {
     workScopeCompany: "社内 · HR + MES + WMS + 規程",
     workScopeResearch: "Research資料",
     workResearchTopic: "資料グループ",
-    workShare: "Work履歴を共有",
+    workShare: "Work履歴をコピー (JSON)",
     workExport: "Work履歴をダウンロード",
     workClear: "Work履歴を削除",
-    workSource: "参照元を開く",
     workModel: "Workモデル",
+    workUserLabel: "あなた",
+    workAssistantLabel: "Meibook",
     search: "チャットを検索",
     searchHint: "Ctrl K",
-    empty: "チャットはまだありません",
     noMatch: "見つかりません",
     groups: { today: "今日", week: "過去7日間", month: "過去30日間", older: "それ以前" },
     work: "Work",
@@ -221,7 +220,7 @@ const COPY = {
     remove: "削除",
     confirmRemove: "このチャットを削除しますか？",
     chatNote: "Chatは社内データを使用しません。履歴はこのタブにのみ保存されます。",
-    workNote: "読み取り専用。メインモデルの障害時はクラウドモデルを利用する場合があります。",
+    workNote: "参照のみ。障害時はクラウドモデルを利用する場合があります。",
     workWebOn: "必要に応じてウェブ検索を使用します",
     workWebOff: "ウェブ検索は利用できません",
     mmsOn: "MMS 読み取り専用",
@@ -232,7 +231,6 @@ const COPY = {
     uploading: "アップロード中…",
     removeFile: "ファイルを外す",
     expiredFile: "期限切れ",
-    webPausedNote: "このメッセージではウェブ検索を行いませんでした。",
     webNote: "ウェブ検索時に質問文を外部サービスへ送信します。",
     exportWord: "Wordで保存",
     exportExcel: "Excelで保存",
@@ -345,10 +343,6 @@ export default function ChatWorkspace({
     workScopeCompany: ja ? "社内データ" : "Dữ liệu công ty",
     workScopeResearch: ja ? "資料" : "Tài liệu",
     workResearchTopic: ja ? "資料グループ" : "Nhóm tài liệu",
-    workShare: ja ? "Work履歴を共有" : "Chia sẻ lịch sử Work",
-    workExport: ja ? "Work履歴をダウンロード" : "Tải lịch sử Work",
-    workClear: ja ? "Work履歴を削除" : "Xóa lịch sử Work",
-    workSource: ja ? "参照元を開く" : "Mở nguồn",
     workModel: ja ? "Workモデル" : "Model Work",
     suggestions: (employee?.id === "000000" ? [
       ["summary", "Tóm tắt tệp", "添付資料の要約", "Tóm tắt tài liệu đính kèm.", "添付資料を要約してください。"],
@@ -397,21 +391,14 @@ export default function ChatWorkspace({
   const [workTopic, setWorkTopic] = useState("general_affairs");
   const [workModelId, setWorkModelId] = useState(() => {
     try {
-      return window.sessionStorage.getItem(WORK_MODEL_KEY) || "vtea";
+      return window.sessionStorage.getItem(WORK_MODEL_KEY) || "";
     } catch {
-      return "vtea";
+      return "";
     }
   });
-  const workModels = workCatalog.length ? workCatalog : [
-    { id: "vtea", label: "vtea-1.2" },
-    { id: "hingon", label: "vtea-1.2-mini" },
-  ];
-  const models = useMemo(
-    () => modelOptions(capabilities).filter(
-      item => !beta || ["vtea", "hingon"].includes(item.id),
-    ),
-    [capabilities, beta],
-  );
+  // The server's /ui/config catalogs are the only source of model ids.
+  const workModels = useMemo(() => modelOptions({ models: workCatalog }), [workCatalog]);
+  const models = useMemo(() => modelOptions(capabilities), [capabilities]);
 
   const [chatModelId, setChatModelId] = useState(() => {
     try {
@@ -421,7 +408,7 @@ export default function ChatWorkspace({
     }
   });
   const activeModelId = beta
-    ? (workModels.some(item => item.id === workModelId) ? workModelId : workModels[0].id)
+    ? (workModels.some((item) => item.id === workModelId) ? workModelId : workModels[0]?.id || "")
     : resolveModelId(models, chatModelId);
 
   const abortRef = useRef(null);
@@ -431,7 +418,11 @@ export default function ChatWorkspace({
   const ownerRef = useRef(ownerId);
   const prevOwnerRef = useRef(ownerId);
   const scrollRef = useRef(null);
-  const stickRef = useRef(true);
+  const jumpShownRef = useRef(false);
+  // While a turn streams: follow the bottom until the prompt hits the top edge.
+  // A manual scroll by the user ends auto-follow for the rest of the turn.
+  const followActiveRef = useRef(false);
+  const programmaticTopRef = useRef(null);
   const textareaRef = useRef(null);
   // ArrowUp/ArrowDown prompt recall: { index, saved } while browsing, IDLE otherwise.
   const recallRef = useRef(IDLE);
@@ -484,6 +475,8 @@ export default function ChatWorkspace({
 
   function resetTransient() {
     setRevealId("");
+    followActiveRef.current = false;
+    programmaticTopRef.current = null;
     inFlight.current = null;
     abortRef.current?.abort();
     abortRef.current = null;
@@ -519,7 +512,7 @@ export default function ChatWorkspace({
       } catch { /* blocked storage */ }
       try { window.sessionStorage.removeItem(WORK_MODEL_KEY); } catch { /* tab-only */ }
       setChatModelId("");
-      setWorkModelId("vtea");
+      setWorkModelId("");
     }
     resetTransient();
     setDrawerOpen(false);
@@ -598,11 +591,85 @@ export default function ChatWorkspace({
     if (el) el.scrollTo({ top: el.scrollHeight, behavior });
   }, []);
 
-  const followAnswer = useCallback(() => {
-    if (stickRef.current) scrollToEnd("auto");
-  }, [scrollToEnd]);
-  useEffect(followAnswer, [messages, followAnswer]);
+  // Auto-scroll while an answer streams: follow the growing bottom, but stop as
+  // soon as the user's prompt reaches the top edge of the viewport. From there
+  // the rest of the answer grows below while the reader starts at the top.
+  const followStream = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || !followActiveRef.current) return;
+    const users = el.querySelectorAll(".chat-msg-user");
+    const prompt = users[users.length - 1];
+    if (!prompt) return;
+    const box = el.getBoundingClientRect();
+    const promptTop = prompt.getBoundingClientRect().top;
+    const margin = 12;
+    if (promptTop - box.top <= margin) {
+      followActiveRef.current = false;
+      return;
+    }
+    const target = anchorFollowTop({
+      scrollTop: el.scrollTop,
+      clientHeight: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+      promptTop,
+      viewportTop: box.top,
+      margin,
+    });
+    if (target == null) return;
+    programmaticTopRef.current = target;
+    el.scrollTo({ top: target, behavior: "auto" });
+  }, []);
 
+  // A new turn follows the answer from the bottom up to the prompt anchor.
+  // One immediate scroll reveals the just-sent prompt; later growth follows.
+  const beginFollow = useCallback(() => {
+    followActiveRef.current = true;
+    jumpShownRef.current = false;
+    setShowJump(false);
+    requestAnimationFrame(() => {
+      scrollToEnd("auto");
+      programmaticTopRef.current = scrollRef.current?.scrollTop ?? null;
+      followStream();
+    });
+  }, [scrollToEnd, followStream]);
+
+  // Non-reveal streaming (motion off / reduced motion) grows via token patches.
+  useEffect(() => {
+    if (streaming) followStream();
+  }, [messages, streaming, streamStatus, followStream]);
+
+  // A fresh page (or a different person/surface) opens at the newest turn,
+  // exactly once; growth afterwards never scrolls by itself.
+  useEffect(() => {
+    if (!ownerId) return;
+    followActiveRef.current = false;
+    requestAnimationFrame(() => {
+      scrollToEnd("auto");
+      jumpShownRef.current = false;
+      setShowJump(false);
+    });
+  }, [ownerId, beta, scrollToEnd]);
+
+  // The reveal animates height without changing messages, so it reports
+  // growth here: follow the bottom until the prompt reaches the top edge,
+  // then keep the view still; a manual scroll earlier already disabled follow.
+  const onAnswerGrowth = useCallback(() => {
+    followStream();
+    const el = scrollRef.current;
+    if (!el) return;
+    const near = isNearBottom({
+      scrollTop: el.scrollTop,
+      clientHeight: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+    });
+    jumpShownRef.current = !near;
+    setShowJump(!near);
+  }, [followStream]);
+
+  // Keep the shortcut listener stable: it reads the latest handlers through a
+  // ref instead of re-subscribing on every streamed token.
+  const keyHandlerRef = useRef({});
+  keyHandlerRef.current = { startNewChat };
   useEffect(() => {
     if (!active || !ownerId) return undefined;
     function onKeyDown(event) {
@@ -615,24 +682,33 @@ export default function ChatWorkspace({
         window.requestAnimationFrame(() => searchRef.current?.focus());
       } else if (mod && event.shiftKey && event.key.toLowerCase() === "o") {
         event.preventDefault();
-        startNewChat();
+        keyHandlerRef.current.startNewChat();
       } else if (event.key === "Escape") {
         setDrawerOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [active, ownerId]);
 
   function handleScroll() {
     const el = scrollRef.current;
     if (!el) return;
+    const programmatic = programmaticTopRef.current != null
+      && Math.abs(el.scrollTop - programmaticTopRef.current) < 1;
+    if (programmatic) {
+      programmaticTopRef.current = null;
+    } else {
+      // A real user scroll during a turn stops auto-follow until the next one.
+      programmaticTopRef.current = null;
+      followActiveRef.current = false;
+    }
     const near = isNearBottom({
       scrollTop: el.scrollTop,
       clientHeight: el.clientHeight,
       scrollHeight: el.scrollHeight,
     });
-    stickRef.current = near;
+    jumpShownRef.current = !near;
     setShowJump(!near);
   }
 
@@ -649,9 +725,14 @@ export default function ChatWorkspace({
     if (streaming) return;
     setRevealId("");
     updateActive((s) => ({ ...s, activeId: id }));
-    stickRef.current = true;
     setError("");
     setDrawerOpen(false);
+    // Switching threads is an explicit navigation: show the newest turn.
+    requestAnimationFrame(() => {
+      scrollToEnd("auto");
+      jumpShownRef.current = false;
+      setShowJump(false);
+    });
   }
 
   function patchMessage(threadId, messageId, patch) {
@@ -766,7 +847,6 @@ export default function ChatWorkspace({
     setStreaming(true);
     setStreamStatus("");
     setError("");
-    stickRef.current = true;
 
     let buffer = "";
     let frame = 0;
@@ -820,25 +900,6 @@ export default function ChatWorkspace({
         if (beta && event.type === "tool" && event.status === "running") {
           const label = workToolLabel(event.name, ja);
           if (label) setStreamStatus(ja ? `${label} を検索中…` : `Đang tra cứu ${label}…`);
-        }
-        if (beta && event.type === "work_tools" && Array.isArray(event.items)) {
-          // Preserve distinct outcomes, but don't repeat the same file-read status.
-          const workTools = event.items.filter((item, index, items) =>
-            items.findIndex(other => other.name === item.name && other.status === item.status) === index);
-          patchMessage(threadId, aiId, { workTools });
-        }
-        if (beta && event.type === "meta") {
-          patchMessage(threadId, aiId, {
-            unverified: Boolean(event.unverified),
-            workScope: event.scope,
-            researchTopic: event.topic,
-            info: {
-              scope: event.scope,
-              researchTopic: event.topic,
-              attachments: event.attachments,
-              web: event.web,
-            },
-          });
         }
         if (event.type === "token" && event.content) {
           buffer += event.content;
@@ -914,6 +975,7 @@ export default function ChatWorkspace({
     recallRef.current = IDLE;
     updatePending(() => []);
     persist();
+    beginFollow();
     run(thread.id, aiId, { question, history, attachmentIds });
   }
 
@@ -934,10 +996,12 @@ export default function ChatWorkspace({
     };
     updateActive((s) => ({ ...upsertThread(s, thread), activeId: thread.id }));
     persist();
+    beginFollow();
     run(thread.id, aiId, { question, history, attachmentIds: activeAttachmentIds(list.slice(0, index + 1)) });
   }
 
   function stop() {
+    followActiveRef.current = false;
     abortRef.current?.abort();
   }
 
@@ -971,15 +1035,17 @@ export default function ChatWorkspace({
   function downloadWorkThread(thread) {
     if (!beta || !thread) return;
     const content = thread.messages
-      .map(message => `${message.role === "user" ? "Bạn" : "Meibook"}:\n${message.content || ""}`)
+      .map(message => `${message.role === "user" ? copy.workUserLabel : copy.workAssistantLabel}:\n${message.content || ""}`)
       .join("\n\n");
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "meibook-work.txt";
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   async function copyMessage(message) {
@@ -1179,7 +1245,7 @@ export default function ChatWorkspace({
                 ))}
               </select>
             )}
-            {beta && (
+            {beta && workModels.length > 0 && (
               <select
                 className="chat-option-select chat-model-select"
                 value={activeModelId}
@@ -1474,7 +1540,7 @@ export default function ChatWorkspace({
                           </span>
                           <div className="chat-ai-body">
                             {message.content && message.id === revealId ? (
-                              <AnswerReveal content={message.content} enabled={reveal} follow={followAnswer} language={language}>
+                              <AnswerReveal content={message.content} enabled={reveal} onGrow={onAnswerGrowth} language={language}>
                                 <ChatMarkdown content={message.content} />
                               </AnswerReveal>
                             ) : message.content ? <div className="chat-prose"><ChatMarkdown content={message.content} /></div> : null}
@@ -1542,7 +1608,7 @@ export default function ChatWorkspace({
                 )}
               </div>
               {showJump && hasMessages && (
-                <button type="button" className="chat-jump" onClick={() => { stickRef.current = true; scrollToEnd("smooth"); setShowJump(false); }} aria-label={copy.scrollDown} title={copy.scrollDown}>
+                <button type="button" className="chat-jump" onClick={() => { jumpShownRef.current = false; scrollToEnd("smooth"); setShowJump(false); }} aria-label={copy.scrollDown} title={copy.scrollDown}>
                   <ArrowDown size={17} aria-hidden="true" />
                 </button>
               )}

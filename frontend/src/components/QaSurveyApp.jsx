@@ -232,6 +232,7 @@ function SurveyFormView({ language, copy, recipient }) {
   const [submittedInfo, setSubmittedInfo] = useState(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const guideTriggerRef = useRef(null);
+  const guideDialogRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -247,6 +248,23 @@ function SurveyFormView({ language, copy, recipient }) {
       if (e.key === "Escape") {
         setGuideOpen(false);
         requestAnimationFrame(() => guideTriggerRef.current?.focus());
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = [
+        ...(guideDialogRef.current?.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ) || []),
+      ].filter((node) => !node.disabled);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -932,7 +950,7 @@ function SurveyFormView({ language, copy, recipient }) {
             if (e.target === e.currentTarget) setGuideOpen(false);
           }}
         >
-          <div className="qs-modal">
+          <div className="qs-modal" ref={guideDialogRef}>
             <div className="qs-modal-head">
               <strong>{copy.headerTitle}</strong>
               <button
@@ -966,6 +984,7 @@ function ResultsDashboardView({ language, copy }) {
   const [data, setData] = useState(null);
   const [noteDrafts, setNoteDrafts] = useState({});
   const [savedNoteId, setSavedNoteId] = useState("");
+  const [actionError, setActionError] = useState("");
 
   const fetchResults = async (targetEmpId, targetKey) => {
     setLoading(true);
@@ -1016,40 +1035,55 @@ function ResultsDashboardView({ language, copy }) {
   };
 
   const handleDownload = async (format) => {
-    const res = await fetch(`/api/surveys/qa/export?format=${format}&lang=${language}`, {
-      headers: {
-        "X-Survey-Employee-Id": empId.trim(),
-        "X-Survey-Admin-Key": adminKey.trim(),
-      },
-    });
-    if (!res.ok) return;
-    const blob = await res.blob();
-    const disposition = res.headers.get("Content-Disposition") || "";
-    const match = disposition.match(/filename="([^"]+)"/);
-    const filename = match ? match[1] : `qa_survey.${format === "markdown" ? "md" : format}`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    setActionError("");
+    try {
+      const res = await fetch(`/api/surveys/qa/export?format=${format}&lang=${language}`, {
+        headers: {
+          "X-Survey-Employee-Id": empId.trim(),
+          "X-Survey-Admin-Key": adminKey.trim(),
+        },
+      });
+      if (!res.ok) {
+        setActionError(rCopy.exportFailed || copy.validation.submitFailed);
+        return;
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : `qa_survey.${format === "markdown" ? "md" : format}`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setActionError(rCopy.exportFailed || copy.validation.submitFailed);
+    }
   };
 
   const handleSaveNote = async (submissionId) => {
-    const res = await fetch(`/api/surveys/qa/submissions/${submissionId}/notes`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Survey-Employee-Id": empId.trim(),
-        "X-Survey-Admin-Key": adminKey.trim(),
-      },
-      body: JSON.stringify({ admin_note: noteDrafts[submissionId] || "" }),
-    });
-    if (res.ok) {
-      setSavedNoteId(submissionId);
-      setTimeout(() => setSavedNoteId(""), 2000);
+    setActionError("");
+    try {
+      const res = await fetch(`/api/surveys/qa/submissions/${submissionId}/notes`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Survey-Employee-Id": empId.trim(),
+          "X-Survey-Admin-Key": adminKey.trim(),
+        },
+        body: JSON.stringify({ admin_note: noteDrafts[submissionId] || "" }),
+      });
+      if (res.ok) {
+        setSavedNoteId(submissionId);
+        setTimeout(() => setSavedNoteId(""), 2000);
+      } else {
+        setActionError(rCopy.noteSaveFailed || copy.validation.submitFailed);
+      }
+    } catch {
+      setActionError(rCopy.noteSaveFailed || copy.validation.submitFailed);
     }
   };
 
@@ -1197,6 +1231,12 @@ function ResultsDashboardView({ language, copy }) {
           </div>
         </div>
       </div>
+
+      {actionError && (
+        <div className="qs-error-banner" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {total === 0 ? (
         <section className="qs-card">

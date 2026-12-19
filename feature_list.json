@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "description": "Feature inventory for session handoff. Update status/verified only for checks that actually ran. No secrets, employee IDs/names, or real HR/MES values.",
   "status_values": [
     "implemented",
@@ -725,10 +725,11 @@
         "frontend/test/model-pref.test.js",
         "frontend/test/robot-path.test.js",
         "tests/test_ui_config.py",
-        "frontend/test/work-beta-render.test.js"
+        "frontend/test/work-beta-render.test.js",
+        "frontend/test/source-preview.test.js"
       ],
       "verified": {
-        "date": "2026-12-17",
+        "date": "2026-12-18",
         "level": "smoke"
       },
       "notes": "GET /ui/config supplies public catalog and flags. Work uses /work/stream, not the retired mode tabs. QA survey remains available. No silent fallback to legacy Work.",
@@ -836,7 +837,7 @@
         "tests/test_admin_console.py"
       ],
       "verified": "unit",
-      "notes": "2026-12-17: 8 unit test đạt; harness-check full PASS; frontend 179 test + build đạt; Chromium headless 1440/390px qua harness cục bộ với danh bạ giả đủ 10 tab, không lỗi console; smoke Dev sau restart (/health, /admin 200, /admin/api 401 ẩn danh). Chưa chạy trên tài khoản thật, chưa commit, chưa đụng Production. vLLM panel trống thiếu ADMIN_VLLM_METRICS_URL; token Work phụ thuộc usage upstream; DISK_LOW đang báo động; cron nightly chờ reader riêng.",
+      "notes": "2026-12-17: 8 unit test đạt; harness-check full PASS; frontend 157 test + build đạt; Chromium headless 1440/390px qua harness cục bộ với danh bạ giả đủ 10 tab, không lỗi console; smoke Dev sau restart (/health, /admin 200, /admin/api 401 ẩn danh). Chưa chạy trên tài khoản thật, chưa commit, chưa đụng Production. vLLM panel trống thiếu ADMIN_VLLM_METRICS_URL; token Work phụ thuộc usage upstream; DISK_LOW đang báo động; cron nightly chờ reader riêng. 2026-12-18: format Prettier, dialog Escape/trap focus, poll dừng khi tab ẩn.",
       "git_state": "uncommitted"
     }
   ]

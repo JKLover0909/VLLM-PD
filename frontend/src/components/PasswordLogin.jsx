@@ -44,7 +44,7 @@ const TEXT = {
     email: "会社メール", password: "パスワード", signIn: "ログイン",
     newPassword: "新しいパスワード", confirm: "新しいパスワード(確認)", save: "保存してログイン",
     guest: "ゲストとして続行", busy: "処理中…", back: "戻る",
-    failed: "アカウントまたはパスワードが正しくありません。初期パスワードは6桁の社員番号です。", tooShort: "新しいパスワードは12文字以上にしてください。",
+    failed: "メールアドレスまたはパスワードが正しくありません。", tooShort: "新しいパスワードは12文字以上にしてください。",
     tooWeak: "社員番号を新しいパスワードにはできません。", mismatch: "確認用パスワードが一致しません。",
     changeHint: "現在のパスワードと新しいパスワード（12文字以上）を入力してください。",
     current: "現在のパスワード", changeSave: "新しいパスワードを保存", changeFailed: "現在のパスワードが正しくありません。",
@@ -174,7 +174,7 @@ export function PasswordLogin({ language, motion, config, onLogin, account, onCl
             onChange={e => { setEmail(e.target.value); setError(""); setRetryAt(0); }} required maxLength={254}
             autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="name@meiko.vn" />
         </label>}
-        {login && <><Secret label={text.password} name="password" text={text}/><small>{text.firstLogin}</small></>}
+        {login && <><Secret label={text.password} name="password" text={text}/>{error === "failed" && <small>{text.firstLogin}</small>}</>}
         {change && <Secret label={text.current} name="password" text={text} focus/>}
         {confirm && <>
           <label className="login-field">{text.resetCode}

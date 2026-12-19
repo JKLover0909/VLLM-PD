@@ -50,14 +50,9 @@ html[data-theme="dark"] .agent-workspace {
 .agent-robot[data-state="error"] { --robot-light: #ffb1a2; }
 .agent-robot[data-state="error"] .robot-mouth { transform: translateY(252px) scaleY(-1); }
 .agent-robot[data-state="stopped"] .robot-eyes { animation: none; transform: scaleY(.5); }
-.agent-presence-name { font: 11px/1.6 "SFMono-Regular", Consolas, monospace; letter-spacing: .16em; color: var(--agent-accent); }
-.agent-presence-name span { opacity: .4; padding-inline: 6px; }
-.agent-workspace .agent-presence-label { color: var(--agent-text); font-size: 17px; font-weight: 700; margin: 6px 0; overflow-wrap: anywhere; }
-.agent-presence-copy small { color: var(--agent-muted); font-size: 12px; }
 @keyframes robot-hover { 50% { transform: translateY(-4px); } }
 @keyframes robot-blink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(.12); } }
 @keyframes robot-pulse { 50% { opacity: .3; } }
-@keyframes agent-arrive { from { transform: translateY(7px); } to { transform: translateY(0); } }
 .agent-robot[data-paused="true"],
 .agent-robot[data-paused="true"] * { animation: none !important; transition: none !important; }
 .agent-workspace[data-motion="false"] *, .agent-workspace[data-motion="false"] *::before { animation: none !important; transition: none !important; }
@@ -66,10 +61,7 @@ html[data-theme="dark"] .agent-workspace {
 }
 .agent-presence.stage { grid-template-columns: auto; justify-items: center; row-gap: 0; width: min(680px, 100%); margin: 0 auto; text-align: center; }
 .agent-presence.stage .agent-stage-visual { width: 132px; }
-.agent-presence.stage .agent-presence-copy { display: grid; justify-items: center; min-width: 0; }
 .agent-workspace .agent-headline { margin: 2px 0 0; color: var(--agent-text); font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
-.agent-presence.stage .agent-presence-label:empty { display: none; }
-.agent-presence.stage .agent-presence-label { margin: 4px 0 0; color: var(--agent-muted); font-size: 13px; font-weight: 500; }
 /* Roaming robot: one robot for the whole workspace. Docking slots keep their
    size so the layout does not jump while the robot is elsewhere. */
 .agent-stage-visual[data-robot-anchor] { aspect-ratio: 240 / 230; }
@@ -113,10 +105,7 @@ html[data-theme="dark"] .agent-workspace {
 /* Motion off / reduced: robot stays docked (handled in JS), no travel, no pops. */
 .agent-workspace[data-motion="false"] .roaming-robot { transition: none; }
 .agent-workspace[data-motion="false"] .roaming-robot-body,
-.agent-workspace[data-motion="false"] .robot-thought i,
-.agent-workspace[data-motion="false"] .message-body,
-.agent-workspace[data-motion="false"] .message-content,
-.agent-workspace[data-motion="false"] .waiting-status { animation: none !important; }
+.agent-workspace[data-motion="false"] .robot-thought i { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .roaming-robot { transition: none !important; }
   .roaming-robot-body, .robot-thought i { animation: none !important; }

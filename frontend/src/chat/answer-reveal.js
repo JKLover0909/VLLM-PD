@@ -8,7 +8,8 @@ export function revealHeight(shown, target, elapsed, running = false) {
   // Small replies and normal incremental token streams need no artificial lag.
   if (remaining <= (running ? 1 : 128)) return target;
   const seconds = Math.min(elapsed, 48) / 1000;
-  // About 15 lines/s, accelerating for unusually large tables and long bursts.
-  const speed = Math.max(410, remaining * 1.05);
-  return Math.min(target, Math.max(52, shown + seconds * speed));
+  // Readable pace scaled to the answer size: a normal answer takes ~5 s, a
+  // giant table ~8 s (capped), instead of snapping in as soon as SSE delivers.
+  const speed = Math.max(200, Math.min(target / 5, 1800));
+  return Math.min(target, shown + Math.max(1, seconds * speed));
 }

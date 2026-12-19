@@ -3,7 +3,9 @@ import { revealHeight } from './answer-reveal.js';
 
 // Only clip the presentation. The complete Markdown, history and export data
 // stay untouched even when a single SSE event contains the entire answer.
-export default function AnswerReveal({ content, enabled, follow, language, children }) {
+// The view itself never scrolls: onGrow lets the workspace follow the growing
+// bottom until the user's prompt reaches the top edge, then stop there.
+export default function AnswerReveal({ content, enabled, onGrow, language, children }) {
   const viewport = useRef(null);
   const prose = useRef(null);
   const [skipped, setSkipped] = useState(false);
@@ -12,6 +14,8 @@ export default function AnswerReveal({ content, enabled, follow, language, child
   const shown = useRef(0);
   const previous = useRef(0);
   const frame = useRef(0);
+  const grow = useRef(onGrow);
+  grow.current = onGrow;
 
   useLayoutEffect(() => {
     const box = viewport.current;
@@ -21,7 +25,7 @@ export default function AnswerReveal({ content, enabled, follow, language, child
       box.style.height = pending ? `${height}px` : "";
       box.classList.toggle("is-revealing", pending);
       if (!pending) setRunning(false);
-      follow();
+      grow.current?.();
     }
     function tick(now) {
       const elapsed = Math.max(0, now - previous.current);
@@ -42,7 +46,7 @@ export default function AnswerReveal({ content, enabled, follow, language, child
         frame.current = requestAnimationFrame(tick);
       }
     }
-  }, [content, enabled, follow, skipped]);
+  }, [content, enabled, skipped]);
   useLayoutEffect(() => () => {
     cancelAnimationFrame(frame.current);
     frame.current = 0;

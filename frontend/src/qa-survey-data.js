@@ -337,6 +337,8 @@ export const QA_SURVEY_COPY = {
       adminNotePlaceholder: "Ghi chú hoặc bản dịch tóm tắt cho cuộc họp...",
       saveNoteBtn: "Lưu ghi chú",
       noteSaved: "Đã lưu",
+      exportFailed: "Không xuất được tệp. Vui lòng thử lại.",
+      noteSaveFailed: "Không lưu được ghi chú. Vui lòng thử lại.",
     },
   },
 
@@ -645,6 +647,8 @@ export const QA_SURVEY_COPY = {
       adminNotePlaceholder: "会議用の要約・翻訳メモを入力...",
       saveNoteBtn: "メモを保存",
       noteSaved: "保存済み",
+      exportFailed: "エクスポートに失敗しました。再度お試しください。",
+      noteSaveFailed: "メモを保存できませんでした。再度お試しください。",
     },
   },
 };

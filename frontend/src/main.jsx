@@ -12,6 +12,7 @@ import { clearWorkStore, WORK_MODEL_KEY } from "./chat/work-helpers.js";
 import { applyTheme, nextTheme, storedTheme } from "./theme-preference.js";
 import { readStoredSurface, resolveInitialSurface, writeStoredSurface } from "./surface.js";
 import { resolveQaSurveyRoute } from "./qa-survey-route.js";
+import { isExternalSource, previewParams } from "./source-preview.js";
 import { loginGuest, logoutPasswordSession, restorePasswordSession } from "./password-login.js";
 
 const Admin = lazy(() => import("./admin/Admin.jsx"));
@@ -31,7 +32,11 @@ function remember(key, value) {
 }
 async function getJson(path, signal) {
   const res = await fetch(path, { signal, cache: "no-store" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    const error = new Error(`HTTP ${res.status}`);
+    error.status = res.status;
+    throw error;
+  }
   return res.json();
 }
 async function restoreEmployee() {
@@ -109,7 +114,10 @@ function App() {
       setConfig({...ui, auth});
       identify(current);
     }
-    start().catch(() => { if (!signal.aborted) setProblem("offline"); });
+    start().catch((error) => {
+      if (signal.aborted) return;
+      setProblem(Number(error?.status) >= 500 ? "server" : "offline");
+    });
     return () => controller.abort();
   }, [retry]);
 
@@ -167,14 +175,11 @@ function App() {
     try { writeStoredSurface(sessionStorage, next); } catch { /* optional */ }
   }
   function preview(source) {
-    if (source.url && /^https?:\/\//i.test(source.url)) {
+    if (isExternalSource(source)) {
       window.open(source.url, "_blank", "noopener,noreferrer");
       return;
     }
-    const mode = source.mode === "research" ? "research" : "mkac";
-    const params = new URLSearchParams({mode, language, session_id:mode, source_scope:"topic",
-      file:source.file || "", page:String(source.page || 1)});
-    window.open(`/sources/preview?${params}`, "_blank", "noopener,noreferrer");
+    window.open(previewParams(source, { language }), "_blank", "noopener,noreferrer");
   }
   const unavailable = problem === "disabled" || (guest && !config?.work_agent.enabled);
   const work = config?.work_agent;
@@ -184,12 +189,42 @@ function App() {
     if (key === "theme.light") return ja ? "ライト" : "Sáng";
     return ja ? "テーマを切り替え" : "Đổi giao diện sáng / tối";
   };
-  if (adminRoute && employee && !employee.initial_password) {
+  if (adminRoute) {
+    const adminDialog = changing && employee && !guest && <PasswordDialog employee={employee} language={language} config={config.auth}
+      onClose={() => setChanging(false)} onExpired={checkSession} onChanged={() => {
+        identify({ ...employee, initial_password: false });
+        setChanging(false); setNotice(ja ? "パスワードを変更しました。" : "Đã đổi mật khẩu.");
+      }}/>;
+    if (!employee) {
+      const login = config ? <PasswordLogin language={language} motion={motion} config={config.auth}
+        guestEnabled={false} onLogin={identify}/> : <p role="status">Meibook…</p>;
+      return <main className="workspace-fallback">
+        <h1>{ja ? "管理画面" : "Trang quản trị"}</h1>
+        <p>{ja ? "管理画面を見るには会社アカウントでログインしてください。" : "Vui lòng đăng nhập bằng tài khoản công ty để vào trang quản trị."}</p>
+        {problem === "server" || problem === "offline" ? (
+          <p role="alert">{problem === "server"
+            ? (ja ? "サーバーでエラーが発生しました。" : "Máy chủ đang gặp lỗi. Vui lòng thử lại.")
+            : (ja ? "サーバーに接続できません。" : "Không thể kết nối máy chủ.")}</p>
+        ) : login}
+        <a href="/">← Meibook</a>
+      </main>;
+    }
+    if (employee.initial_password) {
+      return <>
+        <main className="workspace-fallback">
+          <h1>{ja ? "管理画面" : "Trang quản trị"}</h1>
+          <p>{ja ? "管理画面を使う前に初期パスワードを変更してください。" : "Hãy đổi mật khẩu ban đầu trước khi vào trang quản trị."}</p>
+          <button type="button" onClick={() => setChanging(true)}>{ja ? "パスワードを変更" : "Đổi mật khẩu"}</button>
+          <a href="/">← Meibook</a>
+        </main>
+        {adminDialog}
+      </>;
+    }
     if (!guest && access?.employee !== employee) return <main className="workspace-fallback">Meibook…</main>;
     if (guest || !access?.role) return <main className="workspace-fallback"><h1>Meibook</h1>
       <p>{ja ? "管理者権限が必要です。" : "Bạn không có quyền quản trị hoặc phiên đã hết hạn."}</p><a href="/">← Meibook</a></main>;
-    return <Suspense fallback="Meibook…"><Admin owner={access.role === "owner"} ja={ja}
-      onLanguage={() => setLanguage(ja ? "vi" : "ja")} onTheme={() => setTheme(nextTheme)} onLogout={logout}/></Suspense>;
+    return <><Suspense fallback="Meibook…"><Admin owner={access.role === "owner"} ja={ja} theme={theme}
+      onLanguage={() => setLanguage(ja ? "vi" : "ja")} onTheme={() => setTheme(nextTheme)} onLogout={logout}/></Suspense>{adminDialog}</>;
   }
   return <>
     {motion && <IntroSplash language={language} health={health}/>}
@@ -197,6 +232,7 @@ function App() {
     {problem || unavailable ? <main className="workspace-fallback">
       <h1>Meibook</h1>
       <p>{unavailable ? (ja ? "ワークスペースは無効です。" : "Không gian làm việc chưa được bật trên máy chủ.")
+        : problem === "server" ? (ja ? "サーバーでエラーが発生しました。" : "Máy chủ đang gặp lỗi. Vui lòng thử lại.")
         : (ja ? "サーバーに接続できません。" : "Không thể kết nối máy chủ.")}</p>
       <button onClick={() => { setProblem(""); setRetry(value => value + 1); }}>{ja ? "再試行" : "Thử lại"}</button>
       {guest && <button onClick={() => clearIdentity()}>{ja ? "戻る" : "Trở về đăng nhập"}</button>}

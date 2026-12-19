@@ -473,7 +473,6 @@ html[data-theme="dark"] .chat-surface {
   align-items: center;
   gap: 7px;
   min-width: 0;
-  margin-left: auto;
   padding: 4px 10px;
   border: 1px solid var(--chat-border);
   border-radius: 999px;
@@ -519,6 +518,7 @@ html[data-theme="dark"] .chat-surface {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .surface-dock .theme-toggle,
@@ -605,21 +605,8 @@ html[data-theme="dark"] .surface-switch button.is-active {
   outline-offset: 2px;
 }
 
-/* Desktop: the theme + Chat/Work dock is pinned to the same spot in both headers
-   and the rest of the header leaves room for it. */
-@media (min-width: 901px) {
-  .chat-topbar {
-    padding-right: 224px;
-  }
-
-  .chat-topbar .surface-dock {
-    position: absolute;
-    top: 50%;
-    right: 22px;
-    transform: translateY(-50%);
-    z-index: 5;
-  }
-}
+/* The theme + Chat/Work dock sits in normal header flow on the right, so it
+   never overlaps the health pill at any viewport width. */
 
 /* Stage: welcome centres robot + composer + chips; a conversation pins the composer to the bottom. */
 .chat-stage {
@@ -1060,10 +1047,6 @@ html[data-theme="dark"] .chat-send.is-stop {
   line-height: 1.45;
 }
 
-.chat-foot.is-disclosure {
-  margin-top: 2px;
-}
-
 @keyframes chat-pulse {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 1; }
@@ -1278,6 +1261,7 @@ html[data-theme="dark"] .chat-send.is-stop {
 }
 
 .chat-ai-body {
+  position: relative;
   min-width: 0;
 }
 
@@ -1403,10 +1387,6 @@ html[data-theme="dark"] .chat-send.is-stop {
     width: 44px;
     height: 44px;
   }
-
-  .chat-health {
-    margin-right: 190px;
-  }
 }
 
 @media (max-width: 700px) {
@@ -1435,17 +1415,8 @@ html[data-theme="dark"] .chat-send.is-stop {
     width: 72px;
   }
 }
-/* Keep the theme + Chat/Work dock in the same top-right slot on tablet and phone too.
-   Work's module controls get a separate row rather than shrinking the picker. */
 @media (max-width: 900px) {
-  .chat-topbar .surface-dock {
-    position: absolute;
-    top: 8px;
-    right: 12px;
-    z-index: 5;
-  }
   .chat-topbar { height: 54px; flex-shrink: 0; }
-
 }
 @media (max-width: 700px) {
   .surface-dock {

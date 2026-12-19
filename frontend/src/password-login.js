@@ -97,15 +97,6 @@ export async function logoutPasswordSession(fetchImpl = fetch) {
   }
 }
 
-export async function fetchPasswordConfig(fetchImpl = fetch) {
-  try {
-    const response = await fetchImpl("/auth/password/config", { credentials: "same-origin" });
-    return response.ok ? await response.json() : { enabled: false, reset_enabled: false };
-  } catch {
-    return { enabled: false, reset_enabled: false };
-  }
-}
-
 export async function requestPasswordReset(identifier, fetchImpl = fetch) {
   return post("/auth/password/reset/request", { identifier: normalizeIdentifier(identifier) }, null, fetchImpl);
 }

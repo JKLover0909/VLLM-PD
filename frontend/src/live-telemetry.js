@@ -27,15 +27,6 @@ const HEARTBEAT_COPY = {
   },
 };
 
-export function appendStatusStep(steps = [], nextStatus = "", maxSteps = 5) {
-  const safeSteps = Array.isArray(steps) ? steps : [];
-  const clean = String(nextStatus || "").trim();
-  if (!clean) return safeSteps;
-  if (safeSteps[safeSteps.length - 1] === clean) return safeSteps;
-  const limit = Math.max(1, Number(maxSteps) || 5);
-  return [...safeSteps, clean].slice(-limit);
-}
-
 export function deriveLiveHeartbeat({
   health = "checking",
   state = "ready",
@@ -70,23 +61,4 @@ export function deriveLiveHeartbeat({
     return { tone: "stopped", label: copy.stopped, detail: "", active: false };
   }
   return { tone: "online", label: copy.online, detail: "", active: false };
-}
-
-export function formatResponseTime(ms, language = "vi") {
-  const value = Number(ms);
-  if (!Number.isFinite(value) || value <= 0) return "";
-  if (value < 60_000) {
-    const tenths = Math.max(0.1, Math.round(value / 100) / 10).toFixed(1);
-    return language === "ja" ? `${tenths}秒` : `${tenths}s`;
-  }
-  const totalSeconds = Math.round(value / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return language === "ja" ? `${minutes}分${seconds}秒` : `${minutes}m ${seconds}s`;
-}
-
-export function typingEnergyLevel(text = "") {
-  const len = String(text || "").trim().length;
-  if (len === 0) return 0;
-  return Math.min(1, Math.round((Math.log2(len + 1) / 7) * 100) / 100);
 }

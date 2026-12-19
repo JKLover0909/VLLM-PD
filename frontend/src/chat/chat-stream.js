@@ -44,17 +44,19 @@ export function streamChat(payload, onEvent, signal, fetchImpl = fetch) {
 
 export function buildWorkPayload({
   question, history = [], employeeId, language, attachmentIds = [],
-  webSearch = false, modelId = "vtea", researchScopes, researchTopic,
+  webSearch = false, modelId = "", researchScopes, researchTopic,
 }) {
   const payload = {
     question: String(question || "").trim(),
     history,
     employee_id: employeeId,
     ui_language: language === "ja" ? "ja" : "vi",
-    model_id: ["vtea", "hingon"].includes(modelId) ? modelId : "vtea",
     attachment_ids: attachmentIds.slice(-5),
     web_search: Boolean(webSearch),
   };
+  // Only a non-empty id from the server's Work catalog is sent; the server
+  // validates it against its own allowlist and applies its default otherwise.
+  if (modelId) payload.model_id = modelId;
   if (researchScopes) payload.research_scopes = researchScopes;
   if (researchTopic) payload.research_topic = researchTopic;
   return payload;

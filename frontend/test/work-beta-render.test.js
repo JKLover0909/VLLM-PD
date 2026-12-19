@@ -28,6 +28,7 @@ test("Work model selector uses the model catalog", () => {
   const source = workspace();
   assert.match(source, /const workModels\s*=/);
   assert.doesNotMatch(source, /\bworkBetaModels\b/);
+  assert.doesNotMatch(source, /vtea-1\.2|\bhingon\b/);
   assert.match(source, /workModels\.map\(item\s*=>/);
 });
 
@@ -140,7 +141,27 @@ test("answers keep exports and sources without a lookup status footer", () => {
   assert.match(source, /<ExportMenu/);
   assert.doesNotMatch(source, /data-export=/);
   assert.match(source, /className="chat-sources"/);
-  assert.doesNotMatch(source, /<ToolSteps|message\.unverified|message\.workTools|stepsDone/);
+  assert.doesNotMatch(source, /<ToolSteps|message\.unverified|message\.workTools|stepsDone|work_tools/);
+});
+
+test("long-answer reveal button is positioned inside its own message body", () => {
+  const sheet = css();
+  const body = sheet.match(/\.chat-ai-body\s*\{([^}]*)\}/)?.[1] || "";
+  assert.match(body, /position:\s*relative/);
+  assert.doesNotMatch(sheet, /padding-right:\s*224px|margin-right:\s*190px/);
+});
+
+test("keyboard shortcuts subscribe once per active session", () => {
+  const source = workspace();
+  assert.match(source, /keyHandlerRef\.current/);
+  assert.match(source, /keyHandlerRef\.current\.startNewChat\(\)/);
+  assert.match(source, /const keyHandlerRef[\s\S]*?\}, \[active, ownerId\]\);/);
+});
+
+test("source preview keeps the scope the server returned", () => {
+  const preview = read("../src/source-preview.js");
+  assert.match(preview, /source_scope:\s*scope/);
+  assert.match(preview, /source\?\.source_scope === "upload"/);
 });
 
 test("Work status labels cover QA tools without exposing raw tool names", () => {

@@ -8,6 +8,10 @@
 
 ## Current state
 
+- **Hiển thị câu trả lời Dev (18/12, chưa commit):** mỗi prompt mới tự cuộn theo đáy câu trả lời cho đến khi prompt chạm mép trên (~12 px) thì dừng; sau đó khung nhìn đứng yên, câu trả lời mọc xuống dưới; câu trả lời ngắn hơn một màn hình không cuộn; người dùng tự cuộn giữa chừng thì ngừng bám đuôi đến hết lượt. Tốc độ hiện ~5 s câu thường, ≤8 s bảng lớn. Frontend 159 test, build `index-Dbh-wKKA.js`, harness full PASS.
+
+- **UI Chat/Work/Admin Dev (18/12, chưa commit):** rà soát và sửa P1–P3 giao diện (nút hiện toàn bộ neo đúng, effect phím tắt ổn định, `/admin` có cổng đăng nhập riêng, preview nguồn theo `source_scope`, model id lấy từ `/ui/config`, dọn dead code/CSS mồ côi, a11y Admin/Survey). Frontend 157 test, build Dev mới (`index-oQrxo1xY.js`), harness full PASS. Chi tiết ở entry phiên đầu tiên.
+
 - **QA hợp nhất trên Dev (18/12):** `integrate/qa-hung` @ `eb0f944` đã merge fast-forward vào `dev` và push `origin/dev`; commit `579f075` thêm nhãn trạng thái UI (`abn_*`→QMS, `f5_*`→5M1E, `msm_*`→MSM), docstring và mục `work.qa_unified`. `.env.docker` Dev có block QA (`QA_UNIFIED_TOOLS_ENABLED=true` + 13 key, sao từ env server 17/12, không in giá trị; backup `.env.docker.bak-20261218-093059`, `.env.docker.bak-20261218-101418`) + `MSM_KONG_URL=http://172.19.0.1:19000`. **MSM KONG qua SSH local forward từ máy Dev qua server Production** (`mkacai-prod`): systemd user unit `meibook-msm-tunnel.service` (`~/.config/systemd/user/`, enabled, Restart=always), `ssh -N -L 172.19.0.1:19000:192.84.100.67:9000 mkacai-prod`; chỉ bind gateway mạng Compose `meibook-dev_default` (`172.19.0.1`), không mở ra LAN. Compose Dev thêm `AGENT_DATA_DIR=/app/data/qa_agent/data` và `AGENT_LOG_DIR=/app/data/qa_agent/logs` vì vendored agent platform ghi CSV/spill MSM vào data/log dir (snapshot mount `:ro` → lỗi `Read-only file system`). Cờ bật, đủ 3 miền (Abnormal 6, 5M1E 21, MSM 10 → 37 backend, 44 tool Work). Smoke container sau recreate: **toàn bộ 7 tool MSM dynamic + 3 insight, Abnormal và 5M1E `VERIFIED` scope `system`**; guest `DENIED`. `f5_search_reports` trả 12k ký tự bị cắt do `MAX_RESULT_CHARS`; 5 tool MSM bị allowlist chặn không đăng ký. `/health`, `/ui/config`, `/work/models`, `/admin` 200; harness full PASS (1476 backend, 180 frontend). 5 file Oracle chưa commit vẫn giữ nguyên. Lưu ý: tunnel phụ thuộc `mkacai-prod` SSH key; nếu Production đổi key/không tới được KONG thì các tool MSM dynamic trả `UNAVAILABLE` (insight MSM vẫn chạy qua QA-ETL `192.168.10.139:8765`).
 
 - **Oracle 17/12:** Dev đọc được cặp MES/WMS và mốc MMS. Cron máy AI chờ reader; checkout server khác main. Chưa xác minh lại runtime Production. Không tự thay live.
@@ -60,6 +64,30 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 - **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-18 — Rà soát và sửa UI Chat/Work/Admin (chưa commit)
+
+- Rà soát read-only toàn bộ `frontend/src` (55 file) rồi sửa các lỗi P1–P3 đã nêu; không đụng backend, không đổi API/SSE, không commit.
+- CSS: `.chat-ai-body { position: relative }` để nút "Hiện toàn bộ" bám cuối câu trả lời (trước đó rơi về `.chat-stage`); bỏ magic number `padding-right:224px`/`margin-right:190px`, đưa dock Chat/Work về flow header (`margin-left:auto`) để không đè health pill; xoá CSS mồ côi `.waiting-*`, `.agent-presence-label/copy`, `.chat-foot.is-disclosure`, selector `.message-*` cũ.
+- `ChatWorkspace`: effect bàn phím dùng `keyHandlerRef` + deps `[active, ownerId]` (không còn subscribe lại mỗi token); bỏ patch dữ liệu chết (`workTools`, `unverified`, `workScope`, `researchTopic`); model Work/Chat lấy duy nhất từ catalog `/ui/config` (bỏ fallback `vtea-1.2`/`hingon` và allowlist client); `buildWorkPayload` chỉ gửi `model_id` khi có; nhãn "Chia sẻ lịch sử Work" → "Sao chép lịch sử Work (JSON)"; file Work xuất nhãn Bạn/あなた theo ngôn ngữ; đồng bộ `workNote` VI/JA; xoá key copy không dùng.
+- `main.jsx` + `source-preview.js`: `/admin` khi chưa đăng nhập hoặc còn mật khẩu ban đầu hiện màn đăng nhập/quyền riêng thay vì rơi vào Chat (và vẫn mở được hộp thoại đổi mật khẩu); preview nguồn gửi đúng `source_scope`/`session_id` từ source; `getJson` giữ `status` để phân biệt lỗi 5xx với mất mạng.
+- `PasswordLogin`: câu gợi ý mật khẩu ban đầu chỉ hiện sau lỗi đăng nhập; thông báo `failed` JA khớp VI.
+- `Admin`: format lại bằng Prettier (không đổi hành vi); Escape + trap focus cho dialog chi tiết; `aria-label`/`title` cho nút icon, select lọc, nhãn ngày; hàng bảng chọn được bằng bàn phím; icon theme theo `theme`; tạm dừng poll 3s/60s khi tab ẩn; `dateAt` theo múi giờ VN qua `Intl`.
+- `QaSurveyApp`: trap focus modal hướng dẫn; báo lỗi khi xuất CSV/MD/JSON hoặc lưu ghi chú thất bại (không im lặng).
+- Dọn dead code: xoá `google-login.js`, `account-registration.js` và 2 test tương ứng; bỏ các export chỉ test dùng (`spotlightVars`, `taskTransitionName`, `runViewTransition`, `appendStatusStep`, `formatResponseTime`, `typingEnergyLevel`, `resolveAgentPresence`, `resolveStreamingModePresence`, `waitingCopy`, `formatElapsed`, `introForced`, `fetchPasswordConfig`); cập nhật test tương ứng. `index.html` title → "Meibook".
+- Kiểm chứng: `npm --prefix frontend test` 157 test đạt; `npm run build` thành công và Dev đang phục vụ bundle mới (`index-oQrxo1xY.js`); `scripts/harness-check.sh full` PASS (1476 backend, 157 frontend, pyflakes, Compose Dev `config -q`). Chromium mock: `/admin` chưa đăng nhập hiện màn đăng nhập riêng; nút "Hiện toàn bộ" nằm trong `.chat-ai-body` (`position: relative`). Chưa thử tài khoản thật, chưa commit/push, chưa đụng Production.
+
+### 2026-12-18 — Cuộn theo prompt lên mép trên rồi dừng (không bám đuôi cả lượt)
+
+- Thay hành vi "đứng yên hoàn toàn" bằng quy tắc người dùng chốt: mỗi prompt mới neo lại một lần; tự cuộn theo đáy câu trả lời cho đến khi prompt vừa chạm mép trên khung nhìn (margin 12 px) thì dừng hẳn; câu trả lời ngắn hơn một màn hình không cuộn; nếu người dùng tự cuộn giữa chừng thì tắt bám đuôi đến hết lượt.
+- `scroll-follow.js`: thêm `anchorFollowTop` (tính `scrollTop` kế tiếp = min(đáy, vị trí prompt − margin)) + 4 test; `ChatWorkspace`: `followStream`/`beginFollow`/`onAnswerGrowth` gọi từ `AnswerReveal.onGrow` và effect token (cho chế độ tắt motion); `handleScroll` phân biệt cuộn do code (`programmaticTopRef`) với cuộn tay của người dùng; bỏ reset bám đuôi trong `finally` của `run()` vì nó tắt trước khi reveal bắt đầu.
+- Kiểm chứng: frontend 159 test đạt; build Dev `index-Dbh-wKKA.js`; `harness-check.sh full` PASS. Chromium mock: lượt 2 có prompt bắt đầu cách đỉnh ~483 px, tự cuộn lên còn 274 → 45 → 12 px rồi đứng yên khi câu trả lời tiếp tục dài 672 → 2851 px; cuộn chuột ngược giữa chừng (scrollTop 3877) thì sau đó không tự trôi nữa. Chưa commit.
+
+### 2026-12-18 — Hiển thị câu trả lời không tự cuộn, tốc độ chậm hơn
+
+- `ChatWorkspace`: bỏ auto-scroll khi stream (`followAnswer`/`stickRef`); mỗi lượt mới chỉ neo câu hỏi một lần gần đỉnh khung nhìn (`anchorNewTurn`), sau đó câu trả lời dài ra mà không cuộn; mở thread/fresh load cuộn tới cuối đúng một lần. Nút "cuộn xuống cuối" xuất hiện khi khung nhìn đã trôi khỏi đáy, do `AnswerReveal.onGrow` báo tăng chiều cao (không cuộn).
+- `answer-reveal.js`: giảm tốc còn ~5 s cho câu trả lời thường, tối đa ~8 s cho bảng rất lớn (`speed ≈ target/5`, clamp 200–1800 px/s) thay vì ~1,4 s trước đây. Test đệm mới cho tốc độ "đọc được" và giữ test burst lớn.
+- Kiểm chứng: frontend 158 test đạt, build Dev mới (`index-Cdjjtu-5.js`); `harness-check.sh full` PASS. Chromium mock: `scrollTop` đứng yên (0) suốt lúc câu trả lời ~1000 px hiện dần trong ~5 s; lượt thứ hai neo câu hỏi cách đỉnh khung nhìn ~483 px và không trôi thêm. Chưa commit.
 
 ### 2026-12-18 — Deploy `dev` lên server Production (`mkacai-prod`)
 

@@ -5,6 +5,7 @@ import {
   CHAT_ENDPOINT,
   buildChatHistory,
   buildChatPayload,
+  buildWorkPayload,
   formatChatError,
   streamChat,
   streamWork,
@@ -46,6 +47,15 @@ test("new error codes are translated", () => {
   assert.match(formatChatError({ status: 410, code: "CHAT_ATTACHMENT_EXPIRED" }, "vi"), /hết hạn|đính kèm lại/i);
   assert.match(formatChatError({ status: 503, code: "CHAT_WEB_DISABLED" }, "vi"), /web/i);
   assert.match(formatChatError({ code: "CHAT_VISION_UNSUPPORTED", message: "x" }, "ja"), /画像/);
+});
+
+test("Work payload forwards any model id from the server catalog and omits an empty one", () => {
+  const withModel = buildWorkPayload({ question: "q", employeeId: "1", language: "vi", modelId: "hingon" });
+  assert.equal(withModel.model_id, "hingon");
+  const noModel = buildWorkPayload({ question: "q", employeeId: "1", language: "vi", modelId: "" });
+  assert.equal("model_id" in noModel, false);
+  // No client-side allowlist: the server validates the id against its catalog.
+  assert.equal(buildWorkPayload({ question: "q", employeeId: "1", language: "vi", modelId: "future-model" }).model_id, "future-model");
 });
 
 test("payload carries only chat fields", () => {
