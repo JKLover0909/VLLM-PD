@@ -17,10 +17,10 @@ WMS and Dev's advanced report interface are in-progress Dev capabilities. Their 
 
 | Property | Development | Production |
 |---|---|---|
-| Checkout | `/home/jkl/Code/VLLM-PD-dev` | `/home/jkl/Code/VLLM-PD` |
-| Expected branch | `dev` | `main` |
+| Checkout | `/home/jkl/Code/VLLM-PD` | `/home/mkacai/Code/VLLM-PD` (server `mkacai-prod`) |
+| Expected branch | integration on `dev`; checkout stands on `main` (2026-12-19: `main` is primary/release branch) | `main` (Production deploys only from `main`) |
 | Compose | `docker-compose.dev.yml` | `docker-compose.web.yml` |
-| Default web/LiteLLM/Qdrant ports | `8002 / 4001 / 6334` | `8001 / 4000 / 6333` |
+| Default web/LiteLLM/Qdrant ports | `8002 / 4001 / 6334` | `8001 / 4002 / 6333` |
 | Containers | `-dev` suffix | no `-dev` suffix |
 | Runtime data | isolated Dev lifecycle | Production lifecycle |
 

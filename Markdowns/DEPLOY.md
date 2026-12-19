@@ -598,17 +598,28 @@ MEIBOOK_ENV_FILE=.env.docker docker compose -f docker-compose.web.yml down
 
 ## 14. Backup
 
+Trên server Production (`mkacai-prod`), backup chạy hằng ngày bằng cron của user `mkacai`
+(`30 2 * * * ~/Code/meibook-backup.sh >> ~/Code/meibook-backup.log 2>&1`).
+Script chuẩn nằm trong repo: `scripts/meibook-backup.sh`; cài/cập nhật bằng cách copy
+file đó ra `~/Code/meibook-backup.sh` (chmod 700). Kết quả ghi vào
+`/mnt/hdd10t/backup/meibook/<ngày>/` và trạng thái lần chạy cuối ở
+`/mnt/hdd10t/backup/meibook/LAST_STATUS` (bản tốt gần nhất qua symlink `latest`).
+
+Bước SQLite dùng backup API; bước file dùng rsync `--link-dest`. File/thư mục dưới
+`data/` do container app (uid 0) tạo có thể thuộc `root:root 600/700` khiến user cron
+không đọc được; khi đó script tự chạy backup API trong container `meibook-web`
+(`docker exec -i`) rồi `docker cp`/`tar` ra, không nới quyền file.
+
 Nên backup:
 
 ```text
 documents/MKAC/
 documents/MKAC-md/
 config/
-data/mes.sqlite
-data/employee_directory.sqlite
+data/*.sqlite (kể cả data/mes.sqlite, data/employee_directory.sqlite)
 data/gmail_credentials.json
 data/gmail_token.json
-qdrant_storage/
+qdrant_storage/ (snapshot API của Qdrant)
 mkac_processed/
 uploads/
 logs/

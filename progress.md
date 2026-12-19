@@ -65,6 +65,13 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-19 — Hoàn thiện việc nhỏ: script backup vào repo, tài liệu nhánh, dọn nhánh/VS Code
+
+- Đưa script backup Production vào repo: `scripts/meibook-backup.sh` (bản giống hệt bản đang chạy trên `mkacai-prod`, gồm fallback container cho SQLite và `data/` root-only); chú thích cài đặt + cron trong `AGENTS.md` (mục How to Run) và `Markdowns/DEPLOY.md` (mục 14).
+- Sửa `CONTEXT.md` cho khớp topology hiện tại: Dev checkout `/home/jkl/Code/VLLM-PD`, Production checkout `/home/mkacai/Code/VLLM-PD`, `main` là nhánh chính/phát hành, port Production `8001/4002/6333`.
+- Xoá nhánh local `integrate/qa-hung` (đã merge vào `main`). Giữ nhánh remote `hungvd/dev` và `feat/msm-parity` (của người khác, đã merge) chờ xác nhận.
+- Server `mkacai-prod`: xoá 5 bản VS Code server cũ không chạy (giữ `Stable-b0a88…` đang dùng) — giải phóng ~3.2 GB, còn ~70 GB trống (`/` 92%).
+
 ### 2026-12-19 — Chuẩn hoá `main` làm nhánh chính, vệ sinh worktree, sửa backup Production, dọn đĩa
 
 - **Commit công việc UI đang dở (local):** commit 36 file frontend + `feature_list.json` + `progress.md` trên `dev` (`9117e70`), commit tài liệu sơ đồ `Markdowns/diagrams/qa-field-map.{html,png}` (`8724d22`). `npm --prefix frontend test` 159/159 đạt trước commit. Không sửa nội dung code.

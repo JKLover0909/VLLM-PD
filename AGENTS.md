@@ -144,6 +144,8 @@ Khi preflight xác nhận đúng worktree Dev local và `docker-compose.dev.yml`
 
 Sau khi code Dev được kiểm thử, quy trình chuẩn là review diff → commit/merge code từ `dev` vào `main` khi được yêu cầu → áp dụng đúng bước Production theo loại thay đổi (build frontend trong checkout Production vì `frontend/dist` bị ignore/bind-mount, restart service, recreate hoặc rebuild image). Dữ liệu runtime Dev không tham gia merge.
 
+* **Backup Production:** script chuẩn là `scripts/meibook-backup.sh`; trên server Production (`mkacai-prod`) nó được cài tại `~/Code/meibook-backup.sh` và chạy bằng cron `30 2 * * *`. Chi tiết và trạng thái: `Markdowns/DEPLOY.md` mục 14.
+
 ## 6. How to Test, Lint, Build and Verify
 
 * **Host Python bắt buộc:** dùng `scripts/meibook-python` để chạy Python trong Conda `meibook-dev` (Python 3.10); không dùng bare `python`, `python3`, `pip`, `pytest`, `pyflakes` hoặc Conda `base`. Wrapper mặc định ép embedding/OCR sang CPU để không cạnh tranh GPU Production; chỉ đặt `MEIBOOK_ALLOW_GPU=1` cho tác vụ GPU đã được phê duyệt.
