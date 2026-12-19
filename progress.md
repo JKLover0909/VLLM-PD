@@ -65,6 +65,16 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-19 — Chuẩn hoá `main` làm nhánh chính, vệ sinh worktree, sửa backup Production, dọn đĩa
+
+- **Commit công việc UI đang dở (local):** commit 36 file frontend + `feature_list.json` + `progress.md` trên `dev` (`9117e70`), commit tài liệu sơ đồ `Markdowns/diagrams/qa-field-map.{html,png}` (`8724d22`). `npm --prefix frontend test` 159/159 đạt trước commit. Không sửa nội dung code.
+- **Worktree:** sao lưu patch + file untracked của 4 worktree `.claude/worktrees/agent-*` ra `/home/jkl/Code/meibook-worktree-backup-2026-12-19/` rồi xoá cùng 4 nhánh `worktree-agent-*` (đều đã merge vào `dev`).
+- **`main` là nhánh chính:** `origin/main` là ancestor của `dev`; local `main` không có commit riêng nên đưa `main` lên `dev` (`git branch -f main dev`) và push cả `dev` và `main` lên GitHub `origin` (đều `8724d22`). Local checkout chuyển sang `main`. Cập nhật quy ước nhánh trong `AGENTS.md`/`CLAUDE.md`.
+- **Production (server `mkacai-prod`, `/home/mkacai/Code/VLLM-PD`):** checkout sang `main`, fast-forward lên `8724d22`; `frontend/dist` cũ sao lưu ở `~/backup-prod-20261219-frontend-dist`; build lại `frontend/dist` bằng container `node:20-bookworm-slim` (`npm test` 159/159, `index-Dbh-wKKA.js`); preflight khớp project `vllm-pd` / `docker-compose.web.yml`; `up -d --no-deps --force-recreate app` chỉ recreate `meibook-web`. Sau recreate: healthy, `/health` 200 (154 nhân sự, MES 7902 lot, WMS READY), `/ui/config`, `/work/models`, `/admin` 200, bundle phục vụ `index-Dbh-wKKA.js`. Không đụng LiteLLM/Qdrant.
+- **Backup Production (lỗi 3 đêm 17–19/12):** nguyên nhân — container chạy uid 0 tạo `data/accounts.sqlite`, `data/employee_auth.sqlite`, `data/employee_reset.key` và nhánh `backup-oracle-*/release-*` thuộc root:root 600/700 nên cron user `mkacai` không đọc được. Sửa `~/Code/meibook-backup.sh` (bản cũ `meibook-backup.sh.bak-20261219`): SQLite không đọc được thì chạy backup API trong container `meibook-web` (`docker exec -i`) rồi `docker cp` ra; rsync loại các gốc không đọc được (trừ `*.sqlite*`) và copy chúng qua container (`tar`/`docker cp`), giữ cây `data/...`. Chạy lại: OK 2026-12-19_1151, 1125 file, 9/9 checksum OK, không còn `-wal`/`-shm` trong backup. Kiểm `LAST_STATUS`, `latest`.
+- **Dọn đĩa server (từ 7.8 GB → 67 GB trống, `/` 100% → 93%):** prune build cache, xoá 5 container dừng/không dùng (`session-window-debug…`, `strata-dsv41`, `hf-dl-nemotron`, 2 container `vllm-*` đã tắt), xoá image không tham chiếu (`vllm-openai` 35 GB, `cuda 13.5.0-devel` 14 GB, `meibook-web-test:local` 12 GB, `litellm:main-stable`, `terminal-bench`, tag trùng), xoá `/home/mkacai/meibook-export` (4.5 GB, tàn dư migration 01/12, image trùng). Không đụng image/volume đang dùng, stack `ai-hub-*`/`9router`, hay basalt đang chạy model.
+- **Dọn đĩa máy Dev (từ 4.9 GB → 41 GB trống):** `docker builder prune -af` (41 GB cache → 0), xoá image cũ không container dùng (`voicevox`, `litellm/litellm`, `postgres:16`, `qdrant:latest`).
+
 ### 2026-12-18 — Rà soát và sửa UI Chat/Work/Admin (chưa commit)
 
 - Rà soát read-only toàn bộ `frontend/src` (55 file) rồi sửa các lỗi P1–P3 đã nêu; không đụng backend, không đổi API/SSE, không commit.

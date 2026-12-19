@@ -6,11 +6,13 @@ Tài liệu này là hướng dẫn chính thức (Onboarding Guide) dành cho b
 
 ## 0. Bối cảnh Worktree Dev hiện tại
 
-**Local topology ngày 2026-12-08:** máy này (`jkl0909`) là **máy Dev 100%**. Chỉ còn **một checkout duy nhất** `/home/jkl/Code/VLLM-PD` trên nhánh `dev`, chạy `docker-compose.dev.yml`. Không còn checkout hay stack Production nào trên máy này: Production đã chuyển sang server khác (xem `Markdowns/MIGRATION_NEW_SERVER.md`) và được deploy từ nhánh `main` ở đó. Chỉ áp dụng mặc định Dev bên dưới khi `pwd`, branch và Compose config khớp topology này; nếu clone ở đường dẫn khác hoặc thiếu `docker-compose.dev.yml`, phải xác định lại môi trường thay vì áp dụng máy móc.
+**Local topology ngày 2026-12-08:** máy này (`jkl0909`) là **máy Dev 100%**. Chỉ còn **một checkout duy nhất** `/home/jkl/Code/VLLM-PD`, chạy `docker-compose.dev.yml`. Không còn checkout hay stack Production nào trên máy này: Production đã chuyển sang server khác (xem `Markdowns/MIGRATION_NEW_SERVER.md`) và được deploy từ nhánh `main` ở đó. Chỉ áp dụng mặc định Dev bên dưới khi `pwd`, branch và Compose config khớp topology này; nếu clone ở đường dẫn khác hoặc thiếu `docker-compose.dev.yml`, phải xác định lại môi trường thay vì áp dụng máy móc.
+
+**Quy ước nhánh (2026-12-19):** `main` là nhánh chính và nhánh phát hành; Production chỉ deploy từ `main`. Phát triển/tích hợp làm trên `dev`, rồi đưa `dev` vào `main` (fast-forward hoặc merge) sau khi review. Local checkout hiện đứng ở `main`; stack Dev vẫn chạy từ checkout đó với `docker-compose.dev.yml`.
 
 | Môi trường | Đường dẫn / nhánh | Compose | Web | LiteLLM | Qdrant | Container chính |
 | --- | --- | --- | --- | --- | --- | --- |
-| Dev (máy này) | `/home/jkl/Code/VLLM-PD` / `dev` | `docker-compose.dev.yml` (Git track) | `0.0.0.0:8002` | `127.0.0.1:4001` | `127.0.0.1:6334` | `meibook-web-dev`, `meibook-litellm-dev`, `meibook-qdrant-dev` |
+| Dev (máy này) | `/home/jkl/Code/VLLM-PD` / `dev` (nhánh phát triển; checkout hiện ở `main`) | `docker-compose.dev.yml` (Git track) | `0.0.0.0:8002` | `127.0.0.1:4001` | `127.0.0.1:6334` | `meibook-web-dev`, `meibook-litellm-dev`, `meibook-qdrant-dev` |
 | Production | Server khác, nhánh `main` | `docker-compose.web.yml` | `8001` trên server đó | — | — | `meibook-web`, `meibook-litellm`, `meibook-qdrant` (không chạy trên máy này) |
 
 Lịch sử: từ 2026-07-14 đến 2026-12-07 máy này có hai checkout (`VLLM-PD` cho Production/`main`, `VLLM-PD-dev` là git worktree cho `dev`). Ngày 2026-12-08 hai thư mục được gộp: checkout Dev được chuyển về `/home/jkl/Code/VLLM-PD`, dữ liệu Production cũ được tách khỏi repo.

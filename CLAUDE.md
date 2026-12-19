@@ -6,7 +6,8 @@
 
 - Follow all repository instructions in `AGENTS.md`, especially section 0 about the Dev/Production boundary.
 - Determine the environment from the actual working directory, branch, available Compose file, resolved Compose config, container labels/mounts, and host ports; never assume the local topology solely because this documentation was merged or copied.
-- Since 2026-12-08 this machine is Dev-only. The single checkout `/home/jkl/Code/VLLM-PD` on `dev` uses `docker-compose.dev.yml`, ports `8002/4001/6334`, and containers suffixed `-dev`. If that file is absent/invalid or the preflight does not match, stop and report instead of falling back to Production Compose.
+- Since 2026-12-08 this machine is Dev-only. The single checkout `/home/jkl/Code/VLLM-PD` uses `docker-compose.dev.yml`, ports `8002/4001/6334`, and containers suffixed `-dev`. If that file is absent/invalid or the preflight does not match, stop and report instead of falling back to Production Compose.
+- Branch convention (2026-12-19): `main` is the primary and release branch; Production deploys only from `main`. Develop/integrate on `dev`, then promote `dev` into `main` after review. The local checkout currently stands on `main` while the Dev stack still runs from it.
 - Before any state-changing Docker, import/index, migration, or data command, verify the working directory, current branch, Compose file/project, target container, resolved host port, and bind-mount source.
 - Production runs on another server from the `main` branch. Do not run `docker-compose.web.yml` on this machine; treat containers without `-dev` and Production deployments as out of scope unless the user explicitly requests a Production action.
 - Never merge or copy Dev runtime data (SQLite, Qdrant storage, uploads, logs, documents, previews, or credentials) into Production. Code/config/schema changes and data migrations have separate lifecycles.
