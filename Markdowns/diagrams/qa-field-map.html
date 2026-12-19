@@ -1,0 +1,384 @@
+<title>Bản đồ khoá liên kết QA–MES–WMS–MMS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Sơ đồ kỹ thuật về các trường dữ liệu dùng để nối ba miền QA (báo cáo bất thường, 5M1E, thiết bị đo MSM) với MES, WMS và MMS trong trợ lý Meibook. Trang là một ma trận khoá × hệ thống: mỗi ô ghi tên cột thật và loại liên kết (join cấu trúc, bộ lọc API, chỉ so chuỗi, khác không gian mã). Kèm hai hình nhỏ: chuỗi nối MES→WMS khi chạy báo cáo Lot, và tam giác ba miền QA không có tool join. Dùng khi cần kiểm tra một câu trả lời ghép số giữa các hệ thống có hợp lệ không.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Layout: một cột tài liệu kỹ thuật, ma trận khoá ở trung tâm, hai hình phụ phía dưới. */
+  :root {
+    --bg: #F1F4F3;
+    --surface: #FFFFFF;
+    --surface-2: #E7EDEC;
+    --ink: #0F1A1C;
+    --muted: #55666A;
+    --rule: #CCD8D7;
+    --accent: #0B6A6A;
+    --join: #1B7A4C;
+    --filter: #2B6499;
+    --weak: #9C6414;
+    --foreign: #A63A3A;
+    --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0C1213;
+      --surface: #141E20;
+      --surface-2: #1C282A;
+      --ink: #E5ECEC;
+      --muted: #94A4A7;
+      --rule: #29383A;
+      --accent: #56C7C3;
+      --join: #5FC48D;
+      --filter: #74ADE2;
+      --weak: #DAA95C;
+      --foreign: #E48080;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0C1213;
+    --surface: #141E20;
+    --surface-2: #1C282A;
+    --ink: #E5ECEC;
+    --muted: #94A4A7;
+    --rule: #29383A;
+    --accent: #56C7C3;
+    --join: #5FC48D;
+    --filter: #74ADE2;
+    --weak: #DAA95C;
+    --foreign: #E48080;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 4rem;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header.top { padding-block: 2.5rem 1.25rem; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.3rem);
+    line-height: 1.15;
+    font-weight: 600;
+    margin: 0.4rem 0 0.6rem;
+    text-wrap: balance;
+  }
+  .lede { max-width: 62ch; color: var(--muted); margin: 0; }
+  h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 0.35rem;
+    text-wrap: balance;
+  }
+  section { padding-block: 1.75rem; border-top: 1px solid var(--rule); }
+  section > p.sub { color: var(--muted); max-width: 66ch; margin: 0 0 1rem; font-size: 0.95rem; }
+  code, .id { font-family: var(--mono); font-size: 0.86em; }
+  code {
+    background: var(--surface-2);
+    padding: 0.08em 0.32em;
+    border-radius: 3px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    font-size: 0.82rem;
+    margin: 0 0 1rem;
+    color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .swatch { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
+
+  /* Ma trận khoá */
+  .matrix-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+  table.matrix { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 0.82rem; }
+  table.matrix th, table.matrix td { border-bottom: 1px solid var(--rule); text-align: left; padding: 0.5rem 0.6rem; vertical-align: top; }
+  table.matrix thead th {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+  table.matrix thead th.qa { color: var(--accent); }
+  table.matrix tbody th {
+    font-weight: 500;
+    white-space: nowrap;
+    border-right: 1px solid var(--rule);
+  }
+  table.matrix tbody th .id { display: block; color: var(--accent); font-size: 0.82rem; }
+  table.matrix tbody th small { display: block; font-weight: 400; color: var(--muted); font-size: 0.74rem; }
+  table.matrix td.empty { color: var(--muted); }
+  .cell { display: block; border-left: 3px solid var(--rule); padding-left: 0.45rem; }
+  .cell .id { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+  .cell small { display: block; color: var(--muted); font-size: 0.72rem; line-height: 1.4; }
+  .cell.join { border-color: var(--join); }
+  .cell.filter { border-color: var(--filter); }
+  .cell.weak { border-color: var(--weak); }
+  .cell.foreign { border-color: var(--foreign); }
+  .cell.stamp { border-color: var(--muted); font-style: italic; }
+  .divider { width: 1px; background: var(--rule); }
+
+  /* Chuỗi kết nối dạng chip */
+  .chain { display: grid; gap: 0.75rem; margin: 0 0 1rem; }
+  .chain-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.45rem; }
+  .node {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.4rem 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+  .node b { display: block; font-family: var(--sans); font-weight: 500; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .hop {
+    display: flex;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    white-space: nowrap;
+    padding: 0 0.15rem;
+  }
+  .hop::before { content: "→"; font-size: 1rem; color: var(--join); margin-right: 0.3rem; }
+  .path-label {
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 0.35rem;
+  }
+
+  figure { margin: 0; }
+  .svg-box { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 0.5rem; }
+  svg { display: block; max-width: 100%; height: auto; margin: 0 auto; color: var(--ink); }
+  svg text { fill: currentColor; font-family: var(--mono); }
+  svg .node-rect { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1.5; }
+  svg .edge { stroke: var(--weak); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  svg .lbl { fill: var(--muted); font-size: 11px; }
+  svg .lbl-strong { fill: var(--accent); font-size: 11.5px; }
+  figcaption { font-size: 0.85rem; color: var(--muted); padding: 0.6rem 0.2rem 0; max-width: 70ch; }
+
+  .notes { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .note {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+  }
+  .note h3 { margin: 0 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
+  .note p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  .note .id { color: var(--accent); }
+  footer { padding-top: 1.5rem; border-top: 1px solid var(--rule); font-size: 0.8rem; color: var(--muted); }
+  footer ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+  footer li { margin-bottom: 0.2rem; }
+  @media (max-width: 640px) {
+    .hop { white-space: normal; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Meibook · Work agent · trường dữ liệu</div>
+    <h1>Bản đồ khoá liên kết QA–MES–WMS–MMS</h1>
+    <p class="lede">Bốn khoá — Lot, công đoạn, vật tư, máy — là toàn bộ những gì bốn hệ thống chia sẻ. Sơ đồ dưới đây ghi đúng cột thật trong mã nguồn và mức độ tin cậy của từng chỗ nối, để đọc một câu trả lời ghép số mà biết nó dựa trên join thật hay chỉ trùng chuỗi mã.</p>
+  </header>
+
+  <section>
+    <h2>Ma trận khoá × hệ thống</h2>
+    <p class="sub">Mỗi ô là tên cột thật. Màu ghi loại liên kết. Ô trống là hệ thống đó không có trường tương ứng.</p>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--join)"></i>Join cấu trúc — nối bảng trong code</span>
+      <span><i class="swatch" style="background:var(--filter)"></i>Bộ lọc API — gửi mã sang QA</span>
+      <span><i class="swatch" style="background:var(--weak)"></i>Chỉ so chuỗi — chưa chứng minh cùng thực thể</span>
+      <span><i class="swatch" style="background:var(--foreign)"></i>Khác không gian mã</span>
+    </div>
+    <div class="matrix-scroll">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">Khoá</th>
+            <th scope="col">MES</th>
+            <th scope="col">WMS</th>
+            <th scope="col">MMS</th>
+            <th scope="col" class="qa">Abnormal</th>
+            <th scope="col" class="qa">5M1E</th>
+            <th scope="col" class="qa">MSM</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><span class="id">lot_id</span><small>Lot sản xuất</small></th>
+            <td><span class="cell join"><span class="id">lots.lot_id</span><small>gốc trong MES</small></span></td>
+            <td><span class="cell join"><span class="id">details.production_lot_id</span><small>join qua trans_id</small></span></td>
+            <td class="empty">—</td>
+            <td><span class="cell filter"><span class="id">Lot_Id</span><small>tham số lọc</small></span></td>
+            <td class="empty">—</td>
+            <td class="empty">—</td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="id">product_id</span><small>Mã sản phẩm</small></th>
+            <td><span class="cell join"><span class="id">lots.product_id</span><small>gốc trong MES</small></span></td>
+            <td class="empty">—</td>
+            <td class="empty">—</td>
+            <td><span class="cell filter"><span class="id">Product_Id</span><small>tham số lọc</small></span></td>
+            <td class="empty">—</td>
+            <td class="empty">—</td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="id">process_id</span><small>Công đoạn</small></th>
+            <td><span class="cell join"><span class="id">v_lot_process_steps.process_id</span><small>và lot_materials.process_warehouse_id</small></span></td>
+            <td><span class="cell join"><span class="id">current_balances.process_id</span><small>UNIQUE với item_code</small></span></td>
+            <td class="empty">—</td>
+            <td><span class="cell filter"><span class="id">Process_Id · Step_Name</span><small>tham số lọc</small></span></td>
+            <td><span class="cell weak"><span class="id">Department</span><small>mã công đoạn B01/C04</small></span></td>
+            <td><span class="cell foreign"><span class="id">departmentId</span><small>bộ phận tổ chức FE/MA/PD</small></span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="id">item_code</span><small>Vật tư</small></th>
+            <td><span class="cell join"><span class="id">lot_materials.material_id</span><small>theo lot và route</small></span></td>
+            <td><span class="cell join"><span class="id">current_balances.item_code</span><small>không có cột đơn vị tính</small></span></td>
+            <td><span class="cell weak"><span class="id">material_id + month</span><small>bắt buộc kèm tháng</small></span></td>
+            <td class="empty">—</td>
+            <td class="empty">—</td>
+            <td class="empty">—</td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="id">machine_id</span><small>Máy</small></th>
+            <td><span class="cell join"><span class="id">lot_machines.machine_id</span><small>máy ghi nhận trên Lot</small></span></td>
+            <td class="empty">—</td>
+            <td><span class="cell weak"><span class="id">machine_id</span><small>registry máy sản xuất</small></span></td>
+            <td><span class="cell filter"><span class="id">Machine_id</span><small>phân hệ AB_MACHINE</small></span></td>
+            <td class="empty">—</td>
+            <td><span class="cell weak"><span class="id">machineId</span><small>registry thiết bị đo</small></span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="id">as_of</span><small>Mốc dữ liệu</small></th>
+            <td><span class="cell stamp"><span class="id">schema_metadata.imported_at</span></span></td>
+            <td><span class="cell stamp"><span class="id">wms_dataset_evidence.source_as_of</span><small>epoch CURRENT / LEGACY</small></span></td>
+            <td><span class="cell stamp"><span class="id">data_as_of</span><small>tool không truy vấn quá mốc</small></span></td>
+            <td><span class="cell stamp"><span class="id">không có</span><small>trả theo thời điểm gọi</small></span></td>
+            <td><span class="cell stamp"><span class="id">catalog as_of_date</span><small>kèm data_status, source_lag_days</small></span></td>
+            <td><span class="cell stamp"><span class="id">view data-as-of</span><small>tool động đọc live qua KONG</small></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hai đường nối MES → WMS trong báo cáo Lot</h2>
+    <p class="sub">Đây là chỗ duy nhất có join thật giữa hai cơ sở dữ liệu, và nó có hai đường khác nhau. Không đường nào cho phép cộng số lượng giữa các mã vật tư.</p>
+    <div class="chain">
+      <p class="path-label">Đường Lot — nối qua giao dịch kho</p>
+      <div class="chain-row">
+        <div class="node"><b>MES</b>lots.lot_id<small></small></div>
+        <div class="hop">= production_lot_id</div>
+        <div class="node"><b>WMS details</b>production_lot_id</div>
+        <div class="hop">JOIN trans_id</div>
+        <div class="node"><b>WMS headers</b>item_code</div>
+        <div class="hop">= item_code</div>
+        <div class="node"><b>tồn hiện tại</b>v_wms_current_balance_by_process_item</div>
+      </div>
+      <p class="path-label">Đường vật tư — nối theo cặp (vật tư, công đoạn)</p>
+      <div class="chain-row">
+        <div class="node"><b>MES</b>lot_materials.material_id<br>+ process_warehouse_id</div>
+        <div class="hop">= (item_code, process_id)</div>
+        <div class="node"><b>WMS</b>wms_current_balances<br>UNIQUE (process_id, item_code)</div>
+        <div class="hop">quantity_decimal</div>
+        <div class="node"><b>Giới hạn</b>không có master đơn vị tính</div>
+      </div>
+    </div>
+    <p class="sub" style="margin:0">Đường Lot chỉ khớp <code>item_code</code>, nên một vật tư nằm ở nhiều công đoạn sẽ trả nhiều dòng tồn. Đường vật tư khớp thêm <code>process_id</code>. Hai đường có thể trả số khác nhau cho cùng câu hỏi — đó là lý do câu trả lời phải nêu nó lấy đường nào.</p>
+  </section>
+
+  <section>
+    <h2>Ba miền QA không nối với nhau bằng tool</h2>
+    <p class="sub">Không có công cụ nào join <code>abn_*</code>, <code>f5_*</code>, <code>msm_*</code>. Chúng chỉ gặp nhau khi mô hình tự so chuỗi mã trong câu trả lời — nên câu trả lời phải nêu rõ nếu đó là kết luận từ việc so mã.</p>
+    <figure>
+      <div class="svg-box">
+        <svg viewBox="0 0 640 360" role="img" aria-label="Ba miền QA: báo cáo bất thường, 5M1E và MSM, nối với nhau bằng đường đứt nét nghĩa là chỉ so chuỗi mã, không có tool join.">
+          <rect class="node-rect" x="243" y="18" width="154" height="58" rx="5"></rect>
+          <text x="320" y="41" text-anchor="middle" font-size="13">abn_*</text>
+          <text class="lbl" x="320" y="60" text-anchor="middle">Abnormal · Form_Id, Lot_Id</text>
+
+          <rect class="node-rect" x="40" y="196" width="176" height="62" rx="5"></rect>
+          <text x="128" y="220" text-anchor="middle" font-size="13">f5_*</text>
+          <text class="lbl" x="128" y="239" text-anchor="middle">5M1E · Report_Id,</text>
+          <text class="lbl" x="128" y="252" text-anchor="middle">Department (công đoạn)</text>
+
+          <rect class="node-rect" x="414" y="196" width="176" height="62" rx="5"></rect>
+          <text x="502" y="220" text-anchor="middle" font-size="13">msm_*</text>
+          <text class="lbl" x="502" y="239" text-anchor="middle">MSM · machineId,</text>
+          <text class="lbl" x="502" y="252" text-anchor="middle">departmentId (tổ chức)</text>
+
+          <line class="edge" x1="262" y1="76" x2="150" y2="192"></line>
+          <text class="lbl" x="176" y="132" text-anchor="end">công đoạn,</text>
+          <text class="lbl" x="176" y="146" text-anchor="end">mã máy</text>
+
+          <line class="edge" x1="378" y1="76" x2="490" y2="192"></line>
+          <text class="lbl" x="464" y="132" text-anchor="start">Machine_id</text>
+          <text class="lbl" x="464" y="146" text-anchor="start">map mờ</text>
+
+          <line class="edge" x1="216" y1="228" x2="414" y2="228"></line>
+          <text class="lbl" x="315" y="220" text-anchor="middle">cùng tên, khác nghĩa</text>
+          <text class="lbl-strong" x="320" y="300" text-anchor="middle">qa_toolkit: mỗi miền một spec riêng, không có join chéo</text>
+          <text class="lbl" x="320" y="318" text-anchor="middle">Đường đứt nét = chỉ so chuỗi mã trong câu trả lời, mô hình tự kết luận.</text>
+        </svg>
+      </div>
+      <figcaption>Đường đứt nét là chỗ hai miền chỉ trùng tên khoá. Meibook không chuyển danh tính người dùng xuống upstream, nên mọi con số đều mang phạm vi toàn hệ thống và câu hỏi kiểu “báo cáo của tôi” được chuyển sang liên kết hệ thống gốc.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Ba cái bẫy khi đọc kết quả ghép</h2>
+    <div class="notes">
+      <div class="note">
+        <h3>Trùng mã không phải cùng thực thể</h3>
+        <p><span class="id">machine_id</span> của MSM là thiết bị đo, của MMS là máy sản xuất; <span class="id">material_id</span> của MMS so với <span class="id">item_code</span> của WMS chưa có danh mục đối chiếu. Bảng ánh xạ tĩnh <code>config/work_links.json</code> hiện để trống.</p>
+      </div>
+      <div class="note">
+        <h3>Không cộng số lượng khác đơn vị</h3>
+        <p>Snapshot WMS không có cột đơn vị tính và không có master quy đổi. Một tổng trên nhiều <span class="id">item_code</span> trông hợp lệ nhưng vô nghĩa; tool WMS chặn bằng mã lý do <code>UOM_MASTER_UNAVAILABLE</code>.</p>
+      </div>
+      <div class="note">
+        <h3>Mốc dữ liệu lệch nhau</h3>
+        <p>MES theo <span class="id">imported_at</span> của lần nạp, WMS theo <span class="id">source_as_of</span> và epoch (dữ liệu trước và sau 15/01/2026 không so trực tiếp được), MMS bị chặn ở <span class="id">data_as_of</span>, còn 5M1E catalog có thể trễ vài ngày. Câu trả lời không nêu mốc là câu trả lời chưa kiểm chứng.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p style="margin:0">Trích từ mã nguồn nhánh <code>dev</code>:</p>
+    <ul>
+      <li><code>src/api/work_sample.py</code> — đường Lot qua <code>trans_id</code></li>
+      <li><code>src/api/work_factory.py</code> — cặp <code>material_id</code>/<code>process_warehouse_id</code></li>
+      <li><code>src/api/work_links.py</code> — bảng <code>_GAPS</code> mô tả giới hạn từng khoá</li>
+      <li><code>src/integrations/mes_wms_contract.py</code> — epoch và mã lý do suppression</li>
+      <li><code>agents/agent-platform/agent/domain/fivem1e/fields.py</code> — Department là mã công đoạn</li>
+      <li><code>agents/agent-platform/agent/domain/msm/tools/read.py</code>, <code>src/api/qa_toolkit.py</code> — trường MSM và phạm vi từng spec</li>
+    </ul>
+  </footer>
+</div>
