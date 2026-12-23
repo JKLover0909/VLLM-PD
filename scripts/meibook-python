@@ -3,17 +3,13 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-# Since 2026-12-08 the single local checkout is the Dev environment.
-case "$REPO_ROOT" in
-  /home/jkl/Code/VLLM-PD)
-    ENV_NAME="meibook-dev"
-    ;;
-  *)
-    echo "Unsupported Meibook checkout: $REPO_ROOT" >&2
-    exit 2
-    ;;
-esac
+# Only the Dev submodule has the host environment and local runtime data.
+if [[ "$REPO_ROOT" != /home/jkl/Code/meiwork/services/meibook || ! -f "$REPO_ROOT/docker-compose.dev.yml" ]]; then
+  echo "Unsupported Meibook checkout: $REPO_ROOT" >&2
+  exit 2
+fi
 
+ENV_NAME="meibook-dev"
 PYTHON_BIN="/home/jkl/miniconda3/envs/$ENV_NAME/bin/python"
 if [[ ! -x "$PYTHON_BIN" ]]; then
   echo "Missing Conda environment '$ENV_NAME': $PYTHON_BIN" >&2

@@ -132,7 +132,7 @@ Production:
 
 ```bash
 scripts/meibook-python scripts/import_mes_wms.py \
-  --source /home/jkl/Code/VLLM-PD-dev/data/staging/mes_wms_export.sql \
+  --source /home/jkl/Code/meiwork/services/meibook/data/staging/mes_wms_export.sql \
   --schema database/schema/mes_wms.sql \
   --dry-run \
   --report-json -
@@ -142,11 +142,11 @@ Sau khi report pass, import/validate Dev snapshot:
 
 ```bash
 scripts/meibook-python scripts/import_mes_wms.py \
-  --source /home/jkl/Code/VLLM-PD-dev/data/staging/mes_wms_export.sql \
+  --source /home/jkl/Code/meiwork/services/meibook/data/staging/mes_wms_export.sql \
   --schema database/schema/mes_wms.sql \
-  --db /home/jkl/Code/VLLM-PD-dev/data/mes_wms.sqlite
+  --db /home/jkl/Code/meiwork/services/meibook/data/mes_wms.sqlite
 scripts/meibook-python scripts/import_mes_wms.py \
-  --validate-snapshot /home/jkl/Code/VLLM-PD-dev/data/mes_wms.sqlite \
+  --validate-snapshot /home/jkl/Code/meiwork/services/meibook/data/mes_wms.sqlite \
   --report-json -
 ```
 

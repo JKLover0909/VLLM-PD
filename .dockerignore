@@ -2,8 +2,13 @@
 .env.*
 !.env.example
 !.env.docker.example
-.git/
+.git
+GmailBot/
+data/
+listnhansu.csv
 .pytest_cache/
+.cache/factory-qlora/
+eval/results/factory-qlora/
 __pycache__/
 *.pyc
 *.pyo
@@ -11,12 +16,14 @@ __pycache__/
 .DS_Store
 
 frontend/node_modules/
+src/agent/node_modules/
 frontend/dist/
 
 qdrant_storage/
 uploads/
 logs/
 mkac_processed/
+docjp_processed/
 
 docmind/
 Notebooks/

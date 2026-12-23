@@ -16,6 +16,8 @@ from typing import Coroutine, List, TypeVar
 
 from langchain_core.tools import BaseTool
 
+from src.api.config import ENABLE_AGENT
+
 logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
@@ -49,14 +51,10 @@ async def _load_mcp_tools(
         filter(None, [runtime_bin, str(Path.home() / ".local" / "bin"), env.get("PATH")])
     )
 
-    npx_path = str(Path(runtime_bin) / "npx")
-    uvx_path = shutil.which("uvx", path=env["PATH"]) or str(
-        Path.home() / ".local" / "bin" / "uvx"
-    )
     connections = {
         "filesystem": {
             "transport": "stdio",
-            "command": npx_path,
+            "command": "npx",
             "args": [
                 "-y",
                 "@modelcontextprotocol/server-filesystem",
@@ -66,7 +64,7 @@ async def _load_mcp_tools(
         },
         "git": {
             "transport": "stdio",
-            "command": uvx_path,
+            "command": "uvx",
             "args": [
                 "mcp-server-git",
                 "--repository",
@@ -86,6 +84,14 @@ async def _load_mcp_tools(
 
     tools: List[BaseTool] = []
     for server_name, connection in connections.items():
+        # RAG uses Calendar even when the Coding Agent is disabled.
+        if not ENABLE_AGENT and server_name != "google-calendar":
+            continue
+        executable = shutil.which(connection["command"], path=env["PATH"])
+        if not executable:
+            logger.warning("Skipping %s MCP: %s missing from PATH", server_name, connection["command"])
+            continue
+        connection["command"] = executable
         try:
             client = MultiServerMCPClient({server_name: connection})
             server_tools = await client.get_tools()
@@ -103,11 +109,11 @@ async def _load_mcp_tools(
 @lru_cache(maxsize=1)
 def get_mcp_tools() -> List[BaseTool]:
     """Return cached MCP tools, with workspace-confined local fallbacks."""
-    workspace_dir = Path(
-        os.getenv("WORKSPACE_DIR", "/home/jkl0909/Code/llm")
-    ).expanduser().resolve()
     repository_dir = Path(
-        os.getenv("AGENT_REPOSITORY_DIR", Path.cwd())
+        os.getenv("AGENT_REPOSITORY_DIR", Path(__file__).resolve().parents[2])
+    ).expanduser().resolve()
+    workspace_dir = Path(
+        os.getenv("WORKSPACE_DIR", repository_dir)
     ).expanduser().resolve()
 
     if HAS_MCP_ADAPTER:

@@ -4,21 +4,10 @@ set -euo pipefail
 
 payload="$(cat)"
 command="$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')"
-repo_root="${CLAUDE_PROJECT_DIR:-}"
-if [[ -z "$repo_root" ]]; then
-  repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
-fi
-repo_root="$(cd "$repo_root" 2>/dev/null && pwd -P)" || exit 0
+source "$(dirname "${BASH_SOURCE[0]}")/lib-paths.sh"
+[[ "$(meibook_repo_root)" == "$MEIBOOK_DEV_ROOT" ]] || exit 0
 
-case "$repo_root" in
-  /home/jkl/Code/VLLM-PD)
-    env_name="meibook-dev"
-    ;;
-  *)
-    exit 0
-    ;;
-esac
-
+env_name="meibook-dev"
 expected_python="/home/jkl/miniconda3/envs/$env_name/bin/python"
 
 respond_deny() {

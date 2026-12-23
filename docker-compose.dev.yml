@@ -1,4 +1,4 @@
-# Dev stack — chạy song song với bản deploy (docker-compose.web.yml).
+# Dev stack — đường dẫn tương đối tính từ services/meibook trong Meiwork.
 # Port: web 8002 | litellm 4001 | qdrant 6334
 # Container: meibook-*-dev  |  Project: meibook-dev
 # Dev owns its optional host Ollama bridge; primary routing lives in LiteLLM.
@@ -118,7 +118,10 @@ services:
       - ./documents/Research:/app/documents/Research:ro
       - ./config:/app/config
       - ./uploads:/app/uploads
-      - ./data:/app/data
+      - type: bind
+        source: ./data
+        target: /app/data
+        bind: { create_host_path: false }
       - ./logs:/app/logs
       - ./mkac_processed:/app/mkac_processed
       - ./docjp_processed:/app/docjp_processed
@@ -126,11 +129,23 @@ services:
       - ./agents/agent-platform/agent:/app/agents/agent-platform/agent:ro
       - ./agents/agent-platform/knowledge:/app/agents/agent-platform/knowledge:ro
       # Dùng cùng tài khoản demo với Production qua bản sao credential/token trong data Dev.
-      - ./data/gmail_credentials.json:/app/src/agent/node_modules/mcp-server-google-calendar/credentials.json:ro
-      - ./data/calendar_token.json:/app/src/agent/node_modules/mcp-server-google-calendar/token.json:ro
+      - type: bind
+        source: ./data/gmail_credentials.json
+        target: /app/src/agent/node_modules/mcp-server-google-calendar/credentials.json
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./data/calendar_token.json
+        target: /app/src/agent/node_modules/mcp-server-google-calendar/token.json
+        read_only: true
+        bind: { create_host_path: false }
       - ./scripts:/app/scripts:ro
       - ./tools:/app/tools:ro
-      - ./frontend/dist:/app/frontend/dist:ro
+      - type: bind
+        source: ./frontend/dist
+        target: /app/frontend/dist
+        read_only: true
+        bind: { create_host_path: false }
       - hf_cache:/root/.cache/huggingface
       - torch_cache:/root/.cache/torch
     depends_on:
@@ -146,7 +161,10 @@ services:
     ports:
       - "127.0.0.1:6334:6333"
     volumes:
-      - ./qdrant_storage:/qdrant/storage
+      - type: bind
+        source: ./qdrant_storage
+        target: /qdrant/storage
+        bind: { create_host_path: false }
     restart: unless-stopped
 
   litellm:
@@ -190,7 +208,11 @@ services:
     ports:
       - "8443:8443"
     volumes:
-      - ./data/tls/meibook-dev.pem:/certs/meibook-dev.pem:ro
+      - type: bind
+        source: ./data/tls/meibook-dev.pem
+        target: /certs/meibook-dev.pem
+        read_only: true
+        bind: { create_host_path: false }
     command:
       - "OPENSSL-LISTEN:8443,reuseaddr,fork,cert=/certs/meibook-dev.pem,verify=0"
       - "TCP:app:8001"

@@ -1,14 +1,9 @@
 # Triển khai Docker web nội bộ Meibook
 
-> **Ranh giới môi trường:** Phần 8 là runbook Dev cho
-> `/home/jkl/Code/VLLM-PD-dev` và `docker-compose.dev.yml`. Các phần dùng
-> `/home/jkl/Code/VLLM-PD`, port `8001` hoặc `docker-compose.web.yml` là
-> Production. Từ 2026-11-17 Dev dùng một model Ollama host (`qwen3.5:9b`) cho mọi alias, Azure chỉ
-> fallback; hardware telemetry deterministic. Production chưa đổi; tài liệu này không cấp quyền
-> chạy lệnh Production.
+> **Ranh giới môi trường.** Mục 8 dùng checkout Dev `/home/jkl/Code/meiwork/services/meibook` và `docker-compose.dev.yml`. Các thao tác với `docker-compose.web.yml` thuộc server Production. Xác minh đích và quyền trước khi vận hành theo [AGENTS.md](../AGENTS.md).
 
 Tài liệu này mô tả cách triển khai Meibook theo cấu hình Docker web hiện tại
-trong repository `VLLM-PD`. Chế độ này phục vụ web hỏi đáp MKAC/MES, Qdrant,
+trong repository Meibook. Chế độ này phục vụ web hỏi đáp MKAC/MES, Qdrant,
 LiteLLM, SQLite nhân sự, MES snapshot và Gmail send action. Coding Agent tắt
 mặc định.
 
@@ -43,7 +38,7 @@ Các cổng:
 ### 2.1. Mã nguồn
 
 ```bash
-cd /home/jkl/Code/VLLM-PD
+cd /home/mkacai/Code/VLLM-PD
 ```
 
 ### 2.2. Tài liệu MKAC
@@ -283,7 +278,7 @@ Kỳ vọng hiện tại:
 ## 8. Import WMS kho công đoạn MKHC — contract v4 / Phase 2C Dev
 
 > **Chỉ chạy trong Dev:** mọi lệnh trong phần này phải dùng checkout
-> `/home/jkl/Code/VLLM-PD-dev`, nhánh `dev`, `docker-compose.dev.yml`, app port
+> `/home/jkl/Code/meiwork/services/meibook`, nhánh `dev`, `docker-compose.dev.yml`, app port
 > `8002` và bind mount Dev. Không thay bằng Compose hoặc port Production.
 
 WMS dùng snapshot riêng `data/mes_wms.sqlite`; không nhập vào `mes.sqlite` và
@@ -296,8 +291,8 @@ Trước mọi dry-run/import/restart phải xác minh đúng Dev; không in to�
 config vì có thể làm lộ secret đã resolve:
 
 ```bash
-cd /home/jkl/Code/VLLM-PD-dev
-pwd                         # /home/jkl/Code/VLLM-PD-dev
+cd /home/jkl/Code/meiwork/services/meibook
+pwd                         # /home/jkl/Code/meiwork/services/meibook
 git branch --show-current   # dev
 test -f docker-compose.dev.yml
 docker compose -f docker-compose.dev.yml config -q
@@ -307,17 +302,17 @@ docker compose -f docker-compose.dev.yml ps
 
 Kiểm tra chọn lọc resolved Compose và `docker inspect`: project `meibook-dev`,
 container `meibook-web-dev`, ports `8002/4001/6334`, bind source
-`/home/jkl/Code/VLLM-PD-dev/data` vào `/app/data`. Nếu lệch, dừng thay vì fallback
+`/home/jkl/Code/meiwork/services/meibook/data` vào `/app/data`. Nếu lệch, dừng thay vì fallback
 sang Production.
 
 Stage export trong vùng Dev-approved, ví dụ
-`/home/jkl/Code/VLLM-PD-dev/data/staging/mes_wms_export.sql`. Không dùng raw path
+`/home/jkl/Code/meiwork/services/meibook/data/staging/mes_wms_export.sql`. Không dùng raw path
 từ checkout Production. Dry-run machine-readable phải pass và duplicate count
 phải bằng 0:
 
 ```bash
 scripts/meibook-python scripts/import_mes_wms.py \
-  --source /home/jkl/Code/VLLM-PD-dev/data/staging/mes_wms_export.sql \
+  --source /home/jkl/Code/meiwork/services/meibook/data/staging/mes_wms_export.sql \
   --schema database/schema/mes_wms.sql \
   --dry-run \
   --report-json -
@@ -330,11 +325,11 @@ Chỉ khi report pass mới import atomically vào Dev:
 
 ```bash
 scripts/meibook-python scripts/import_mes_wms.py \
-  --source /home/jkl/Code/VLLM-PD-dev/data/staging/mes_wms_export.sql \
+  --source /home/jkl/Code/meiwork/services/meibook/data/staging/mes_wms_export.sql \
   --schema database/schema/mes_wms.sql \
-  --db /home/jkl/Code/VLLM-PD-dev/data/mes_wms.sqlite
+  --db /home/jkl/Code/meiwork/services/meibook/data/mes_wms.sqlite
 scripts/meibook-python scripts/import_mes_wms.py \
-  --validate-snapshot /home/jkl/Code/VLLM-PD-dev/data/mes_wms.sqlite \
+  --validate-snapshot /home/jkl/Code/meiwork/services/meibook/data/mes_wms.sqlite \
   --report-json -
 ```
 

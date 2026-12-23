@@ -46,6 +46,12 @@ pnpm-debug.log*
 .ipynb_checkpoints/
 /Notebooks/Test_Code_Editor/results/*.json
 
+# Generated evaluation output can include user input and service responses.
+/eval/results/
+/agents/agent-platform/agent/eval/**/results/
+/agents/agent-platform/agent/eval/**/results*.json
+/agents/agent-platform/agent/eval/**/load/results_*.txt
+
 # Runtime data and local storage
 uploads/
 logs/
@@ -57,7 +63,7 @@ database/raw_mkac/
 *.log
 documents/
 mkac_processed/
-/docjp_processed/pages/**/*.png
+/docjp_processed/
 
 # DocMind is treated as a separate demo/runtime area
 docmind/backend/uploads/

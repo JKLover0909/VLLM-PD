@@ -21,7 +21,7 @@ Khi có thời gian phát triển, làm theo thứ tự:
 
 | Thành phần | Đã xác minh / nguồn thông tin |
 |---|---|
-| Dev | `/home/jkl/Code/VLLM-PD`, nhánh `dev`, `docker-compose.dev.yml`, app `meibook-web-dev`, cổng 8002. Lần thử tới Oracle báo `No route to host`; không sửa route để làm sync. |
+| Dev | `/home/jkl/Code/meiwork/services/meibook`, nhánh `dev`, `docker-compose.dev.yml`, app `meibook-web-dev`, cổng 8002. Lần thử tới Oracle báo `No route to host`; không sửa route để làm sync. |
 | Server AI / Production | SSH `mkacai-prod`, `mkacai-server`, LAN `192.168.10.253`, Tailscale `100.70.111.111`. Checkout `/home/mkacai/Code/VLLM-PD`, `main`, `docker-compose.web.yml`, project `vllm-pd`, app `meibook-web`, cổng 8001. TCP tới Oracle thành công. |
 | Oracle | `192.84.100.96:1522/SYSTEMPDB1` (service name, không phải SID), Oracle 21c `21.3.0.0.0`. Kết nối Thin từ server đã thành công. Khảo sát bằng schema `MES_DATA`; không mặc định đây là tài khoản chỉ đọc. |
 | Driver tạm cho khảo sát | `~/Code/QA-Agent/Agent/agent/.venv/bin/python` trên server, `oracledb 26.1.0`, Thin. Khi triển khai tạo môi trường riêng cho job, không phụ thuộc vòng đời QA-Agent. |

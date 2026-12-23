@@ -32,7 +32,7 @@ Tùy chọn:
   --rollback              Khôi phục bản sao lưu env mới nhất rồi recreate LiteLLM
 
 Chạy trong thư mục repo trên từng máy, ví dụ:
-  cd /home/jkl/Code/VLLM-PD    && scripts/switch-llm-upstream.sh dev
+  cd /home/jkl/Code/meiwork/services/meibook && scripts/switch-llm-upstream.sh dev
   cd /home/mkacai/Code/VLLM-PD && bash /tmp/switch-llm-upstream.sh prod
 EOF
 }
