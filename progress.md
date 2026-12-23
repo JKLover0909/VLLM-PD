@@ -8,6 +8,9 @@
 
 ## Current state
 
+- **Dev ngày 23/12/2026.** Meibook Work trên nhánh `dev` dùng Qwen3-4B-Instruct-2507 NF4 và adapter `router-v2` để gợi ý công cụ cho câu hỏi nhà máy có một mã trong phạm vi công ty. Model trả lời vẫn do Work chọn qua LiteLLM. Cấu hình cục bộ bật profile `factory-router` và `FACTORY_ROUTER_ENABLED=true`. Xem `scripts/factory_qlora/README.md` để chuẩn bị cache và vận hành.
+- **Xác minh.** Bốn câu tổng hợp QA/MES/WMS/MMS qua worker mất 518–665 ms mỗi câu. Work với model thật và backend nghiệp vụ giả lập chọn đúng công cụ đầu và giữ đúng mã 4/4. Cổng Dev 8002 trả SSE có gợi ý, 8443 báo ready. Khi worker chưa chạy, Work vẫn trả lời. Kiểm thử mặc định đạt 1.542 bài backend, 165 bài frontend, build Vite và Pyflakes đạt.
+
 - **Dev ngày 22/12/2026.** Workspace `/home/jkl/Code/meiwork`, nhánh `dev`. Meibook chạy từ submodule GitLab `services/meibook` trên nhánh `dev` theo dõi `origin/dev`. Chạy lệnh Meibook từ thư mục con này. Checkout GitHub cũ là bản dự phòng tại mốc chuyển, có lịch sử Git khác.
 - **Runtime.** Cả năm container `meibook-dev` dùng thư mục mới. Web `8002` và TLS `8443` hoạt động. LiteLLM `4001` gọi được gateway LAN với model mặc định `vtea-1.2`. Qdrant `6334` có ba collection xanh. Probe QA và kết nối CCTVAI bị timeout. Telemetry CCTVAI thiếu cấu hình URL hoặc đường dẫn token.
 

@@ -1,8 +1,10 @@
 """Work agent loop: scripted model, fake backends, no network or real data."""
 
+import asyncio
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -172,6 +174,95 @@ def test_no_tool_needed_answers_directly(harness):
     assert _answer(events) == "Xin chào!"
     assert harness["backend_calls"] == []
     assert len(client.calls) == 1
+
+
+def test_factory_router_suggests_without_executing_or_sending_history(harness, monkeypatch):
+    monkeypatch.setattr(work_agent, "FACTORY_ROUTER_ENABLED", True)
+    question = "Tra tồn kho WMS của DM-731"
+    requests = []
+
+    async def predict(text):
+        requests.append(text)
+        return {"action": "wms_inventory", "code": "DM-731"}
+
+    monkeypatch.setattr(work_agent.factory_router, "_predict", predict)
+    client = harness["use"]([
+        _reply(calls=[_call("wms_inventory", {"question": question})]),
+        _reply("Kết quả chưa kiểm chứng."),
+    ])
+    events = post(harness, question=question, history=[{"role": "user", "content": "prior text"}])
+    assert requests == [question]
+    assert [e.get("router") for e in events if e.get("router")] == ["router-v2"]
+    request = client.calls[0]
+    assert request["tool_choice"] == "auto"
+    assert "ưu tiên gọi wms_inventory" in request["messages"][0]["content"]
+    assert "DM-731" not in request["messages"][0]["content"]
+    assert harness["backend_calls"] == [("wms_inventory", {"question": question}, False)]
+    summary = next(e["items"] for e in events if e["type"] == "work_tools")
+    assert summary[0]["unverified"] is True
+    assert events[-1]["type"] == "done"
+
+
+@pytest.mark.parametrize("decision", [
+    {"action": "mes_data", "code": "DM-732"},
+    {"action": "mes_data", "code": "DM-731", "args": {}},
+    {"action": "hr_directory", "code": "DM-731"},
+    {"action": "mms_get_downtime", "code": "DM-731"},
+    {"action": ["mes_data"], "code": "DM-731"},
+    {"action": "clarify"},
+    None,
+    TimeoutError(),
+    asyncio.TimeoutError(),
+    httpx.ConnectError("offline"),
+    ValueError("malformed response"),
+])
+def test_factory_router_falls_back_to_standard_work(harness, monkeypatch, decision):
+    monkeypatch.setattr(work_agent, "FACTORY_ROUTER_ENABLED", True)
+
+    async def predict(_question):
+        if isinstance(decision, Exception):
+            raise decision
+        return decision
+
+    monkeypatch.setattr(work_agent.factory_router, "_predict", predict)
+    client = harness["use"]([_reply("Đã xử lý.")])
+    events = post(harness, question="Lịch sử MES của lô DM-731?")
+    assert not any("router" in e for e in events)
+    assert "Gợi ý định tuyến" not in client.calls[0]["messages"][0]["content"]
+    assert _answer(events) == "Đã xử lý."
+    assert harness["backend_calls"] == []
+
+
+def test_factory_router_caution_is_advisory_and_has_no_tool_call(harness, monkeypatch):
+    monkeypatch.setattr(work_agent, "FACTORY_ROUTER_ENABLED", True)
+
+    async def predict(_question):
+        return {"action": "missing_uom", "code": "MAT-2"}
+
+    monkeypatch.setattr(work_agent.factory_router, "_predict", predict)
+    client = harness["use"]([_reply("換算係数を確認してください。")])
+    events = post(harness, question="WMSでMAT-2の箱と本を合計？", ui_language="ja")
+    assert "hệ số quy đổi" in client.calls[0]["messages"][0]["content"]
+    assert _answer(events) == "換算係数を確認してください。"
+    assert harness["backend_calls"] == []
+
+
+@pytest.mark.parametrize("enabled, question, options", [
+    (False, "MES Lot DM-731", {}),
+    (True, "MES Lot DM-731", {"employee_id": GUEST_EMPLOYEE_ID}),
+    (True, "MES Lot DM-731", {"research_scopes": ["research"]}),
+    (True, "MES Lot DM-731", {"web_search": True}),
+    (True, "MES Lot DM-731 và DM-732", {}),
+    (True, "MES Lot nào?", {}),
+    (True, "Chi tiết tài liệu XX-731", {}),
+])
+def test_factory_router_skips_unrelated_or_out_of_scope_requests(
+    harness, monkeypatch, enabled, question, options,
+):
+    monkeypatch.setattr(work_agent, "FACTORY_ROUTER_ENABLED", enabled)
+    monkeypatch.setattr(work_agent.factory_router, "_predict", lambda _: pytest.fail("unexpected call"))
+    harness["use"]([_reply("OK")])
+    assert _answer(post(harness, question=question, **options)) == "OK"
 
 
 def test_cross_domain_question_runs_tools_in_parallel_then_synthesises(harness):

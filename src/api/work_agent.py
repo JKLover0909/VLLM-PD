@@ -26,13 +26,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.api import admin_usage, chat_stream, chat_web, work_time
 from src.api.chat_files import AttachmentError, build_attachment, build_context, file_extension
-from src.api.config import LITELLM_MASTER_KEY, LITELLM_URL, QUERY_RATE_LIMIT
+from src.api.config import FACTORY_ROUTER_ENABLED, LITELLM_MASTER_KEY, LITELLM_URL, QUERY_RATE_LIMIT
 from src.api.prompt_guard import (
     has_output_disclosure, history_prompt_messages, history_is_unsafe,
     is_disclosure_request, refusal_text,
 )
 from src.api.sse import sse_event
 from src.auth.employee_directory import GUEST_EMPLOYEE_ID
+from src.integrations import factory_router
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/work", tags=["work-agent"])
@@ -616,6 +617,18 @@ async def _stream(body: WorkRequest, ctx: Context, files):
         request = re.match(r"^(?:hãy\s+)?tra(?: cứu)?(?: trên| trong)?\s+(MES|WMS|HR)\b", body.question, re.I)
         target = ({"MES": "mes_data", "WMS": "wms_inventory", "HR": "hr_directory"}
                   .get(request[1].upper()) if request else None)
+        if (FACTORY_ROUTER_ENABLED and not (sample or plan or files or body.web_search)
+                and "company" in body.research_scopes):
+            available = allowed.intersection(_backends)
+            if target:
+                available.intersection_update({target})
+            hint = await factory_router.routing_hint(body.question, available)
+            if hint:
+                messages[0]["content"] += "\nGợi ý định tuyến nội bộ, cần đối chiếu với câu hỏi. " + hint
+                yield sse_event({
+                    "type": "status", "router": "router-v2",
+                    "message": "参照先を確認しています…" if ja else "Đang xác định nguồn tra cứu…",
+                })
         retry_target = None
         # A completed inventory-only plan needs synthesis, not speculative extra calls.
         force_text = sample or bool(plan and not re.search(

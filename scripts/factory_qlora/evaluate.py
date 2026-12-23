@@ -5,6 +5,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from src.integrations.factory_router import subject_code
+
 from .cases import ACTIONS, BLOCKS, dataset, export, score
 from .transfer import exercises
 
@@ -24,8 +26,7 @@ def parse_decision(text):
 def validated_decision(question, answer):
     """Preview a single subject from the question. Never dispatch a predicted tool."""
     data = parse_decision(answer)
-    codes = set(re.findall(r"(?<![A-Za-z0-9_-])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+(?![A-Za-z0-9_-])", question))
-    if data is None or codes != {data["code"]}:
+    if data is None or subject_code(question) != data["code"]:
         return {"action": "clarify"}
     return data
 

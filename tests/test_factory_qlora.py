@@ -11,6 +11,14 @@ from scripts.factory_qlora import references, review
 from scripts.factory_qlora.catalog import catalog
 from scripts.factory_qlora.reference_eval import probes
 from scripts.factory_qlora.routing import route_probes, route_training
+from src.integrations.factory_router import CAUTIONS, READ_TOOLS
+
+
+def test_work_router_and_training_actions_agree():
+    from scripts.factory_qlora.cases import ACTIONS, BLOCKS
+
+    assert set(CAUTIONS) == BLOCKS
+    assert set(ACTIONS) - BLOCKS == READ_TOOLS
 
 
 def test_synthetic_splits_are_balanced_and_disjoint():

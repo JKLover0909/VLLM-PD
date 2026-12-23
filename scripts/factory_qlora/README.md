@@ -2,6 +2,21 @@
 
 Chạy trong `services/meibook` trên máy Dev. Ba lệnh `train`, `eval`, `ask` dùng model trên đĩa. Lệnh `ask` đăng ký provider `factory/qwen3` trong tiến trình LiteLLM Python của CLI. `--route` chỉ hiển thị đề xuất cho câu hỏi có một mã dạng `DM-731`. Ứng dụng Work quản lý quyền và thực thi công cụ riêng.
 
+## Work trên Meibook Dev
+
+Work dùng `router-v2` để gợi ý công cụ hoặc lưu ý nghiệp vụ trước khi gọi model trả lời. Gợi ý chỉ áp dụng cho câu hỏi nhà máy tối đa 512 ký tự có một mã dạng `DM-731` trong phạm vi công ty. Luồng chọn mẫu, kế hoạch liên kết Lot, tệp đính kèm và tìm web tường minh có cách xử lý riêng. Router chỉ nhận câu hỏi hiện tại. Work đối chiếu mã, danh sách công cụ và quyền truy cập, rồi kiểm tra đối số của từng lệnh như thường lệ. Sự kiện SSE `status` có `router: "router-v2"` khi Work dùng gợi ý. Khi worker bận, phản hồi sai định dạng hoặc quá hạn 3 giây, Work tiếp tục bằng model đã chọn.
+
+Chuẩn bị image `meibook-web:dev`, hai gói trong `.cache/factory-qlora/lib` theo phần tái lập, adapter tại `eval/results/factory-qlora/router-v2/adapter` và cache Hugging Face của Qwen3-4B-Instruct-2507 ở revision `cdbee75f17c01a7cc42f958dc650907174af0554`. Có thể đặt `FACTORY_QWEN_CACHE` trỏ tới thư mục model chứa cả `blobs` và `snapshots`.
+
+Để bật trên máy Dev, đặt `COMPOSE_PROFILES=factory-router` và `FACTORY_ROUTER_ENABLED=true` trong `.env` cục bộ của Compose. Sau khi kiểm tra đích theo AGENTS.md, chạy từ `services/meibook` với image Dev đã chuẩn bị.
+
+```bash
+docker compose -f docker-compose.dev.yml up -d --no-build --no-deps factory-router app
+docker compose -f docker-compose.dev.yml exec -T app curl -fsS http://factory-router:8080/health
+```
+
+Worker chỉ phục vụ mạng Compose, nạp trọng số ngoại tuyến và xử lý từng yêu cầu một. Để tắt, đặt `FACTORY_ROUTER_ENABLED=false`, tạo lại `app` bằng lệnh trên với riêng `app`, dừng `factory-router` rồi bỏ profile khỏi cấu hình cục bộ.
+
 ## Vòng 2 · Chọn công cụ và duyệt kiến thức
 
 Trên RTX 5070 Ti, `router-v2` dùng Qwen3-4B-Instruct-2507, NF4 và 1.600 mẫu định tuyến tổng hợp. Bộ này gồm 20 tình huống, mỗi tình huống có 5 cách hỏi mỗi ngôn ngữ và 8 biến thể mã đối tượng. Mỗi câu chỉ có một đối tượng. Mô hình học dự đoán hành động đầu tiên và mã. Thử nghiệm dùng phiên bản CLI, chưa kiểm tra gọi công cụ thật hoặc truy vấn số liệu.
