@@ -165,14 +165,14 @@ test("source preview keeps the scope the server returned", () => {
 });
 
 test("Work status labels cover QA tools without exposing raw tool names", () => {
-  const source = workspace();
+  const source = read("../src/chat/useChatStream.js");
   assert.match(source, /startsWith\("abn_"\)\) return "QMS"/);
   assert.match(source, /startsWith\("f5_"\)\) return "5M1E"/);
   assert.match(source, /startsWith\("msm_"\)\) return "MSM"/);
 });
 
 test("Work history is namespaced by employee and cleared on identity change", () => {
-  const source = workspace();
+  const source = read("../src/chat/useConversationHistory.js");
   assert.doesNotMatch(source, /["']work-beta["']|meibook-work-beta-v1/);
   assert.match(source, /readWorkStore\(/);
   assert.match(source, /clearWorkStore\(/);
@@ -233,7 +233,7 @@ test("work history marks interrupted streams and is wiped on logout", () => {
 });
 
 test("live lookup progress is separate from final answer details", () => {
-  const source = workspace();
+  const source = read("../src/chat/useChatStream.js");
   assert.match(source, /event.type === "tool" && event.status === "running"/);
-  assert.doesNotMatch(source, /Một số nguồn chưa được xác minh đầy đủ|検証できないデータを含みます/);
+  assert.doesNotMatch(workspace(), /Một số nguồn chưa được xác minh đầy đủ|検証できないデータを含みます/);
 });

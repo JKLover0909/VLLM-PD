@@ -25,7 +25,7 @@ from openai import AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.api import admin_usage, chat_stream, chat_web, work_time
-from src.api.chat_files import AttachmentError, AttachmentMissing, build_attachment, build_context, file_extension
+from src.api.chat_files import AttachmentError, build_attachment, build_context, file_extension
 from src.api.config import LITELLM_MASTER_KEY, LITELLM_URL, QUERY_RATE_LIMIT
 from src.api.prompt_guard import (
     has_output_disclosure, history_prompt_messages, history_is_unsafe,
@@ -408,26 +408,6 @@ async def _execute(
                           status="UNAVAILABLE" if isinstance(exc, (TimeoutError, asyncio.TimeoutError, ConnectionError)) else "ERROR")
 
 
-def _attachments(body, ctx):
-    if not body.attachment_ids:
-        return []
-    try:
-        files = chat_stream.STORE.get_many(
-            ctx.employee.id, list(dict.fromkeys(body.attachment_ids))
-        )
-    except AttachmentMissing:
-        raise HTTPException(
-            status_code=410,
-            detail={"code": "CHAT_ATTACHMENT_EXPIRED"},
-        ) from None
-    if not chat_stream.CHAT_VISION_ENABLED and any(f.kind == "image" for f in files):
-        raise HTTPException(
-            status_code=422,
-            detail={"code": "CHAT_VISION_DISABLED"},
-        )
-    return files
-
-
 async def _stream(body: WorkRequest, ctx: Context, files):
     ja = body.ui_language == "ja"
     # Scope is a preference, not an authorization boundary.
@@ -488,7 +468,7 @@ async def _stream(body: WorkRequest, ctx: Context, files):
                 status = 'UNVERIFIED' if sources else 'NOT_FOUND'
             except Exception:
                 status = 'UNAVAILABLE'
-            extra['web'] = {'results': len(sources)}
+            extra['web'] = {'results': len(sources), 'query': chat_web.clean_query(body.question)}
             unverified = True
             tool_summaries.append(dict(name='web_search', status=status, unverified=True,
                                        source_count=len(sources)))
@@ -496,10 +476,10 @@ async def _stream(body: WorkRequest, ctx: Context, files):
             messages[0]['content'] += chat_stream.WEB_RULES
         doc_text, partial_note, images = '', '', []
         if files:
-            extra['attachments'] = [item.filename for item in files]
             messages[0]['content'] += chat_stream.ATTACHMENT_RULES
             doc = await asyncio.to_thread(build_context, files, body.question,
                                           MAX_TOOL_CHARS, chat_stream._embedder_getter())
+            extra['attachments'] = doc.used
             doc_text, images = doc.text, doc.images
             partial = doc.partial or any(getattr(f, 'truncated', False) for f in files)
             if partial:
@@ -720,7 +700,7 @@ async def _stream(body: WorkRequest, ctx: Context, files):
                 if tool_summaries:
                     yield sse_event({"type": "work_tools", "items": tool_summaries})
                 yield _token(answer)
-                yield _done()
+                yield chat_stream.answer_done(getattr(response.choices[0], "finish_reason", None) == "length")
                 return
             calls = calls[:MAX_CALLS_PER_STEP]
             messages.append({
@@ -833,7 +813,7 @@ async def work_stream(request: Request) -> StreamingResponse:
         raise HTTPException(503, detail={"code": "CHAT_FILES_DISABLED"})
     if _rate_limiter is not None:
         await _rate_limiter(request, "work", QUERY_RATE_LIMIT, 60)
-    files = _attachments(payload, Context(employee, payload.ui_language))
+    files = chat_stream.resolve_attachments(employee.id, payload.attachment_ids)
     from src.api.work_sample import requested
     if payload.web_search and not requested(payload.question, {
         t.name for t in TOOLS if employee.id != GUEST_EMPLOYEE_ID or t.guest_allowed
@@ -853,7 +833,7 @@ async def work_stream(request: Request) -> StreamingResponse:
         payload = payload.model_copy(
             update={"attachment_ids": list(payload.attachment_ids) + uploaded}
         )
-        files = _attachments(payload, Context(employee, payload.ui_language))
+        files = chat_stream.resolve_attachments(employee.id, payload.attachment_ids)
     ctx = Context(employee=employee, language=payload.ui_language, attachments=tuple(files))
     history = [turn.model_dump() for turn in payload.history]
     if is_disclosure_request(payload.question) or history_is_unsafe(history):
@@ -864,7 +844,7 @@ async def work_stream(request: Request) -> StreamingResponse:
     else:
         generator = _stream(payload, ctx, files)
     generator = await admin_usage.tracked(request, payload, "work", generator)
-    return StreamingResponse(
+    return chat_stream.AnswerStreamResponse(
         generator,
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},

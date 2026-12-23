@@ -18,7 +18,9 @@ export function buildChatHistory(messages, maxTurns = HISTORY_TURNS) {
     .slice(-maxTurns)
     .map((message) => ({
       role: message.role,
-      content: String(message.content).trim().slice(0, MAX_TURN_CHARS),
+      content: message.role === "assistant" && message.truncated
+        ? String(message.content).trim().slice(-800)
+        : String(message.content).trim().slice(0, MAX_TURN_CHARS),
     }));
 }
 

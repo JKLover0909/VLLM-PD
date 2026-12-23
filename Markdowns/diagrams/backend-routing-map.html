@@ -1,0 +1,636 @@
+<title>Backend Meibook phân biệt nhánh câu hỏi theo hệ thống</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Sơ đồ kỹ thuật về cách backend Meibook phân biệt câu hỏi thuộc hệ thống nào và truy vấn ra sao: Work agent dùng tên tool (prefix) do mô hình chọn cùng các shortcut tất định phía server; endpoint legacy /query/stream dùng trường mode và các cổng chặn theo thứ tự; bảng hệ thống ↔ tool/mode ↔ đường truy vấn thật (SQLite tất định, SQL agent do LLM sinh, Qdrant RAG, MMS Views API, QA APIs, tunnel KONG).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #F1F4F3;
+    --surface: #FFFFFF;
+    --surface-2: #E7EDEC;
+    --ink: #0F1A1C;
+    --muted: #55666A;
+    --rule: #CCD8D7;
+    --accent: #0B6A6A;
+    --work: #1B7A4C;
+    --legacy: #9C6414;
+    --llm: #2B6499;
+    --danger: #A63A3A;
+    --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0C1213;
+      --surface: #141E20;
+      --surface-2: #1C282A;
+      --ink: #E5ECEC;
+      --muted: #94A4A7;
+      --rule: #29383A;
+      --accent: #56C7C3;
+      --work: #5FC48D;
+      --legacy: #DAA95C;
+      --llm: #74ADE2;
+      --danger: #E48080;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0C1213;
+    --surface: #141E20;
+    --surface-2: #1C282A;
+    --ink: #E5ECEC;
+    --muted: #94A4A7;
+    --rule: #29383A;
+    --accent: #56C7C3;
+    --work: #5FC48D;
+    --legacy: #DAA95C;
+    --llm: #74ADE2;
+    --danger: #E48080;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 4rem;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header.top { padding-block: 2.5rem 1.25rem; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    font-size: clamp(1.55rem, 4vw, 2.25rem);
+    line-height: 1.15;
+    font-weight: 600;
+    margin: 0.4rem 0 0.6rem;
+    text-wrap: balance;
+  }
+  .lede { max-width: 66ch; color: var(--muted); margin: 0; }
+  h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 0.35rem;
+    text-wrap: balance;
+  }
+  section { padding-block: 1.75rem; border-top: 1px solid var(--rule); }
+  section > p.sub { color: var(--muted); max-width: 72ch; margin: 0 0 1rem; font-size: 0.95rem; }
+  code, .id { font-family: var(--mono); font-size: 0.86em; }
+  code {
+    background: var(--surface-2);
+    padding: 0.08em 0.32em;
+    border-radius: 3px;
+    overflow-wrap: anywhere;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    font-size: 0.82rem;
+    margin: 0 0 1rem;
+    color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .swatch { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
+
+  /* Hai thẻ cửa vào */
+  .surfaces { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .surface {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--work);
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+  }
+  .surface.chat { border-top-color: var(--llm); }
+  .surface.legacy { border-top-color: var(--legacy); }
+  .surface h3 { margin: 0 0 0.15rem; font-size: 0.98rem; font-weight: 600; }
+  .surface .ep { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); display: block; margin-bottom: 0.5rem; overflow-wrap: anywhere; }
+  .surface p { margin: 0.35rem 0 0; font-size: 0.85rem; color: var(--muted); }
+  .surface ul { margin: 0.45rem 0 0; padding-left: 1.05rem; font-size: 0.84rem; color: var(--muted); }
+  .surface li { margin-bottom: 0.22rem; }
+
+  /* Chuỗi kết nối dạng chip */
+  .chain { display: grid; gap: 0.7rem; margin: 0 0 1rem; overflow-x: auto; padding-bottom: 0.2rem; }
+  .chain-row { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0.45rem; min-width: 780px; }
+  .node {
+    flex: 1 1 0;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.4rem 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.77rem;
+    line-height: 1.4;
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .node b { display: block; font-family: var(--sans); font-weight: 500; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .node.ell { border-color: var(--llm); }
+  .node.det { border-color: var(--work); }
+  .node.warn { border-color: var(--legacy); }
+  .hop {
+    display: flex;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    white-space: nowrap;
+    padding: 0 0.15rem;
+  }
+  .hop::before { content: "→"; font-size: 1rem; color: var(--accent); margin-right: 0.3rem; }
+  .path-label {
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 0.35rem;
+  }
+
+  /* Bảng hệ thống */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+  table.systems { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 0.82rem; }
+  table.systems th, table.systems td { border-bottom: 1px solid var(--rule); text-align: left; padding: 0.5rem 0.6rem; vertical-align: top; }
+  table.systems tbody tr:last-child td, table.systems tbody tr:last-child th { border-bottom: 0; }
+  table.systems thead th {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+  table.systems tbody th { font-weight: 600; white-space: nowrap; }
+  table.systems tbody th .id { display: block; font-weight: 400; color: var(--accent); font-size: 0.76rem; white-space: normal; }
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    padding: 0.05rem 0.35rem;
+    border-radius: 3px;
+    border: 1px solid var(--rule);
+    color: var(--muted);
+    white-space: nowrap;
+    margin: 0 0.2rem 0.2rem 0;
+  }
+  .tag.work { color: var(--work); border-color: var(--work); }
+  .tag.mode { color: var(--legacy); border-color: var(--legacy); }
+  .tag.llm { color: var(--llm); border-color: var(--llm); }
+  .tag.bad { color: var(--danger); border-color: var(--danger); }
+  .way { display: block; font-size: 0.78rem; line-height: 1.45; }
+  .way + .way { margin-top: 0.25rem; color: var(--muted); }
+  .way b { font-weight: 500; color: var(--ink); }
+
+  figure { margin: 0; }
+  .svg-box { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 0.5rem; }
+  svg { display: block; max-width: 100%; height: auto; margin: 0 auto; color: var(--ink); }
+  svg text { fill: currentColor; font-family: var(--sans); }
+  svg .mono { font-family: var(--mono); }
+  svg .muted { fill: var(--muted); }
+  svg .work-c { fill: var(--work); }
+  svg .legacy-c { fill: var(--legacy); }
+  svg .llm-c { fill: var(--llm); }
+  svg .accent-c { fill: var(--accent); }
+  svg .box { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1.5; }
+  svg .box-work { fill: var(--surface); stroke: var(--work); stroke-width: 1.5; }
+  svg .box-legacy { fill: var(--surface); stroke: var(--legacy); stroke-width: 1.5; }
+  svg .box-chat { fill: var(--surface); stroke: var(--llm); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+  svg .arrow-work { stroke: var(--work); stroke-width: 1.8; fill: none; }
+  svg .arrow-legacy { stroke: var(--legacy); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+  figcaption { font-size: 0.85rem; color: var(--muted); padding: 0.6rem 0.2rem 0; max-width: 74ch; }
+
+  /* Các bước legacy */
+  ol.gates { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.4rem; }
+  ol.gates li { font-size: 0.86rem; padding-left: 0.15rem; }
+  ol.gates li b { font-weight: 600; }
+  ol.gates li small { color: var(--muted); display: block; font-size: 0.78rem; }
+
+  .notes { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .note {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+  }
+  .note h3 { margin: 0 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
+  .note p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  .note p + p { margin-top: 0.35rem; }
+  .note .id { color: var(--accent); }
+
+  footer { padding-top: 1.5rem; border-top: 1px solid var(--rule); font-size: 0.8rem; color: var(--muted); }
+  footer ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+  footer li { margin-bottom: 0.2rem; }
+  footer code { overflow-wrap: anywhere; }
+
+  @media (max-width: 640px) {
+    .hop { white-space: normal; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Meibook · backend · định tuyến câu hỏi</div>
+    <h1>Backend phân biệt câu hỏi thuộc hệ thống nào và truy vấn ra sao</h1>
+    <p class="lede">Giao diện hiện tại có hai cửa: Chat (chỉ gọi mô hình, không chạm hệ thống nào) và Work (mô hình tự chọn công cụ theo tên miền, backend chặn bằng allowlist và vài shortcut tất định). Endpoint <code>/query</code> cũ vẫn còn nhưng phân biệt hệ thống bằng trường <code>mode</code> do client gửi. Sơ đồ dưới đây ghi đúng nhánh trong mã nguồn và đường truy vấn thật phía sau mỗi nhánh.</p>
+  </header>
+
+  <section>
+    <h2>Ba cửa vào backend</h2>
+    <p class="sub">Frontend hiện chỉ gọi hai cửa đầu. Cửa <code>/query</code> cũ vẫn được mount và test nhưng không còn caller trên UI; ba proxy <code>/msm</code>, <code>/fivem1e</code>, <code>/abnormal</code> cũng không có caller trên UI.</p>
+    <div class="surfaces">
+      <div class="surface chat">
+        <h3>Chat</h3>
+        <span class="ep">POST /chat/stream</span>
+        <p>Không phân biệt hệ thống. Một lời gọi LLM qua LiteLLM alias theo <code>model_id</code> (<code>vtea</code>, <code>hingon</code>, <code>old</code>, <code>fallback</code>), tuỳ chọn tìm web Tavily (chỉ câu hỏi người dùng, không gửi tệp/lịch sử) và tệp đính kèm (văn bản chọn lọc hoặc ảnh).</p>
+        <ul>
+          <li>Không tool, không RAG, không cơ sở dữ liệu, không hành động.</li>
+          <li>Không đi qua các cổng chống lộ dữ liệu của Work.</li>
+        </ul>
+      </div>
+      <div class="surface">
+        <h3>Work</h3>
+        <span class="ep">POST /work/stream</span>
+        <p>Một vòng lặp LLM + tool calling (tối đa 6 vòng, 4 lời gọi mỗi vòng, 90 s mỗi tool). Không có trường <code>mode</code>: hệ thống đích được xác định bởi <b>tên tool mà mô hình gọi</b>; backend chỉ kiểm allowlist, schema và quyền guest.</p>
+        <ul>
+          <li>Hai shortcut tất định chạy trước LLM: chọn Lot mẫu MES↔WMS và báo cáo một Lot.</li>
+          <li>Câu mở đầu “tra MES/WMS/HR” bị buộc gọi đúng tool một lần nếu mô hình không gọi.</li>
+          <li>Guest chỉ thấy tool có <code>guest_allowed</code>; HR/MES/WMS/factory/QA bị chặn.</li>
+        </ul>
+      </div>
+      <div class="surface legacy">
+        <h3>Query cũ (chỉ backend)</h3>
+        <span class="ep">POST /query · /query/stream</span>
+        <p>Phân biệt hệ thống bằng <code>QueryRequest.mode</code> ∈ {<code>mkac</code>, <code>mes</code>, <code>wms</code>, <code>cctvai</code>, <code>research</code>, <code>qa</code>}, rồi đi qua chuỗi cổng chặn trước khi tới <code>route_query_outcome</code>.</p>
+        <ul>
+          <li><code>mode=qa</code> rẽ sớm sang Agent QMS bên ngoài.</li>
+          <li>Email, lịch, báo cáo và danh bạ HR được chặn trước khi định tuyến.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sơ đồ định tuyến tổng quát</h2>
+    <p class="sub">Mỗi ô bên phải là một hệ thống đích kèm đường truy vấn chính. Nhãn nhỏ ghi cửa nào với tới hệ thống đó: Work (tên tool) hay mode cũ.</p>
+    <figure>
+      <div class="svg-box">
+        <svg viewBox="0 0 960 690" role="img" aria-label="Sơ đồ: Chat gọi thẳng một LLM; Work để mô hình chọn tool tên miền sau các shortcut tất định; Query cũ chọn nhánh theo trường mode; mỗi hệ thống đích có đường truy vấn riêng.">
+          <!-- Cửa vào -->
+          <rect class="box-chat" x="8" y="28" width="152" height="62" rx="6"></rect>
+          <text x="84" y="52" text-anchor="middle" font-size="13" font-weight="600">Chat</text>
+          <text class="mono muted" x="84" y="70" text-anchor="middle" font-size="10">/chat/stream</text>
+          <text class="muted" x="84" y="83" text-anchor="middle" font-size="10">1 LLM · không tool</text>
+
+          <rect class="box-work" x="8" y="130" width="152" height="62" rx="6"></rect>
+          <text x="84" y="154" text-anchor="middle" font-size="13" font-weight="600">Work</text>
+          <text class="mono muted" x="84" y="172" text-anchor="middle" font-size="10">/work/stream</text>
+          <text class="muted" x="84" y="185" text-anchor="middle" font-size="10">LLM + tool calling</text>
+
+          <rect class="box-legacy" x="8" y="392" width="152" height="62" rx="6"></rect>
+          <text x="84" y="416" text-anchor="middle" font-size="13" font-weight="600">Query cũ</text>
+          <text class="mono muted" x="84" y="434" text-anchor="middle" font-size="10">/query[/stream]</text>
+          <text class="muted" x="84" y="447" text-anchor="middle" font-size="10">trường mode</text>
+
+          <!-- Chat -->
+          <line class="arrow" x1="160" y1="59" x2="198" y2="59" marker-end="url(#ah)"></line>
+          <rect class="box" x="200" y="26" width="190" height="66" rx="6"></rect>
+          <text x="295" y="48" text-anchor="middle" font-size="11.5" font-weight="600">Không phân biệt hệ thống</text>
+          <text class="muted" x="295" y="64" text-anchor="middle" font-size="10">LLM alias + web Tavily</text>
+          <text class="muted" x="295" y="78" text-anchor="middle" font-size="10">+ tệp đính kèm</text>
+
+          <!-- Work -->
+          <line class="arrow-work" x1="160" y1="161" x2="198" y2="161" marker-end="url(#aw)"></line>
+          <rect class="box-work" x="200" y="128" width="190" height="66" rx="6"></rect>
+          <text x="295" y="148" text-anchor="middle" font-size="11.5" font-weight="600">Shortcut tất định (trước LLM)</text>
+          <text class="mono work-c" x="295" y="164" text-anchor="middle" font-size="9">work_sample.requested</text>
+          <text class="mono work-c" x="295" y="177" text-anchor="middle" font-size="9">work_plan.plan_for · retry_target</text>
+          <line class="arrow-work" x1="295" y1="194" x2="295" y2="214" marker-end="url(#aw)"></line>
+
+          <rect class="box-work" x="200" y="216" width="190" height="74" rx="6"></rect>
+          <text x="295" y="237" text-anchor="middle" font-size="11.5" font-weight="600">LLM chọn tool theo tiền tố</text>
+          <text class="muted" x="295" y="253" text-anchor="middle" font-size="10">hr_ · mes_ · wms_ · mms_ ·</text>
+          <text class="muted" x="295" y="267" text-anchor="middle" font-size="10">f5_ · abn_ · msm_ · factory_</text>
+          <text class="mono muted" x="295" y="281" text-anchor="middle" font-size="9">≤6 vòng · 4 call/vòng · 90 s/tool</text>
+
+          <!-- Query cũ -->
+          <line class="arrow-legacy" x1="160" y1="423" x2="198" y2="423" marker-end="url(#al)"></line>
+          <rect class="box-legacy" x="200" y="370" width="190" height="104" rx="6"></rect>
+          <text x="295" y="390" text-anchor="middle" font-size="11.5" font-weight="600">Cổng chặn theo thứ tự</text>
+          <text class="muted" x="295" y="406" text-anchor="middle" font-size="9.5">auth → guard → cache → prepared</text>
+          <text class="muted" x="295" y="420" text-anchor="middle" font-size="9.5">→ WMS verify → dịch → HR → email</text>
+          <text class="muted" x="295" y="434" text-anchor="middle" font-size="9.5">→ lịch → báo cáo theo miền</text>
+          <text class="mono legacy-c" x="295" y="451" text-anchor="middle" font-size="9.5">route_query_outcome(mode)</text>
+          <text class="muted" x="295" y="465" text-anchor="middle" font-size="9.5">qa rẽ sớm trước mọi cổng</text>
+
+          <!-- Hai đường vào cột hệ thống -->
+          <path class="arrow-work" d="M390 253 C 446 253, 446 37, 498 37" marker-end="url(#aw)"></path>
+          <path class="arrow-legacy" d="M390 422 C 450 422, 450 302, 498 302" marker-end="url(#al)"></path>
+          <text class="mono work-c" x="426" y="140" font-size="9.5" text-anchor="middle" transform="rotate(-90 426 140)">tool name (prefix)</text>
+          <text class="mono legacy-c" x="404" y="436" font-size="9.5" text-anchor="start">req.mode</text>
+
+          <!-- Hệ thống đích -->
+          <g>
+            <rect class="box" x="502" y="8" width="450" height="58" rx="5"></rect>
+            <rect x="502" y="8" width="4" height="58" fill="var(--work)"></rect>
+            <text x="516" y="26" font-size="11.5" font-weight="600">HR · hr_directory</text>
+            <text class="mono muted" x="516" y="41" font-size="9.5">SQLite: structured_answer · không khớp → RAG MKAC</text>
+            <text class="mono work-c" x="516" y="55" font-size="9">Work</text>
+            <text class="mono legacy-c" x="556" y="55" font-size="9">mode mkac (danh bạ)</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="72" width="450" height="58" rx="5"></rect>
+            <rect x="502" y="72" width="4" height="58" fill="var(--work)"></rect>
+            <text x="516" y="90" font-size="11.5" font-weight="600">Tài liệu MKAC · company_docs</text>
+            <text class="mono muted" x="516" y="105" font-size="9.5">Qdrant mkac_knowledge (18 tài liệu) · trượt → web/general</text>
+            <text class="mono work-c" x="516" y="119" font-size="9">Work</text>
+            <text class="mono legacy-c" x="556" y="119" font-size="9">mode mkac</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="136" width="450" height="58" rx="5"></rect>
+            <rect x="502" y="136" width="4" height="58" fill="var(--work)"></rect>
+            <text x="516" y="154" font-size="11.5" font-weight="600">Research · research_docs</text>
+            <text class="mono muted" x="516" y="169" font-size="9.5">docjp_knowledge lọc category · docmind_documents (upload)</text>
+            <text class="mono work-c" x="516" y="183" font-size="9">Work</text>
+            <text class="mono legacy-c" x="556" y="183" font-size="9">mode research</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="200" width="450" height="64" rx="5"></rect>
+            <rect x="502" y="200" width="4" height="64" fill="var(--work)"></rect>
+            <text x="516" y="218" font-size="11.5" font-weight="600">MES · mes_data</text>
+            <text class="mono muted" x="516" y="233" font-size="9.5">mes.sqlite tất định → SQL thời gian → MesSqlAgent (LLM SQL)</text>
+            <text class="mono muted" x="516" y="246" font-size="9.5">live MES API chỉ cho câu hỏi highest-Lot</text>
+            <text class="mono work-c" x="516" y="258" font-size="9">Work</text>
+            <text class="mono legacy-c" x="556" y="258" font-size="9">mode mes</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="270" width="450" height="64" rx="5"></rect>
+            <rect x="502" y="270" width="4" height="64" fill="var(--work)"></rect>
+            <text x="516" y="288" font-size="11.5" font-weight="600">WMS · wms_inventory</text>
+            <text class="mono muted" x="516" y="303" font-size="9.5">mes_wms.sqlite tất định → WmsSqlAgent (LLM SQL, 4 view allowlist)</text>
+            <text class="mono muted" x="516" y="316" font-size="9.5">lỗi hạ tầng fail-closed · kết quả SQL agent gắn cờ UNVERIFIED</text>
+            <text class="mono work-c" x="516" y="328" font-size="9">Work</text>
+            <text class="mono legacy-c" x="556" y="328" font-size="9">mode wms</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="340" width="450" height="58" rx="5"></rect>
+            <rect x="502" y="340" width="4" height="58" fill="var(--legacy)"></rect>
+            <text x="516" y="358" font-size="11.5" font-weight="600">CCTVAI · chỉ mode cctvai</text>
+            <text class="mono muted" x="516" y="373" font-size="9.5">hardware renderer (không LLM) → Postgres replica → SQL agent</text>
+            <text class="mono legacy-c" x="516" y="387" font-size="9">mode cctvai · Dev: replica hiện UNAVAILABLE</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="404" width="450" height="58" rx="5"></rect>
+            <rect x="502" y="404" width="4" height="58" fill="var(--work)"></rect>
+            <text x="516" y="422" font-size="11.5" font-weight="600">MMS · mms_* (11 tool)</text>
+            <text class="mono muted" x="516" y="437" font-size="9.5">MMS Views API · anchor data_as_of, cắt to_date</text>
+            <text class="mono work-c" x="516" y="451" font-size="9">Work · employee và guest được phép</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="468" width="450" height="68" rx="5"></rect>
+            <rect x="502" y="468" width="4" height="68" fill="var(--work)"></rect>
+            <text x="516" y="486" font-size="11.5" font-weight="600">QA tools · abn_* (6) · f5_* (21) · msm_* (10)</text>
+            <text class="mono muted" x="516" y="501" font-size="9.5">3 API QA + QA-ETL catalog/views + KONG tunnel · mỗi miền một spec</text>
+            <text class="mono muted" x="516" y="514" font-size="9.5">không có tool join chéo · phạm vi toàn hệ thống</text>
+            <text class="mono work-c" x="516" y="528" font-size="9">Work · QA_UNIFIED_TOOLS_ENABLED</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="542" width="450" height="58" rx="5"></rect>
+            <rect x="502" y="542" width="4" height="58" fill="var(--legacy)"></rect>
+            <text x="516" y="560" font-size="11.5" font-weight="600">QA cổ điển · chỉ mode=qa (không phải tool)</text>
+            <text class="mono muted" x="516" y="575" font-size="9.5">Agent QMS bên ngoài: POST /v1/jobs + poll · Dev hiện OFFLINE</text>
+            <text class="mono legacy-c" x="516" y="589" font-size="9">mode qa · rẽ sớm, bỏ qua cache/dịch/báo cáo/RAG</text>
+          </g>
+          <g>
+            <rect class="box" x="502" y="606" width="450" height="58" rx="5"></rect>
+            <rect x="502" y="606" width="4" height="58" fill="var(--work)"></rect>
+            <text x="516" y="624" font-size="11.5" font-weight="600">Đối chiếu &amp; liên kết · factory_* (2) · lookup_work_links</text>
+            <text class="mono muted" x="516" y="639" font-size="9.5">ATTACH mes.sqlite + mes_wms.sqlite cùng batch_id/target</text>
+            <text class="mono work-c" x="516" y="653" font-size="9">Work · employee</text>
+          </g>
+
+          <!-- Marker -->
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)"></path></marker>
+            <marker id="aw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--work)"></path></marker>
+            <marker id="al" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--legacy)"></path></marker>
+          </defs>
+        </svg>
+      </div>
+      <figcaption>Work không phân loại câu hỏi thành một “hệ thống” duy nhất: mô hình có thể gọi nhiều tool khác miền trong cùng một câu trả lời (ví dụ Lot MES + tồn WMS + trạng thái máy MMS). Chỉ hai shortcut tất định và câu “tra MES/WMS/HR” mới bị server ép bộ tool. Nhãn <span class="tag work">Work</span> / <span class="tag mode">mode</span> trên hình chỉ cửa nào gọi tới hệ thống đó.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Work: hệ thống nào — tool nào — truy vấn đi đâu</h2>
+    <p class="sub">Cột “Cách truy vấn” là service backend mà tool gọi tới. Tổng catalog Work trên Dev khi bật đủ env: 58 tool (7 nền + 11 MMS + 1 liên kết + 2 factory + 37 QA).</p>
+    <div class="table-scroll">
+      <table class="systems">
+        <thead>
+          <tr>
+            <th scope="col">Hệ thống</th>
+            <th scope="col">Tool / tiền tố</th>
+            <th scope="col">Cách truy vấn thật</th>
+            <th scope="col">Ghi chú kiểm chứng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">HR · danh bạ<span class="id">EmployeeDirectory</span></th>
+            <td><code>hr_directory</code></td>
+            <td><span class="way"><b>Tất định:</b> <code>structured_answer_for_question</code> trên <code>data/employee_directory.sqlite</code>; không khớp thì ghép ngữ cảnh phòng ban cho mô hình.</span></td>
+            <td><span class="tag">VERIFIED</span> nguồn “HR · SQLite”; guest không dùng.</td>
+          </tr>
+          <tr>
+            <th scope="row">Tài liệu MKAC<span class="id">Qdrant mkac_knowledge</span></th>
+            <td><code>company_docs</code></td>
+            <td><span class="way"><b>RAG:</b> BGE-M3 embed câu hỏi → tìm top 6 trên <code>mkac_knowledge</code> (ngưỡng + lọc theo ý định) → đưa trích đoạn làm bằng chứng.</span></td>
+            <td>Guest chỉ thấy chunk <code>visibility=public</code>; không trúng là <span class="tag">NOT_FOUND</span>.</td>
+          </tr>
+          <tr>
+            <th scope="row">Tài liệu nghiên cứu<span class="id">DocJP · upload</span></th>
+            <td><code>research_docs</code> · <code>chat_attachments</code></td>
+            <td><span class="way"><b>RAG:</b> <code>docjp_knowledge</code> lọc <code>metadata.category</code> theo topic đã chọn; tệp đính kèm nằm trong bộ nhớ TTL theo chủ sở hữu rồi trích văn bản.</span></td>
+            <td>Guest chỉ topic <code>general_affairs</code> + public. Upload phiên cũ chỉ đi qua mode research upload, không có tool Work.</td>
+          </tr>
+          <tr>
+            <th scope="row">MES<span class="id">mes.sqlite · MES API</span></th>
+            <td><code>mes_data</code></td>
+            <td><span class="way"><b>Y hệt mode=mes:</b> <code>MesQueryService.query_outcome</code> — highest-Lot → live API nếu snapshot trượt; snapshot tất định; SQL thời gian tất định; compound; rồi <code>MesSqlAgent</code> (SQL do LLM sinh trên allowlist); cuối cùng câu trả lời tổng quát.</span></td>
+            <td>Work luôn đánh dấu <span class="tag bad">unverified</span> vì MES trả văn xuôi.</td>
+          </tr>
+          <tr>
+            <th scope="row">WMS<span class="id">mes_wms.sqlite</span></th>
+            <td><code>wms_inventory</code></td>
+            <td><span class="way"><b>Tất định trước:</b> <code>query_question</code> trên các intent viết tay + kiểm hợp đồng snapshot; nếu intent bị chặn ngữ nghĩa → <code>WmsSqlAgent</code> (SQL do LLM sinh trên 4 view allowlist, read-only, row limit, timeout).</span></td>
+            <td>SQL agent gắn <code>REASON_SQL_AGENT_UNVERIFIED</code> → <span class="tag bad">UNVERIFIED</span>; lỗi hạ tầng fail-closed.</td>
+          </tr>
+          <tr>
+            <th scope="row">MMS<span class="id">Views API</span></th>
+            <td>11 tool <code>mms_*</code></td>
+            <td><span class="way"><b>HTTP đọc:</b> <code>MmsViewClient</code> tới <code>MMS_VIEW_API_URL</code> (<code>192.168.10.139:8766</code>) qua allowlist tool của platform; không gọi Oracle trực tiếp.</span></td>
+            <td>Cắt <code>to_date</code> về mốc <code>data_as_of</code>; thiếu trạng thái máy không suy thành Offline; guest được phép.</td>
+          </tr>
+          <tr>
+            <th scope="row">Factory · đối chiếu<span class="id">MES + WMS cùng batch</span></th>
+            <td><code>factory_lot_report</code> · <code>factory_stock_scenario</code> · <code>lookup_work_links</code></td>
+            <td><span class="way"><b>SQLite cục bộ:</b> <code>ATTACH mes.sqlite</code> vào WMS snapshot sau khi kiểm <code>batch_id</code>/<code>target</code> khớp; tra BOM, WIP, kế hoạch, nhật ký 7 ngày, tồn theo cặp (item, process). <code>lookup_work_links</code> chỉ so mã chính xác giữa các nguồn.</span></td>
+            <td>Không suy tồn riêng Lot, không suy đạt QA từ mã trùng; chỉ employee.</td>
+          </tr>
+          <tr>
+            <th scope="row">QA · Abnormal<span class="id">Agent API</span></th>
+            <td>6 tool <code>abn_*</code></td>
+            <td><span class="way"><b>HTTP tool:</b> 5 tool vendored gọi <code>QA_ABNORMAL_API_URL</code> (<code>192.86.0.226:1123</code>); <code>abn_open_in_source</code> dựng liên kết sâu cục bộ, không ra mạng.</span></td>
+            <td>Allowlist 5 + 1; kết quả <span class="tag">VERIFIED</span> kèm <code>scope=system</code>; lỗi trả <span class="tag bad">UNAVAILABLE</span>.</td>
+          </tr>
+          <tr>
+            <th scope="row">QA · 5M1E<span class="id">3 đường dữ liệu</span></th>
+            <td>21 tool <code>f5_*</code></td>
+            <td><span class="way"><b>HTTP tool:</b> 13 tool qua web API <code>QA_FIVEM1E_API_URL</code> (<code>192.86.0.225:3700</code>); 5 tool catalog qua QA-ETL <code>FIVEM1E_CATALOG_URL</code> (<code>192.168.10.139:8765</code>, gate <code>FIVEM1E_CATALOG_API_KEY</code>); 2 tool <code>lookup_*</code> đọc bảng tĩnh; <code>search_guide</code> đọc GuideKB cục bộ.</span></td>
+            <td>Thiếu key catalog thì 5 tool catalog không đăng ký; QA-ETL hiện refused trên Dev.</td>
+          </tr>
+          <tr>
+            <th scope="row">QA · MSM<span class="id">KONG + QA-ETL</span></th>
+            <td>10 tool <code>msm_*</code></td>
+            <td><span class="way"><b>HTTP tool:</b> 7 tool động qua <code>Toolbox</code> KONG (<code>MSM_KONG_URL</code>; Dev <code>172.19.0.1:19000</code> tunnel SSH qua Production → <code>192.84.100.67:9000</code>); 3 tool insight qua Views API QA-ETL <code>MSM_VIEW_API_URL</code> (<code>192.168.10.139:8765</code>, gate <code>MSM_VIEW_API_KEY</code>).</span></td>
+            <td>Chỉ tool <code>kind=read</code>; không tool join chéo; Dev tunnel bind gateway Compose.</td>
+          </tr>
+          <tr>
+            <th scope="row">Web<span class="id">Tavily</span></th>
+            <td><code>web_search</code></td>
+            <td><span class="way"><b>HTTP ngoài:</b> <code>chat_web.search</code> với <code>CHAT_WEB_PROVIDER=tavily</code>; chỉ gửi từ khoá công khai, không gửi dữ liệu nội bộ.</span></td>
+            <td>Luôn <span class="tag">UNVERIFIED</span>; bật bằng cờ <code>web_search</code> của request hoặc mô hình gọi khi hữu ích.</td>
+          </tr>
+          <tr>
+            <th scope="row">QA cổ điển<span class="id">Agent QMS</span></th>
+            <td>không phải tool Work</td>
+            <td><span class="way"><b>HTTP job:</b> <code>QaAgentService</code> gửi <code>POST /v1/jobs</code> tới <code>QA_AGENT_URL</code> (<code>192.168.10.188:8600</code>), poll kết quả, mang ngữ cảnh hội thoại phía server.</span></td>
+            <td>Chỉ <code>mode=qa</code> của /query cũ; guest bị từ chối; Dev hiện <code>qa.state=OFFLINE</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Query cũ: nhánh câu hỏi đi qua các cổng theo thứ tự</h2>
+    <p class="sub">Trong <code>query_stream</code> (<code>src/api/main.py</code>), trước khi tới <code>route_query_outcome</code>, câu hỏi bị một số bộ lọc xử lý độc lập với hệ thống đích.</p>
+    <ol class="gates">
+      <li><b>Rate limit + xác thực phiên/nhân viên</b> <small><code>enforce_rate_limit</code>, <code>authorize_query</code>; riêng <code>mode=qa</code> từ chối guest.</small></li>
+      <li><b>Chốt chặn tiết lộ / thao tác cấm</b> <small><code>safety_guard_response</code> → câu từ chối; không gọi hệ thống nào.</small></li>
+      <li><b><code>mode == "qa"</code> rẽ sớm</b> <small><code>handle_qa_stream</code> → Agent QMS ngoài; bỏ qua cache, dịch, báo cáo, email, RAG, MES.</small></li>
+      <li><b>Cache Research theo topic</b> <small>Chỉ research topic dùng kho tĩnh; research upload không cache.</small></li>
+      <li><b>Cache phản hồi theo mode + phiên bản snapshot</b> <small>MES gắn snapshot version; WMS và QA không bao giờ cache.</small></li>
+      <li><b>Câu trả lời chuẩn bị sẵn</b> <small><code>prepared_query_response</code> (quick answers) trả trước khi gọi dịch vụ.</small></li>
+      <li><b>WMS verification stream</b> <small><code>mode=wms</code> và không phải báo cáo → <code>wms_verification_event_generator</code> (bước xác minh hợp đồng snapshot, rồi mới trả lời).</small></li>
+      <li><b>Dịch câu hỏi Nhật → Việt</b> <small>Bỏ qua với <code>mes</code>, <code>wms</code>, <code>cctvai</code>, <code>research</code> và câu lệnh email/báo cáo.</small></li>
+      <li><b>Chốt chặn sau dịch + danh bạ HR</b> <small><code>safety_guard_response</code> lần nữa trên câu đã dịch; <code>employee_directory_query_response</code> chỉ với <code>mode=mkac</code>.</small></li>
+      <li><b>Chặn hành động Email / Calendar</b> <small><code>handle_email_send_query</code>, <code>handle_calendar_action_query</code> xử lý trước khi tìm tài liệu (không áp dụng research).</small></li>
+      <li><b>Report agent theo miền</b> <small><code>report_capability_for_mode</code>: HR→<code>mkac</code>, MES→<code>mes</code>, WMS→<code>wms</code>, CCTVAI→<code>cctvai</code>; sai mode bị từ chối.</small></li>
+      <li><b><code>route_query_outcome(mode)</code></b> <small>Hardware CCTVAI được kiểm tra trước, rồi rẽ theo <code>wms</code> / <code>cctvai</code> / <code>mes</code> / <code>mkac|research</code>; mode khác trả 400.</small></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Bốn chuỗi quyết định truy vấn hệ thống</h2>
+    <p class="sub">Đây là phần backend “phân biệt cách query”: mỗi hệ thống có thứ tự ưu tiên tất định → LLM fallback → fail-closed riêng.</p>
+    <div class="chain">
+      <p class="path-label">MES · mode=mes hoặc tool mes_data</p>
+      <div class="chain-row">
+        <div class="node det"><b>Tất định</b>get_route → mes.sqlite intent</div>
+        <div class="hop">hoặc highest-Lot</div>
+        <div class="node det"><b>Tất định</b>time SQL · compound SQL</div>
+        <div class="hop">câu hỏi dữ liệu?</div>
+        <div class="node ell"><b>LLM fallback</b>MesSqlAgent · SQL allowlist</div>
+        <div class="hop">không</div>
+        <div class="node warn"><b>Cuối</b>general LLM · unsupported</div>
+      </div>
+      <p class="path-label">WMS · mode=wms hoặc tool wms_inventory</p>
+      <div class="chain-row">
+        <div class="node det"><b>Tất định</b>query_question · kiểm hợp đồng snapshot</div>
+        <div class="hop">intent bị chặn / *_suppressed</div>
+        <div class="node ell"><b>LLM fallback</b>WmsSqlAgent · 4 view allowlist</div>
+        <div class="hop">lỗi hạ tầng</div>
+        <div class="node warn"><b>Fail-closed</b>disabled / unavailable / incompatible / error</div>
+      </div>
+      <p class="path-label">CCTVAI · chỉ mode=cctvai</p>
+      <div class="chain-row">
+        <div class="node det"><b>Tất định</b>phân loại hardware → renderer số liệu</div>
+        <div class="hop">không phải hardware</div>
+        <div class="node det"><b>Tất định</b>Postgres replica read-only intent</div>
+        <div class="hop">intent cần SQL</div>
+        <div class="node ell"><b>LLM fallback</b>CCTVAI SQL agent</div>
+      </div>
+      <p class="path-label">MKAC / Research · mode=mkac|research hoặc tool docs</p>
+      <div class="chain-row">
+        <div class="node det"><b>RAG</b>mkac_knowledge / docjp_knowledge / docmind_documents</div>
+        <div class="hop">mkac không trúng</div>
+        <div class="node ell"><b>Fallback</b>web (chỉ có ngữ cảnh web) / general</div>
+        <div class="hop">research trống</div>
+        <div class="node warn"><b>Cuối</b>trả lời “không tìm thấy”</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Server ép nhánh trước khi mô hình chọn (trong Work)</h2>
+    <div class="notes">
+      <div class="note">
+        <h3>Chọn Lot mẫu MES↔WMS</h3>
+        <p><span class="id">work_sample.requested</span>: câu hỏi nêu MES và WMS, có “tồn / nhật ký / liên kết / đối chiếu” và yêu cầu chọn Lot bất kỳ/ngẫu nhiên/mẫu, không kèm mã Lot cụ thể → <span class="id">work_sample.collect</span> tự gọi hàng loạt tool (mes_data, wms_inventory, mms_*, web…) rồi đưa bằng chứng cho mô hình tổng hợp.</p>
+      </div>
+      <div class="note">
+        <h3>Báo cáo đúng một Lot</h3>
+        <p><span class="id">work_plan.plan_for</span>: câu có đúng một mã Lot, nêu MES + WMS + tồn → server gọi <span class="id">resolve_lot</span>, tuỳ chọn <span class="id">mms_get_machine_current_state</span>, <span class="id">factory_lot_report</span> (nếu hỏi BOM/WIP/QA/kế hoạch), <span class="id">resolve_materials</span> rồi <span class="id">wms_inventory</span> cho từng mã vật tư; sau đó khoá bộ tool này để mô hình không gọi lại.</p>
+      </div>
+      <div class="note">
+        <h3>Buộc đúng nguồn được hỏi</h3>
+        <p>Câu mở đầu bằng “tra MES / WMS / HR” (hoặc “tra cứu trên/trong…”) → nếu bước đầu mô hình không gọi tool đích, server ép <span class="id">tool_choice</span> một lần sang <span class="id">mes_data</span> / <span class="id">wms_inventory</span> / <span class="id">hr_directory</span>. Không gọi được thì trả lời chưa tra được nguồn thay vì đoán.</p>
+      </div>
+      <div class="note">
+        <h3>Giới hạn và trạng thái kết quả</h3>
+        <p>Trần: 6 vòng · 4 lời gọi mỗi vòng · 90 s/tool · 12 000 ký tự/tool · 36 000 ký tự tổng. Mỗi tool trả trạng thái <span class="id">VERIFIED</span>, <span class="id">UNVERIFIED</span>, <span class="id">PARTIAL</span>, <span class="id">NOT_FOUND</span>, <span class="id">UNAVAILABLE</span>, <span class="id">DENIED</span>; bất kỳ trạng thái khác VERIFIED làm toàn bộ câu trả lời bị đánh dấu độ tin cậy thấp.</p>
+      </div>
+      <div class="note">
+        <h3>Quyền guest và cờ bật</h3>
+        <p>Guest bị bỏ tool không có <span class="id">guest_allowed</span> và nhận <span class="id">DENIED</span> nếu mô hình gọi; hub HR/MES/WMS/factory/QA bị chặn. Các nhóm MMS, QA lần lượt chỉ đăng ký khi <span class="id">MMS_VIEW_API_URL+KEY</span> và <span class="id">QA_UNIFIED_TOOLS_ENABLED</span> cùng env từng miền đã đủ.</p>
+      </div>
+      <div class="note">
+        <h3>Vì sao không nên nhầm với <code>/query</code></h3>
+        <p>Frontend (<span class="id">ChatWorkspace.jsx</span>, <span class="id">chat-stream.js</span>) chỉ gọi <span class="id">/chat/stream</span> khi ở Chat và <span class="id">/work/stream</span> khi ở Work; không còn gửi <span class="id">mode</span> hay gọi <span class="id">/query/stream</span>. Nhánh mode cũ giữ cho tương thích và test, cùng gọi các service phía sau.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p style="margin:0">Trích từ mã nguồn nhánh <code>main</code> (@ <code>5413a76</code>), đã đối chiếu runtime Dev:</p>
+    <ul>
+      <li><code>src/api/main.py</code> — cổng của <code>/query[/stream]</code>, <code>route_query_outcome</code>, đăng ký tool và router Work, cờ QA</li>
+      <li><code>src/api/chat_stream.py</code> — Chat: model alias, web Tavily, đính kèm, không tool</li>
+      <li><code>src/api/work_agent.py</code>, <code>work_tools.py</code>, <code>work_sample.py</code>, <code>work_plan.py</code>, <code>work_links.py</code>, <code>work_factory.py</code>, <code>work_mms.py</code> — vòng lặp tool, shortcut, backend từng tool</li>
+      <li><code>src/integrations/mes_query_service.py</code>, <code>mes_database.py</code>, <code>mes_wms_database.py</code>, <code>mes_sql_agent.py</code>, <code>wms_sql_agent.py</code> — chuỗi tất định → LLM SQL → fail-closed của MES/WMS</li>
+      <li><code>src/integrations/cctvai_query_service.py</code>, <code>cctvai_hardware_service.py</code>, <code>cctvai_database.py</code> — CCTVAI hardware renderer + replica + SQL agent</li>
+      <li><code>src/rag/rag_pipeline.py</code> — chọn kho MKAC / DocJP topic / upload session, fallback web/general</li>
+      <li><code>src/api/qa_toolkit.py</code>, <code>src/integrations/qa_agent_service.py</code>, <code>src/api/qa_handlers.py</code> — 37 tool QA và Agent QMS cổ điển</li>
+      <li><code>src/api/domain_proxy.py</code> — proxy <code>/msm</code>, <code>/fivem1e</code>, <code>/abnormal</code> (không có caller trên UI hiện tại)</li>
+      <li>Đối chiếu runtime Dev 2026-12-21: 58 tool Work đăng ký; <code>qa.state=OFFLINE</code>; QA-ETL <code>192.168.10.139:8765</code> refused; tunnel KONG <code>172.19.0.1:19000</code> mở</li>
+    </ul>
+  </footer>
+</div>

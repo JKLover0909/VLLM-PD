@@ -7,11 +7,13 @@ Tận dụng tính năng Payload Filtering của Qdrant để tách biệt dữ 
 
 import logging
 import uuid
+from pathlib import Path
 from typing import List, Optional, Dict, Any
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
 
 from src.rag.parser import TextChunk
+from src.rag.upload_versions import active_versions, visible_uploads
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +27,12 @@ class SearchResult:
         return f"SearchResult(score={self.score:.4f}, chunk={self.chunk})"
 
 
+class VectorWriteError(RuntimeError):
+    """A write did not receive a completion acknowledgement."""
+
+
 class VectorStore:
+    upload_root: Path | None = None
     COLLECTION_NAME = "docmind_documents"
     EMBEDDING_DIM = 1024  # Kích thước vector của BGE-M3
 
@@ -34,10 +41,12 @@ class VectorStore:
         host: str = "localhost",
         port: int = 6333,
         collection_name: str | None = None,
+        upload_root: Path | None = None,
     ):
         """
         Khởi tạo kết nối tới Qdrant Server.
         """
+        self.upload_root = upload_root
         if collection_name:
             self.COLLECTION_NAME = collection_name
         logger.info(
@@ -103,37 +112,32 @@ class VectorStore:
         """
         logger.info(f"Session '{session_id}' registered in Qdrant context.")
 
-    def delete_session(self, session_id: str) -> None:
-        """
-        Xóa mọi dữ liệu vector thuộc về session_id này.
-        """
+    def _delete(self, selector: models.Filter) -> None:
         try:
-            logger.info(f"Deleting all vectors for session: {session_id}")
-            self.client.delete(
+            result = self.client.delete(
                 collection_name=self.COLLECTION_NAME,
-                points_selector=models.FilterSelector(
-                    filter=models.Filter(
-                        must=[
-                            models.FieldCondition(
-                                key="session_id",
-                                match=models.MatchValue(value=session_id)
-                            )
-                        ]
-                    )
-                )
+                points_selector=models.FilterSelector(filter=selector),
+                wait=True,
             )
-        except Exception as e:
-            logger.error(f"Error deleting session '{session_id}' in Qdrant: {e}")
+            if result.status != models.UpdateStatus.COMPLETED:
+                raise VectorWriteError("Delete not confirmed")
+        except Exception as exc:
+            raise VectorWriteError("Qdrant delete failed") from exc
 
-    def add_chunks(self, session_id: str, chunks: List[TextChunk], embeddings: List[List[float]]) -> None:
-        """
-        Thêm danh sách TextChunk kèm vector tương ứng vào Qdrant.
-        """
+    def delete_session(self, session_id: str) -> None:
+        self._delete(self._build_filter(session_id))
+
+    def add_chunks(
+        self, session_id: str, chunks: List[TextChunk], embeddings: List[List[float]],
+        *, version: str | None = None,
+    ) -> None:
         if not chunks:
             return
 
+        if len(chunks) != len(embeddings):
+            raise ValueError("Missing document embeddings")
         points = []
-        for idx, (chunk, vector) in enumerate(zip(chunks, embeddings)):
+        for chunk, vector in zip(chunks, embeddings):
             point_id = str(uuid.uuid4())
             payload = {
                 "session_id": session_id,
@@ -144,6 +148,8 @@ class VectorStore:
                 "content_type": chunk.content_type,
                 "metadata": chunk.metadata
             }
+            if version:
+                payload["upload_version"] = version
             points.append(
                 models.PointStruct(
                     id=point_id,
@@ -152,56 +158,46 @@ class VectorStore:
                 )
             )
 
-        logger.info(f"Uploading {len(points)} points to Qdrant for session '{session_id}'...")
         try:
-            self.client.upsert(
-                collection_name=self.COLLECTION_NAME,
-                wait=True,
-                points=points
-            )
-            logger.info(f"Successfully indexed {len(points)} chunks for session '{session_id}'.")
-        except Exception as e:
-            logger.error(f"Error adding chunks to Qdrant: {e}")
-            raise e
+            result = self.client.upsert(collection_name=self.COLLECTION_NAME, wait=True, points=points)
+            if result.status != models.UpdateStatus.COMPLETED:
+                raise VectorWriteError("Upsert not confirmed")
+        except Exception as exc:
+            raise VectorWriteError("Qdrant upsert failed") from exc
+
+    def _file_filter(self, session_id: str, filename: str) -> models.Filter:
+        selector = self._build_filter(session_id)
+        selector.must.append(models.FieldCondition(key="source_file", match=models.MatchValue(value=filename)))
+        return selector
+
+    def discard_versions(self, session_id: str, filename: str, version: str, *, keep: bool) -> None:
+        selector = self._file_filter(session_id, filename)
+        condition = models.FieldCondition(key="upload_version", match=models.MatchValue(value=version))
+        if keep:
+            selector.must_not = [condition]
+        else:
+            selector.must.append(condition)
+        self._delete(selector)
 
     def remove_file(self, session_id: str, filename: str) -> int:
-        """
-        Xóa tất cả các chunks thuộc về một file cụ thể trong một session.
-        Qdrant hỗ trợ xóa trực tiếp thông qua payload filter mà không cần rebuild index.
-        """
+        selector = self._file_filter(session_id, filename)
         try:
-            # Trước tiên đếm xem có bao nhiêu chunks sẽ bị xóa để báo lại cho API
-            count_res = self.client.scroll(
-                collection_name=self.COLLECTION_NAME,
-                scroll_filter=models.Filter(
-                    must=[
-                        models.FieldCondition(key="session_id", match=models.MatchValue(value=session_id)),
-                        models.FieldCondition(key="source_file", match=models.MatchValue(value=filename))
-                    ]
-                ),
-                limit=1000,
-                with_payload=False,
-                with_vectors=False
-            )
-            count = len(count_res[0])
+            count = self.client.count(
+                collection_name=self.COLLECTION_NAME, count_filter=selector, exact=True,
+            ).count
+        except Exception as exc:
+            raise VectorWriteError("Qdrant count failed") from exc
+        if count:
+            self._delete(selector)
+        return count
 
-            if count > 0:
-                logger.info(f"Deleting {count} chunks for file '{filename}' in session '{session_id}'...")
-                self.client.delete(
-                    collection_name=self.COLLECTION_NAME,
-                    points_selector=models.FilterSelector(
-                        filter=models.Filter(
-                            must=[
-                                models.FieldCondition(key="session_id", match=models.MatchValue(value=session_id)),
-                                models.FieldCondition(key="source_file", match=models.MatchValue(value=filename))
-                            ]
-                        )
-                    )
-                )
-            return count
-        except Exception as e:
-            logger.error(f"Error removing file '{filename}' in session '{session_id}': {e}")
-            return 0
+    def _read_filter(self, session_id: str, metadata_filters=None) -> models.Filter:
+        selector = self._build_filter(session_id, metadata_filters)
+        if self.upload_root is not None:
+            # Public topic collections never use the private upload manifest.
+            session_dir = self.upload_root / str(uuid.UUID(session_id))
+            selector.must.append(visible_uploads(active_versions(session_dir)))
+        return selector
 
     @staticmethod
     def _build_filter(
@@ -246,7 +242,7 @@ class VectorStore:
         try:
             # Query Qdrant. qdrant-client >= 1.10 dùng query_points; bản cũ
             # (1.9, đang chạy trong Docker image) chỉ có search().
-            query_filter = self._build_filter(session_id, metadata_filters)
+            query_filter = self._read_filter(session_id, metadata_filters)
             if hasattr(self.client, "query_points"):
                 hits = self.client.query_points(
                     collection_name=self.COLLECTION_NAME,
@@ -295,7 +291,7 @@ class VectorStore:
         try:
             # Scroll phân trang: một số session (vd. DocJP) có hơn 1000 chunks
             # nên một lượt scroll giới hạn 1000 sẽ đếm thiếu.
-            scroll_filter = self._build_filter(session_id, metadata_filters)
+            scroll_filter = self._read_filter(session_id, metadata_filters)
             num_chunks = 0
             files: set[str] = set()
             offset = None
@@ -336,17 +332,10 @@ class VectorStore:
             while True:
                 points, offset = self.client.scroll(
                     collection_name=self.COLLECTION_NAME,
-                    scroll_filter=models.Filter(
-                        must=[
-                            models.FieldCondition(
-                                key="session_id",
-                                match=models.MatchValue(value=session_id),
-                            )
-                        ]
-                    ),
+                    scroll_filter=self._read_filter(session_id),
                     limit=256,
                     offset=offset,
-                    with_payload=True,
+                    with_payload=["source_file", "metadata"],
                     with_vectors=False,
                 )
                 for point in points:
@@ -368,26 +357,16 @@ class VectorStore:
     ) -> Optional[str]:
         """Return the indexed preview image path for one source page."""
         try:
+            selector = self._read_filter(session_id)
+            selector.must.extend([
+                models.FieldCondition(key="source_file", match=models.MatchValue(value=filename)),
+                models.FieldCondition(key="page_number", match=models.MatchValue(value=page_number)),
+            ])
             points, _ = self.client.scroll(
                 collection_name=self.COLLECTION_NAME,
-                scroll_filter=models.Filter(
-                    must=[
-                        models.FieldCondition(
-                            key="session_id",
-                            match=models.MatchValue(value=session_id),
-                        ),
-                        models.FieldCondition(
-                            key="source_file",
-                            match=models.MatchValue(value=filename),
-                        ),
-                        models.FieldCondition(
-                            key="page_number",
-                            match=models.MatchValue(value=page_number),
-                        ),
-                    ]
-                ),
+                scroll_filter=selector,
                 limit=1,
-                with_payload=True,
+                with_payload=["metadata"],
                 with_vectors=False,
             )
             for point in points:

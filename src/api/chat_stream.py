@@ -26,6 +26,7 @@ import inspect
 import logging
 import re
 import time
+import threading
 import unicodedata
 from dataclasses import dataclass
 from urllib.parse import quote
@@ -33,6 +34,7 @@ from datetime import datetime
 from typing import Any, Awaitable, Callable, List, Literal, Optional
 from zoneinfo import ZoneInfo
 
+import anyio
 import httpx
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import StreamingResponse
@@ -63,6 +65,7 @@ from src.api.chat_files import (
 from src.api.config import (
     CHAT_ATTACHMENT_TTL_SECONDS,
     CHAT_CONTEXT_CHARS,
+    CHAT_CONTINUE_ENABLED,
     CHAT_ENABLED,
     CHAT_EXPORT_ENABLED,
     CHAT_EXPORT_RATE_LIMIT,
@@ -109,6 +112,10 @@ _STATUS_TEXT = {
     "files": {"vi": "Đang đọc tệp đính kèm...", "ja": "添付ファイルを読み込んでいます..."},
 }
 _ERROR_TEXT = {
+    "CHAT_EMPTY_ANSWER": {
+        "vi": "Model chưa trả về nội dung. Bấm Tạo lại để thử lại.",
+        "ja": "回答が空です。再生成してください。",
+    },
     "CHAT_MODEL_UNAVAILABLE": {
         "vi": "Model chat hiện không phản hồi. Vui lòng thử lại sau.",
         "ja": "チャットモデルが応答していません。しばらくしてから再度お試しください。",
@@ -205,6 +212,7 @@ _verify_employee: Optional[Callable[[str], Any]] = None
 _rate_limiter: Optional[Callable[[Request, str, int, int], Awaitable[None]]] = None
 _client: Optional[AsyncOpenAI] = None
 _active_streams = 0
+_admission_lock = threading.Lock()
 _active_extractions = 0
 STORE = AttachmentStore(ttl_seconds=CHAT_ATTACHMENT_TTL_SECONDS)
 
@@ -257,6 +265,7 @@ def capabilities() -> dict:
     """Public capability flags for /health (never exposes endpoints or keys)."""
     return {
         "enabled": bool(CHAT_ENABLED),
+        "continue_answer": bool(CHAT_ENABLED and CHAT_CONTINUE_ENABLED),
         "files": bool(CHAT_ENABLED and CHAT_FILES_ENABLED),
         "web_search": web_search_ready(),
         "vision": bool(CHAT_ENABLED and CHAT_FILES_ENABLED and CHAT_VISION_ENABLED),
@@ -498,6 +507,10 @@ async def _close(stream: Any) -> None:
         logger.debug("chat stream close failed", exc_info=True)
 
 
+def answer_done(truncated: bool = False) -> str:
+    return sse_event({"type": "done", "truncated": True} if truncated else {"type": "done"})
+
+
 async def _refusal_stream(language: str, model_label: str):
     yield _status("thinking", language)
     yield _meta_event(model_label, answer_scope="guardrail")
@@ -506,8 +519,6 @@ async def _refusal_stream(language: str, model_label: str):
 
 
 async def _chat_stream(body: ChatStreamRequest, attachments: list):
-    global _active_streams
-    _active_streams += 1
     started = time.monotonic()
     language = body.ui_language
     emitted = 0
@@ -589,11 +600,14 @@ async def _chat_stream(body: ChatStreamRequest, attachments: list):
                 yield sse_event({"type": "model", **await _served_model(chat_model, served_id)})
                 think = ThinkFilter()
                 truncated = False
+                has_answer = False
                 async for part in stream:
                     observed.response(part)
                     choices = getattr(part, "choices", None) or []
                     if not choices:
                         continue
+                    if getattr(choices[0], "finish_reason", None) == "length":
+                        truncated = True
                     delta = getattr(choices[0], "delta", None)
                     text = getattr(delta, "content", None) or ""
                     if not text:
@@ -601,19 +615,24 @@ async def _chat_stream(body: ChatStreamRequest, attachments: list):
                     visible = think.feed(text)
                     if not visible:
                         continue
-                    if emitted + len(visible) > MAX_ANSWER_CHARS:
-                        visible = visible[: max(0, MAX_ANSWER_CHARS - emitted)]
+                    remaining = MAX_ANSWER_CHARS - emitted
+                    token = visible[:remaining]
+                    if token:
+                        has_answer |= bool(token.strip())
+                        emitted += len(token)
+                        yield sse_event({"type": "token", "content": token})
+                    if len(visible) > remaining:
                         truncated = True
-                    if visible:
-                        emitted += len(visible)
-                        yield sse_event({"type": "token", "content": visible})
-                    if truncated:
                         break
-                if not truncated:
+                else:
                     tail = think.flush()
-                    if tail:
-                        emitted += len(tail)
-                        yield sse_event({"type": "token", "content": tail})
+                    remaining = MAX_ANSWER_CHARS - emitted
+                    truncated |= len(tail) > remaining
+                    if tail and remaining:
+                        token = tail[:remaining]
+                        has_answer |= bool(token.strip())
+                        emitted += len(token)
+                        yield sse_event({"type": "token", "content": token})
         except Exception as exc:
             # Never echo upstream details (URLs, keys, provider errors).
             logger.warning("chat_stream upstream failure", exc_info=False)
@@ -622,15 +641,18 @@ async def _chat_stream(body: ChatStreamRequest, attachments: list):
                 code = "CHAT_VISION_UNSUPPORTED"
             yield _error_event(language, code)
             return
-        outcome = "done"
-        yield sse_event({"type": "done"})
+        if not has_answer:
+            yield _error_event(language, "CHAT_EMPTY_ANSWER")
+            return
+        outcome = "truncated" if truncated else "done"
+        yield answer_done(truncated)
     except Exception:
         logger.warning("chat_stream pre-model failure", exc_info=False)
         yield _error_event(language)
     finally:
-        _active_streams -= 1
         if stream is not None:
-            await _close(stream)
+            with anyio.CancelScope(shield=True):
+                await _close(stream)
         logger.info(
             "chat_stream outcome=%s chars=%d files=%d web=%s ms=%d",
             outcome, emitted, len(attachments), body.web_search,
@@ -649,6 +671,62 @@ def _require_enabled() -> None:
         raise _http_error(503, "EMPLOYEE_AUTH_NOT_WIRED", "Auth not wired.")
 
 
+def resolve_attachments(owner: str, attachment_ids: list[str]) -> list:
+    if not attachment_ids:
+        return []
+    try:
+        files = STORE.get_many(owner, list(dict.fromkeys(attachment_ids)))
+    except AttachmentMissing as exc:
+        raise HTTPException(410, {
+            "code": "CHAT_ATTACHMENT_EXPIRED",
+            "message": "Tệp đính kèm đã hết hạn hoặc không còn. Vui lòng đính kèm lại.",
+            "missing_ids": exc.ids,
+        }) from None
+    if not CHAT_VISION_ENABLED and any(item.kind == "image" for item in files):
+        raise _http_error(422, "CHAT_VISION_DISABLED", _FILE_ERROR_TEXT["CHAT_VISION_DISABLED"])
+    return files
+
+
+def _reserve_stream(language: str) -> None:
+    global _active_streams
+    with _admission_lock:
+        if _active_streams >= CHAT_MAX_CONCURRENCY:
+            raise _http_error(
+                429, "CHAT_BUSY",
+                "Chat đang bận, vui lòng thử lại sau ít giây."
+                if language == "vi" else "チャットが混み合っています。少し待ってから再度お試しください。",
+                headers={"Retry-After": "5"},
+            )
+        _active_streams += 1
+
+
+def _release_stream() -> None:
+    global _active_streams
+    with _admission_lock:
+        _active_streams -= 1
+
+
+class AnswerStreamResponse(StreamingResponse):
+    """Close the iterator in its original task if sending a token fails."""
+
+    async def stream_response(self, send):
+        try:
+            await super().stream_response(send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await self.body_iterator.aclose()
+
+
+class _ChatResponse(AnswerStreamResponse):
+    """Hold admission until the ASGI response exits, even before the first token."""
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            _release_stream()
+
+
 @router.post("/stream")
 async def chat_stream(body: ChatStreamRequest, request: Request) -> StreamingResponse:
     _require_enabled()
@@ -661,30 +739,18 @@ async def chat_stream(body: ChatStreamRequest, request: Request) -> StreamingRes
         raise _http_error(503, "CHAT_FILES_DISABLED", "Attachments are disabled.")
     if _rate_limiter is not None:
         await _rate_limiter(request, "chat", CHAT_RATE_LIMIT, 60)
-    if _active_streams >= CHAT_MAX_CONCURRENCY:
-        raise _http_error(
-            429, "CHAT_BUSY",
-            "Chat đang bận, vui lòng thử lại sau ít giây."
-            if body.ui_language == "vi" else "チャットが混み合っています。少し待ってから再度お試しください。",
-            headers={"Retry-After": "5"},
-        )
-    attachments: list = []
-    if body.attachment_ids:
-        try:
-            attachments = STORE.get_many(body.employee_id, list(dict.fromkeys(body.attachment_ids)))
-        except AttachmentMissing:
-            raise _http_error(
-                410, "CHAT_ATTACHMENT_EXPIRED",
-                "Tệp đính kèm đã hết hạn hoặc không còn. Vui lòng đính kèm lại.",
-            ) from None
-        if any(item.kind == "image" for item in attachments) and not CHAT_VISION_ENABLED:
-            raise _http_error(422, "CHAT_VISION_DISABLED", _FILE_ERROR_TEXT["CHAT_VISION_DISABLED"])
+    attachments = resolve_attachments(body.employee_id, body.attachment_ids)
     if is_disclosure_request(body.question):
         generator = _refusal_stream(body.ui_language, CHAT_MODEL_BY_ID[body.model_id].label)
     else:
         generator = _chat_stream(body, attachments)
-    generator = await admin_usage.tracked(request, body, "chat", generator)
-    return StreamingResponse(generator, media_type="text/event-stream", headers=_SSE_HEADERS)
+    _reserve_stream(body.ui_language)
+    try:
+        generator = await admin_usage.tracked(request, body, "chat", generator)
+        return _ChatResponse(generator, media_type="text/event-stream", headers=_SSE_HEADERS)
+    except BaseException:
+        _release_stream()
+        raise
 
 
 async def _build_pdf_attachment(owner: str, name: str, data: bytes):

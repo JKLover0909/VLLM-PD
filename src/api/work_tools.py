@@ -195,9 +195,8 @@ def build_backends(directory, service, pipeline):
         )
         meta = result.wms_metadata or {}
         reasons = meta.get('reason_codes') or []
-        uncertain = (meta.get('intent') == 'wms_sql_agent_answer'
-                     or REASON_SQL_AGENT_UNVERIFIED in reasons
-                     or meta.get('status') != 'AVAILABLE')
+        inferred = meta.get('intent') == 'wms_sql_agent_answer' or REASON_SQL_AGENT_UNVERIFIED in reasons
+        uncertain = inferred or meta.get('status') != 'AVAILABLE'
         title = f"WMS · {meta.get('status', 'UNKNOWN')} · {meta.get('source_as_of') or 'snapshot'}"
         fact = _fact(
             f'{title}\n{result.answer}',
@@ -209,6 +208,7 @@ def build_backends(directory, service, pipeline):
                 'score': None,
                 'type': 'database',
                 'preview': f"{meta.get('status')} {meta.get('source_as_of')}",
+                'sql_unverified': inferred,
             }],
         )
 

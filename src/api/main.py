@@ -6,13 +6,11 @@ Quản lý các REST API phục vụ cho RAG (Upload, Index, Query) và AI Agent
 """
 
 import asyncio
-import inspect
 import json
 import logging
 import os
 import re
 import secrets
-import shutil
 import threading
 import time
 import uuid
@@ -23,6 +21,7 @@ from typing import Any, Deque, Dict, List, Literal, Optional
 
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
@@ -44,11 +43,9 @@ from src.actions.report_agent import (
     render_markdown,
 )
 from src.actions.report_intent import ReportCapability, report_capability_for_mode
-from src.rag.parser import (
-    DocumentLimitError,
-    DocumentParser,
-    DocumentProcessingTimeout,
-)
+from src.api import documents
+from src.api.query_service import dispatch_query
+from src.rag.parser import DocumentParser
 from src.rag.embedder import Embedder
 from src.rag.vector_store import VectorStore
 from src.rag.rag_pipeline import RAGPipeline
@@ -120,8 +117,6 @@ from src.api.config import (
     EMPLOYEE_DIRECTORY_DB_PATH,
     FRONTEND_DIST,
     LOG_LEVEL,
-    MAX_UPLOAD_SIZE_BYTES,
-    MAX_UPLOAD_SIZE_MB,
     MES_QUERY_CACHE_TTL_SECONDS,
     MIN_QUERY_RESPONSE_SECONDS,
     QA_SURVEY_DB_PATH,
@@ -180,7 +175,6 @@ from src.api.sse import (
 from src.api.helpers import (
     build_direct_email_body,
     build_email_body,
-    cleanup_failed_upload,
     client_ip,
     is_context_reference,
     latest_assistant_context,
@@ -443,7 +437,7 @@ async def lifespan(app: FastAPI):
     logger.info("🚀 Starting Meibook API Gateway on Machine 2...")
 
     # Khởi tạo Vector DB trước
-    vector_store = VectorStore(host=QDRANT_HOST, port=QDRANT_PORT)
+    vector_store = VectorStore(host=QDRANT_HOST, port=QDRANT_PORT, upload_root=UPLOAD_DIR)
     mkac_vector_store = VectorStore(
         host=QDRANT_HOST,
         port=QDRANT_PORT,
@@ -583,8 +577,8 @@ async def bind_employee_principal(request: Request, call_next):
             "",
         )
         if raw:
-            session = employee_session_store.get(
-                raw, revalidate=_revalidate_employee_session
+            session = await run_in_threadpool(
+                employee_session_store.get, raw, revalidate=_revalidate_employee_session,
             )
             if session:
                 token = set_principal(session.employee_id)
@@ -1205,15 +1199,6 @@ def ensure_query_services_ready() -> None:
         raise HTTPException(status_code=503, detail="MES query service is not ready.")
 
 
-def _mes_method_kwargs(method: Any, req: QueryRequest, question: str) -> Dict[str, Any]:
-    """Call legacy tuple services without masking TypeError raised inside them."""
-    parameters = inspect.signature(method).parameters
-    kwargs: Dict[str, Any] = {"question": question, "model": req.model}
-    if "language" in parameters:
-        kwargs["language"] = req.ui_language
-    return kwargs
-
-
 def safe_wms_metadata(payload: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """Validate and allowlist WMS metadata before any REST/SSE serialization."""
     if not payload:
@@ -1575,67 +1560,22 @@ async def route_query_outcome(
     current_user_context: Optional[Dict[str, Any]] = None,
 ) -> MesQueryOutcome:
     """Route by mode and preserve additive WMS metadata."""
-    routed_question = question or req.question
-    # Hardware questions are answered from the CCTVAI host metrics service and
-    # touch neither RAG nor MES nor the Postgres replica. Dispatch before
-    # ensure_query_services_ready(), which demands both rag_pipeline and
-    # mes_query_service, so server health stays answerable while those are down.
-    hardware_outcome = await route_hardware_outcome(req, routed_question)
-    if hardware_outcome is not None:
-        return hardware_outcome
+    return await _route_query(req, question or req.question, current_user_context, streaming=False)
+
+
+async def _route_query(req, question, current_user, *, streaming):
+    # Hardware is independent of RAG, SQL and LLM availability.
+    hardware = route_hardware_stream_outcome if streaming else route_hardware_outcome
+    response = await hardware(req, question)
+    if response is not None:
+        return response
     ensure_query_services_ready()
-    if req.mode == "wms":
-        logger.info("Routing query to isolated WMS service.")
-        wms_method = getattr(mes_query_service, "query_wms_outcome", None)
-        if not callable(wms_method):
-            raise HTTPException(
-                status_code=503,
-                detail="WMS query service is not available.",
-            )
-        return await wms_method(
-            question=routed_question,
-            model=req.model,
-            language=req.ui_language,
-        )
-    if req.mode == "cctvai":
-        logger.info("Routing query to CCTVAI service.")
-        if not callable(getattr(cctvai_query_service, "query_cctvai_outcome", None)):
-            raise HTTPException(
-                status_code=503,
-                detail="CCTVAI query service is not available.",
-            )
-        return await cctvai_query_service.query_cctvai_outcome(
-            question=routed_question,
-            model=req.model,
-            language=req.ui_language,
-        )
     if req.mode == "mes":
-        routed_question = resolve_mes_context_question(req, routed_question)
-        logger.info("Routing query to MES service.")
-        if hasattr(mes_query_service, "query_outcome"):
-            return await mes_query_service.query_outcome(
-                question=routed_question,
-                model=req.model,
-                language=req.ui_language,
-            )
-        answer, results, model, scope = await mes_query_service.query(
-            **_mes_method_kwargs(mes_query_service.query, req, routed_question)
-        )
-        return MesQueryOutcome(answer, results, model, scope)
-    if req.mode in {"mkac", "research"}:
-        logger.info("Routing query to %s RAG service.", req.mode)
-        answer, results, model, scope = await rag_pipeline.query(
-            session_id=req.session_id,
-            question=routed_question,
-            model=req.model,
-            mode=req.mode,
-            current_user=current_user_context,
-            conversation_context=req.conversation_context,
-            research_topic=validate_research_topic(req.research_topic),
-            research_scope=req.research_scope,
-        )
-        return MesQueryOutcome(answer, results, model, scope)
-    raise HTTPException(status_code=400, detail=f"Unsupported query mode: {req.mode}")
+        question = resolve_mes_context_question(req, question)
+    return await dispatch_query(
+        req, question, current_user, streaming=streaming,
+        rag=rag_pipeline, mes=mes_query_service, cctvai=cctvai_query_service,
+    )
 
 
 async def route_query(
@@ -1659,72 +1599,7 @@ async def route_query_stream_outcome(
     current_user_context: Optional[Dict[str, Any]] = None,
 ) -> MesQueryStreamOutcome:
     """Streaming route preserving additive WMS metadata."""
-    # Same ordering rationale as route_query_outcome(): hardware must not be
-    # gated behind RAG/MES readiness.
-    hardware_outcome = await route_hardware_stream_outcome(req, req.question)
-    if hardware_outcome is not None:
-        return hardware_outcome
-    ensure_query_services_ready()
-    if req.mode == "wms":
-        logger.info("Routing streaming query to isolated WMS service.")
-        wms_method = getattr(
-            mes_query_service,
-            "query_wms_stream_outcome",
-            None,
-        )
-        if not callable(wms_method):
-            raise HTTPException(
-                status_code=503,
-                detail="WMS streaming query service is not available.",
-            )
-        return await wms_method(
-            question=req.question,
-            model=req.model,
-            language=req.ui_language,
-        )
-    if req.mode == "cctvai":
-        logger.info("Routing streaming query to CCTVAI service.")
-        if not callable(getattr(cctvai_query_service, "query_cctvai_stream_outcome", None)):
-            raise HTTPException(
-                status_code=503,
-                detail="CCTVAI streaming query service is not available.",
-            )
-        return await cctvai_query_service.query_cctvai_stream_outcome(
-            question=req.question,
-            model=req.model,
-            language=req.ui_language,
-        )
-    if req.mode == "mes":
-        routed_question = resolve_mes_context_question(req, req.question)
-        logger.info("Routing streaming query to MES service.")
-        if hasattr(mes_query_service, "query_stream_outcome"):
-            return await mes_query_service.query_stream_outcome(
-                question=routed_question,
-                model=req.model,
-                language=req.ui_language,
-            )
-        stream, results, model, scope = await mes_query_service.query_stream(
-            **_mes_method_kwargs(
-                mes_query_service.query_stream,
-                req,
-                routed_question,
-            )
-        )
-        return MesQueryStreamOutcome(stream, results, model, scope)
-    if req.mode in {"mkac", "research"}:
-        logger.info("Routing streaming query to %s RAG service.", req.mode)
-        stream, results, model, scope = await rag_pipeline.query_stream(
-            session_id=req.session_id,
-            question=req.question,
-            model=req.model,
-            mode=req.mode,
-            current_user=current_user_context,
-            conversation_context=req.conversation_context,
-            research_topic=validate_research_topic(req.research_topic),
-            research_scope=req.research_scope,
-        )
-        return MesQueryStreamOutcome(stream, results, model, scope)
-    raise HTTPException(status_code=400, detail=f"Unsupported query mode: {req.mode}")
+    return await _route_query(req, req.question, current_user_context, streaming=True)
 
 
 async def route_query_stream(
@@ -2478,14 +2353,48 @@ def ui_config() -> dict:
     return {**workspace_capabilities(), "password_auth": EMPLOYEE_PASSWORD_AUTH_ENABLED}
 
 
+@app.get("/health/live")
+async def liveness():
+    return {"status": "alive"}
+
+
+@app.get("/health/ready")
+def readiness():
+    """Check startup and the document backend without scanning documents."""
+    if rag_pipeline is None or mes_query_service is None or vector_store is None:
+        raise HTTPException(503, "Services are starting.")
+    try:
+        vector_store.client.get_collection(vector_store.COLLECTION_NAME)
+    except Exception:
+        raise HTTPException(503, "Document storage is unavailable.") from None
+    return {"status": "ready"}
+
+
+_mkac_lock = threading.Lock()
+_mkac_stats = (None, 0.0, None)
+
+
+def _mkac_info():
+    """Coalesce concurrent health requests and bound Qdrant scroll frequency."""
+    global _mkac_stats
+    store = mkac_vector_store
+    if store is None:
+        return None
+    with _mkac_lock:
+        cached_store, expires, info = _mkac_stats
+        if cached_store is not store or time.monotonic() >= expires:
+            info = store.get_session_info("mkac")
+            _mkac_stats = (store, time.monotonic() + 60, info)
+        return info
+
+
 @app.get("/health")
 async def health():
-    """Health check endpoint."""
-    mkac_info = (
-        mkac_vector_store.get_session_info("mkac")
-        if mkac_vector_store is not None
-        else None
-    )
+    return await asyncio.to_thread(_health_snapshot)
+
+
+def _health_snapshot():
+    mkac_info = _mkac_info()
     return {
         "status": "healthy",
         "qdrant_host": QDRANT_HOST,
@@ -2566,11 +2475,7 @@ async def authenticate_employee(req: EmployeeAuthRequest):
 @app.get("/knowledge/mkac/status")
 async def mkac_knowledge_status():
     """Return the shared MKAC knowledge-base indexing status."""
-    info = (
-        mkac_vector_store.get_session_info("mkac")
-        if mkac_vector_store is not None
-        else None
-    )
+    info = await asyncio.to_thread(_mkac_info)
     return {
         "ready": bool(info),
         "collection": os.getenv("MKAC_COLLECTION_NAME", "mkac_knowledge"),
@@ -2585,7 +2490,7 @@ async def research_demo_status():
     """Return the pre-indexed research demo session, if it is available."""
     session_id = normalize_session_id(RESEARCH_DEMO_SESSION_ID)
     source_files = research_demo_source_files()
-    info = vector_store.get_session_info(session_id) if vector_store else None
+    info = await asyncio.to_thread(vector_store.get_session_info, session_id) if vector_store else None
     indexed_files = sorted((info or {}).get("files", []))
     return ResearchDemoResponse(
         enabled=bool(source_files),
@@ -2683,7 +2588,7 @@ async def source_page_preview(
     elif source_scope == "upload":
         store = vector_store
         lookup_session_id = normalize_session_id(session_id)
-        authorize_session(lookup_session_id)
+        await asyncio.to_thread(authorize_session, lookup_session_id)
     else:
         store = docjp_vector_store
         lookup_session_id = DOCJP_SESSION_ID
@@ -2691,7 +2596,7 @@ async def source_page_preview(
     if store is None:
         preview_error(503, "Vector store is not ready.", "ベクトルデータベースはまだ準備できていません。")
 
-    image_path_str = store.get_page_image_path(lookup_session_id, filename, page)
+    image_path_str = await asyncio.to_thread(store.get_page_image_path, lookup_session_id, filename, page)
     if not image_path_str:
         preview_error(404, "Preview image not found.", "プレビュー画像が見つかりません。")
 
@@ -3087,7 +2992,7 @@ async def quick_answers(mode: str = "mkac", language: Literal["vi", "ja"] = "vi"
 async def create_session():
     """Tạo session mới."""
     session_id = str(uuid.uuid4())
-    authorize_session(session_id)
+    await asyncio.to_thread(authorize_session, session_id)
     vector_store.create_session(session_id)
     return SessionResponse(
         session_id=session_id,
@@ -3099,8 +3004,8 @@ async def create_session():
 async def get_session(session_id: str):
     """Lấy thông tin chi tiết về session (số lượng files, chunks)."""
     session_id = normalize_session_id(session_id)
-    authorize_session(session_id)
-    info = vector_store.get_session_info(session_id)
+    await asyncio.to_thread(authorize_session, session_id)
+    info = await asyncio.to_thread(vector_store.get_session_info, session_id)
     if not info:
         raise HTTPException(status_code=404, detail="Session not found or empty.")
     return SessionInfoResponse(**info)
@@ -3110,17 +3015,12 @@ async def get_session(session_id: str):
 async def delete_session(session_id: str):
     """Xóa session và mọi tài liệu liên quan."""
     session_id = normalize_session_id(session_id)
-    authorize_session(session_id)
-    session_dir = session_upload_dir(session_id)
-    vector_store.delete_session(session_id)
-    if session_owner_store is not None and EMPLOYEE_AUTH_ENFORCED:
-        session_owner_store.release(session_id, session_owner())
-    
-    # Xóa file vật lý lưu trên server
-    if session_dir.exists():
-        shutil.rmtree(session_dir)
-        
-    return {"message": f"Session {session_id} and its files have been deleted."}
+    await asyncio.to_thread(authorize_session, session_id)
+    owners = session_owner_store if EMPLOYEE_AUTH_ENFORCED else None
+    return await run_in_threadpool(
+        documents.delete_session, session_upload_dir(session_id), vector_store,
+        authorize_session, owners, session_owner() if owners is not None else None,
+    )
 
 
 @app.post("/sessions/{session_id}/upload")
@@ -3135,70 +3035,48 @@ async def upload_document(
     """
     await enforce_rate_limit(request, "upload", UPLOAD_RATE_LIMIT, 3600)
     session_id = normalize_session_id(session_id)
-    authorize_session(session_id)
+    await asyncio.to_thread(authorize_session, session_id)
     filename = safe_upload_filename(file.filename)
-    session_dir = session_upload_dir(session_id)
-    session_dir.mkdir(parents=True, exist_ok=True)
-    file_path = session_dir / filename
-    page_dir = session_dir / "_pages" / file_path.stem
-    uploaded_bytes = 0
+    async with upload_processing_slot():
+        return await run_in_threadpool(
+            documents.upload, session_upload_dir(session_id), filename, file,
+            vector_store, doc_parser, embedder, authorize_session,
+        )
 
-    try:
-        with file_path.open("wb") as destination:
-            while chunk := await file.read(1024 * 1024):
-                uploaded_bytes += len(chunk)
-                if uploaded_bytes > MAX_UPLOAD_SIZE_BYTES:
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"File exceeds the {MAX_UPLOAD_SIZE_MB} MB upload limit.",
-                    )
-                destination.write(chunk)
 
-        logger.info(f"Uploaded file '{filename}' to session '{session_id}'")
+async def _prepare_query(req: QueryRequest, request: Request):
+    await enforce_rate_limit(request, "query", QUERY_RATE_LIMIT, 60)
+    session_id = normalize_session_id(req.session_id)
+    await asyncio.to_thread(authorize_session, session_id)
+    req = normalize_research_request(req.model_copy(update={"session_id": session_id}))
+    employee = await asyncio.to_thread(authorize_query, req)
+    guard = safety_guard_response(req)
+    if guard is None:
+        req = req.model_copy(update={"conversation_context": effective_conversation_context(req)})
+    return req, employee, guard
 
-        async with upload_processing_slot():
-            chunks = await asyncio.to_thread(
-                doc_parser.process_file,
-                file_path,
-                image_output_dir=page_dir,
-            )
-            if not chunks:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Could not extract any content from the file.",
-                )
 
-            texts = [c.text for c in chunks]
-            embeddings = await asyncio.to_thread(embedder.embed_documents, texts)
+async def _cached_answer(req: QueryRequest):
+    if not req.conversation_context:
+        research = research_cached_query_response(req)
+        if research is not None:
+            return None, research.model_copy(update={"session_id": req.session_id}), True
+    key = await asyncio.to_thread(build_query_cache_key, req)
+    response = await get_cached_query_response(key)
+    if response is not None:
+        response = response.model_copy(update={"session_id": req.session_id})
+    return key, response, False
 
-            await asyncio.to_thread(vector_store.remove_file, session_id, filename)
-            await asyncio.to_thread(
-                vector_store.add_chunks,
-                session_id,
-                chunks,
-                embeddings,
-            )
 
-        return {
-            "filename": filename,
-            "num_chunks": len(chunks),
-            "file_size_kb": round(uploaded_bytes / 1024, 1),
-            "message": f"Successfully parsed and indexed {len(chunks)} chunks into Qdrant."
-        }
-
-    except DocumentLimitError as e:
-        cleanup_failed_upload(file_path, page_dir)
-        raise HTTPException(status_code=422, detail=str(e)) from e
-    except DocumentProcessingTimeout as e:
-        cleanup_failed_upload(file_path, page_dir)
-        raise HTTPException(status_code=408, detail=str(e)) from e
-    except HTTPException:
-        cleanup_failed_upload(file_path, page_dir)
-        raise
-    except Exception as e:
-        logger.error(f"Error processing upload for file '{filename}': {e}", exc_info=True)
-        cleanup_failed_upload(file_path, page_dir)
-        raise HTTPException(status_code=500, detail=f"Indexing failed: {str(e)}")
+async def _record_cache_hit(req, response, started):
+    await record_query_metric(
+        mode=req.mode,
+        ui_language=req.ui_language,
+        answer_scope=response.answer_scope,
+        cache_hit=True,
+        latency_ms=(time.monotonic() - started) * 1000,
+    )
+    await wait_for_min_query_latency(started)
 
 
 @app.post(
@@ -3212,17 +3090,9 @@ async def query_documents(req: QueryRequest, request: Request):
     Hỏi đáp dựa trên tài liệu (non-streaming).
     """
     request_started_at = time.monotonic()
-    await enforce_rate_limit(request, "query", QUERY_RATE_LIMIT, 60)
-    normalize_session_id(req.session_id)
-    authorize_session(req.session_id)
-    req = normalize_research_request(req)
-    current_employee = await asyncio.to_thread(authorize_query, req)
-    guard_response = safety_guard_response(req)
+    req, current_employee, guard_response = await _prepare_query(req, request)
     if guard_response is not None:
         return guard_response
-    req = req.model_copy(
-        update={"conversation_context": effective_conversation_context(req)}
-    )
     if req.mode == "qa":
         # QA is answered by the external Agent QMS only: no cache, translation,
         # email/calendar/report interception, RAG or MES readiness.
@@ -3242,43 +3112,12 @@ async def query_documents(req: QueryRequest, request: Request):
                 "/query/stream."
             ),
         )
-    research_cached_response = (
-        research_cached_query_response(req) if not req.conversation_context else None
-    )
-    if research_cached_response is not None:
-        logger.info(
-            "Research cached answer hit topic=%s language=%s",
-            req.research_topic,
-            req.ui_language,
-        )
-        await record_query_metric(
-            mode=req.mode,
-            ui_language=req.ui_language,
-            answer_scope=research_cached_response.answer_scope,
-            cache_hit=True,
-            latency_ms=(time.monotonic() - request_started_at) * 1000,
-        )
-        await wait_for_min_query_latency(request_started_at)
-        return research_cached_response.model_copy(
-            update={"session_id": req.session_id}
-        )
-
-    cache_key = build_query_cache_key(req)
-    cached_response = await get_cached_query_response(cache_key)
+    cache_key, cached_response, _ = await _cached_answer(req)
     if cached_response is not None:
-        logger.info("Query response cache hit mode=%s language=%s", req.mode, req.ui_language)
-        await record_query_metric(
-            mode=req.mode,
-            ui_language=req.ui_language,
-            answer_scope=cached_response.answer_scope,
-            cache_hit=True,
-            latency_ms=(time.monotonic() - request_started_at) * 1000,
-        )
-        await wait_for_min_query_latency(request_started_at)
-        return cached_response.model_copy(update={"session_id": req.session_id})
+        await _record_cache_hit(req, cached_response, request_started_at)
+        return cached_response
 
     try:
-
         prepared_response = prepared_query_response(req)
         if prepared_response is not None:
             logger.info(
@@ -3453,17 +3292,9 @@ async def query_stream(req: QueryRequest, request: Request):
     Hỏi đáp dựa trên tài liệu dạng streaming SSE.
     """
     request_started_at = time.monotonic()
-    await enforce_rate_limit(request, "query", QUERY_RATE_LIMIT, 60)
-    normalize_session_id(req.session_id)
-    authorize_session(req.session_id)
-    req = normalize_research_request(req)
-    current_employee = await asyncio.to_thread(authorize_query, req)
-    guard_response = safety_guard_response(req)
+    req, current_employee, guard_response = await _prepare_query(req, request)
     if guard_response is not None:
         return guard_stream_response(req, guard_response)
-    req = req.model_copy(
-        update={"conversation_context": effective_conversation_context(req)}
-    )
     if req.mode == "qa":
         # See query_documents(): QA bypasses every other pipeline stage.
         return handle_qa_stream(
@@ -3472,92 +3303,29 @@ async def query_stream(req: QueryRequest, request: Request):
             record_metric=record_query_metric,
             started_at=request_started_at,
         )
-    research_cached_response = (
-        research_cached_query_response(req) if not req.conversation_context else None
-    )
-    if research_cached_response is not None:
-        logger.info(
-            "Streaming research cached answer hit topic=%s language=%s",
-            req.research_topic,
-            req.ui_language,
-        )
-
-        async def research_cached_event_generator():
-            response = research_cached_response.model_copy(
-                update={"session_id": req.session_id}
-            )
-            cached_metadata = research_cached_answer_metadata(req)
-            yield sse_status(req, "received")
-            yield sse_status(req, "research_cache")
-            await record_query_metric(
-                mode=req.mode,
-                ui_language=req.ui_language,
-                answer_scope=response.answer_scope,
-                cache_hit=True,
-                latency_ms=(time.monotonic() - request_started_at) * 1000,
-            )
-            await wait_for_min_query_latency(request_started_at)
-            yield sse_status(req, "finalizing")
-            yield sse_event({"type": "sources", "sources": response.sources})
-            yield sse_event(
-                {
-                    "type": "citations",
-                    "citations": cached_metadata.get("citations", []),
-                }
-            )
-            yield sse_event(
-                {
-                    "type": "meta",
-                    "model": response.model,
-                    "mode": response.mode,
-                    "answer_scope": response.answer_scope,
-                    "research_scope": req.research_scope,
-                    "cache": "research_static",
-                    "cache_id": cached_metadata.get("id", ""),
-                }
-            )
-            yield sse_event({"type": "token", "content": response.answer})
-            yield sse_event({"type": "done"})
-
-        return StreamingResponse(
-            research_cached_event_generator(),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "X-Accel-Buffering": "no",
-            },
-        )
-
-    cache_key = build_query_cache_key(req)
-    cached_response = await get_cached_query_response(cache_key)
+    cache_key, cached_response, static_research = await _cached_answer(req)
     if cached_response is not None:
-        logger.info("Streaming query response cache hit mode=%s language=%s", req.mode, req.ui_language)
-
         async def cached_event_generator():
-            response = cached_response.model_copy(update={"session_id": req.session_id})
             yield sse_status(req, "received")
-            yield sse_status(req, "cache")
-            await record_query_metric(
-                mode=req.mode,
-                ui_language=req.ui_language,
-                answer_scope=response.answer_scope,
-                cache_hit=True,
-                latency_ms=(time.monotonic() - request_started_at) * 1000,
-            )
-            await wait_for_min_query_latency(request_started_at)
+            yield sse_status(req, "research_cache" if static_research else "cache")
+            await _record_cache_hit(req, cached_response, request_started_at)
             yield sse_status(req, "finalizing")
-            yield sse_event({"type": "sources", "sources": response.sources})
-            yield sse_event({"type": "meta", "model": response.model, "mode": response.mode, "answer_scope": response.answer_scope, "research_scope": req.research_scope})
-            yield sse_event({"type": "token", "content": response.answer})
+            yield sse_event({"type": "sources", "sources": cached_response.sources})
+            meta = {
+                "type": "meta", "model": cached_response.model, "mode": cached_response.mode,
+                "answer_scope": cached_response.answer_scope, "research_scope": req.research_scope,
+            }
+            if static_research:
+                cached_metadata = research_cached_answer_metadata(req)
+                yield sse_event({"type": "citations", "citations": cached_metadata.get("citations", [])})
+                meta.update(cache="research_static", cache_id=cached_metadata.get("id", ""))
+            yield sse_event(meta)
+            yield sse_event({"type": "token", "content": cached_response.answer})
             yield sse_event({"type": "done"})
 
         return StreamingResponse(
-            cached_event_generator(),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "X-Accel-Buffering": "no",
-            },
+            cached_event_generator(), media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
     prepared_response = prepared_query_response(req)
     if prepared_response is not None:
@@ -4351,27 +4119,13 @@ async def query_stream(req: QueryRequest, request: Request):
 async def remove_file(session_id: str, filename: str):
     """Xóa file khỏi session và database."""
     session_id = normalize_session_id(session_id)
-    authorize_session(session_id)
+    await asyncio.to_thread(authorize_session, session_id)
     safe_filename = safe_upload_filename(filename)
-    removed_chunks = vector_store.remove_file(session_id, safe_filename)
+    return await run_in_threadpool(
+        documents.remove_file, session_upload_dir(session_id), safe_filename,
+        vector_store, authorize_session,
+    )
 
-    # Xóa file vật lý
-    file_path = session_upload_dir(session_id) / safe_filename
-    if file_path.exists():
-        file_path.unlink()
-    page_dir = session_upload_dir(session_id) / "_pages" / Path(safe_filename).stem
-    if page_dir.exists():
-        shutil.rmtree(page_dir)
-
-    return {
-        "message": f"Successfully removed file '{safe_filename}' from session '{session_id}'",
-        "chunks_removed": removed_chunks
-    }
-
-
-# ──────────────────────────────────────────────
-# Agent Endpoints
-# ──────────────────────────────────────────────
 
 @app.post("/agent", response_model=AgentResponse)
 async def run_agent(

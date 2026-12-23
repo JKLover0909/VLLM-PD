@@ -34,6 +34,7 @@ def test_cross_domain_read_only_adapters():
     ]
     assert '12' in hr.text and '9 lots' in mes.text
     assert wms.unverified and '2025-01-01' in wms.text
+    assert wms.sources[0]['sql_unverified'] is True
     assert all(result.sources for result in (hr, mes, wms))
     assert set(backends) == {
         'hr_directory', 'company_docs', 'research_docs',

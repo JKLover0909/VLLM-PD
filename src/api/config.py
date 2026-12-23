@@ -63,6 +63,7 @@ WORK_AGENT_ENABLED = CHAT_ENABLED and _flag("WORK_AGENT_ENABLED", "false")
 # Unified read-only QA tools (Abnormal first) inside the Work agent. They
 # only exist on the Work surface, so the Work switch gates this flag too.
 QA_UNIFIED_TOOLS_ENABLED = WORK_AGENT_ENABLED and _flag("QA_UNIFIED_TOOLS_ENABLED", "false")
+CHAT_CONTINUE_ENABLED = _flag("CHAT_CONTINUE_ENABLED", "true")
 CHAT_FILES_ENABLED = _flag("CHAT_FILES_ENABLED", "true")
 CHAT_WEB_SEARCH_ENABLED = _flag("CHAT_WEB_SEARCH_ENABLED", "false")
 CHAT_VISION_ENABLED = _flag("CHAT_VISION_ENABLED", "false")

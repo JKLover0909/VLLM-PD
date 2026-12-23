@@ -7,7 +7,6 @@ của ``main.py`` nên tách ra được an toàn. Giữ nguyên hành vi so v�
 
 import json
 import re
-import shutil
 import unicodedata
 import uuid
 from pathlib import Path
@@ -71,14 +70,6 @@ def path_is_inside(path: Path, root: Path) -> bool:
         return True
     except ValueError:
         return False
-
-
-def cleanup_failed_upload(file_path: Path, page_dir: Path) -> None:
-    """Remove partial upload artifacts after parsing or indexing fails."""
-    if file_path.exists():
-        file_path.unlink()
-    if page_dir.exists():
-        shutil.rmtree(page_dir)
 
 
 def client_ip(request: Request) -> str:

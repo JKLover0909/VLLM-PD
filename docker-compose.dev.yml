@@ -11,6 +11,12 @@ services:
       dockerfile: Dockerfile
     image: meibook-web:dev
     container_name: meibook-web-dev
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8001/health/live"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
     gpus: all
     env_file:
       - ${MEIBOOK_ENV_FILE:-.env.docker}
