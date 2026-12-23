@@ -1,0 +1,3 @@
+[submodule "GmailBot"]
+	path = GmailBot
+	url = https://github.com/JKLover0909/GmailBot.git
