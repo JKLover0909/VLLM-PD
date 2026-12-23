@@ -1,5 +1,6 @@
 """Offline tests for the general Chat route (/chat/stream). No LiteLLM, no network."""
 
+import asyncio
 import json
 from types import SimpleNamespace
 
@@ -552,7 +553,7 @@ def test_disclosure_request_never_searches_or_reads_files(harness):
 
 def test_capabilities_are_reported_without_secrets():
     caps = chat_stream.capabilities()
-    assert set(caps) == {"enabled", "files", "web_search", "vision", "export", "ocr", "models"}
+    assert set(caps) == {"enabled", "files", "web_search", "vision", "export", "ocr", "models", "continue_answer"}
     assert all(isinstance(value, bool) for key, value in caps.items() if key != "models")
 
 
@@ -954,3 +955,90 @@ async def test_unreachable_model_info_yields_unknown_not_a_guess(monkeypatch):
     monkeypatch.setattr(chat_stream, "_fetch_model_info", broken)
     chat_stream._fallback_ids_cache.clear()
     assert await chat_stream._fallback_deployment_ids() is None
+
+@pytest.mark.parametrize("parts", [(), ("<think>reason</think>",), ("   ",)])
+def test_empty_answer_is_a_terminal_error(harness, parts):
+    harness["client"] = FakeClient(parts=parts)
+    events = events_of(harness["http"].post("/chat/stream", json=body()))
+    assert events[-1]["code"] == "CHAT_EMPTY_ANSWER"
+    assert not any(event["type"] == "done" for event in events)
+
+
+def test_length_limit_signals_truncation(harness, monkeypatch):
+    monkeypatch.setattr(chat_stream, "MAX_ANSWER_CHARS", 4)
+    harness["client"] = FakeClient(parts=("123", "456"))
+    events = events_of(harness["http"].post("/chat/stream", json=body()))
+    assert "".join(event.get("content", "") for event in events) == "1234"
+    assert events[-1] == {"type": "done", "truncated": True}
+    assert harness["client"].streams[0].closed
+
+
+def test_finish_reason_without_delta_preserves_partial_answer(harness, monkeypatch):
+    async def limited(self):
+        yield chunk("partial")
+        yield SimpleNamespace(choices=[SimpleNamespace(finish_reason="length")])
+
+    monkeypatch.setattr(FakeStream, "_gen", limited)
+    events = events_of(harness["http"].post("/chat/stream", json=body()))
+    assert events[-1] == {"type": "done", "truncated": True}
+
+
+def test_missing_ids_identify_only_unavailable_files(harness):
+    valid = upload(harness, "a.txt", b"valid").json()["id"]
+    request = body(employee_id=EMPLOYEE, attachment_ids=["missing", valid, "missing2"])
+    response = harness["http"].post("/chat/stream", json=request)
+    assert response.status_code == 410
+    assert response.json()["detail"]["missing_ids"] == ["missing", "missing2"]
+
+
+@pytest.mark.asyncio
+async def test_parallel_admission_reserves_before_tracking_and_releases_on_cancel(harness, monkeypatch):
+    monkeypatch.setattr(chat_stream, "CHAT_MAX_CONCURRENCY", 1)
+    started = asyncio.Event()
+
+    async def pause(*args):
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(chat_stream.admin_usage, "tracked", pause)
+    request = chat_stream.ChatStreamRequest(**body())
+    first = asyncio.create_task(chat_stream.chat_stream(request, None))
+    await asyncio.wait_for(started.wait(), 2)
+    try:
+        with pytest.raises(HTTPException) as busy:
+            await asyncio.wait_for(chat_stream.chat_stream(request, None), 2)
+        assert busy.value.status_code == 429
+    finally:
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+    assert chat_stream._active_streams == 0
+
+
+@pytest.mark.asyncio
+async def test_disconnect_before_first_token_releases_admission(harness):
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(admin=None)))
+    response = await chat_stream.chat_stream(chat_stream.ChatStreamRequest(**body()), request)
+
+    async def disconnected(message):
+        raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        await response({"type": "http", "asgi": {"spec_version": "2.4"}}, None, disconnected)
+    assert chat_stream._active_streams == 0
+
+
+@pytest.mark.asyncio
+async def test_disconnect_during_token_closes_upstream_before_slot_reuse(harness):
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(admin=None)))
+    response = await chat_stream.chat_stream(chat_stream.ChatStreamRequest(**body()), request)
+
+    async def disconnect_on_token(message):
+        data = message.get("body", b"")
+        if data and json.loads(data.split(b"data:", 1)[1])["type"] == "token":
+            raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        await response({"type": "http", "asgi": {"spec_version": "2.4"}}, None, disconnect_on_token)
+    assert harness["client"].streams[0].closed
+    assert chat_stream._active_streams == 0

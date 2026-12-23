@@ -1,4 +1,4 @@
-# Dev stack — chạy song song với bản deploy (docker-compose.web.yml).
+# Dev stack — đường dẫn tương đối tính từ services/meibook trong Meiwork.
 # Port: web 8002 | litellm 4001 | qdrant 6334
 # Container: meibook-*-dev  |  Project: meibook-dev
 # Dev owns its optional host Ollama bridge; primary routing lives in LiteLLM.
@@ -11,6 +11,12 @@ services:
       dockerfile: Dockerfile
     image: meibook-web:dev
     container_name: meibook-web-dev
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8001/health/live"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
     gpus: all
     env_file:
       - ${MEIBOOK_ENV_FILE:-.env.docker}
@@ -19,6 +25,7 @@ services:
       # General Chat surface (/chat/stream) on the LAN vLLM, Dev only.
       CHAT_ENABLED: "true"
       WORK_AGENT_ENABLED: "true"
+      FACTORY_ROUTER_ENABLED: "${FACTORY_ROUTER_ENABLED:-false}"
       # Inherit MMS_VIEW_API_URL and MMS_VIEW_API_KEY from env_file without overrides.
       CHAT_FILES_ENABLED: "true"
       CHAT_WEB_SEARCH_ENABLED: "true"
@@ -118,7 +125,10 @@ services:
       - ./documents/Research:/app/documents/Research:ro
       - ./config:/app/config
       - ./uploads:/app/uploads
-      - ./data:/app/data
+      - type: bind
+        source: ./data
+        target: /app/data
+        bind: { create_host_path: false }
       - ./logs:/app/logs
       - ./mkac_processed:/app/mkac_processed
       - ./docjp_processed:/app/docjp_processed
@@ -126,16 +136,70 @@ services:
       - ./agents/agent-platform/agent:/app/agents/agent-platform/agent:ro
       - ./agents/agent-platform/knowledge:/app/agents/agent-platform/knowledge:ro
       # Dùng cùng tài khoản demo với Production qua bản sao credential/token trong data Dev.
-      - ./data/gmail_credentials.json:/app/src/agent/node_modules/mcp-server-google-calendar/credentials.json:ro
-      - ./data/calendar_token.json:/app/src/agent/node_modules/mcp-server-google-calendar/token.json:ro
+      - type: bind
+        source: ./data/gmail_credentials.json
+        target: /app/src/agent/node_modules/mcp-server-google-calendar/credentials.json
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./data/calendar_token.json
+        target: /app/src/agent/node_modules/mcp-server-google-calendar/token.json
+        read_only: true
+        bind: { create_host_path: false }
       - ./scripts:/app/scripts:ro
       - ./tools:/app/tools:ro
-      - ./frontend/dist:/app/frontend/dist:ro
+      - type: bind
+        source: ./frontend/dist
+        target: /app/frontend/dist
+        read_only: true
+        bind: { create_host_path: false }
       - hf_cache:/root/.cache/huggingface
       - torch_cache:/root/.cache/torch
     depends_on:
       - qdrant
       - litellm
+    restart: unless-stopped
+
+  # Optional Dev GPU worker. Work can start and serve requests independently.
+  factory-router:
+    profiles: [factory-router]
+    image: meibook-web:dev
+    container_name: meibook-factory-router-dev
+    gpus: all
+    environment:
+      PYTHONPATH: /opt/qlora
+      HF_HUB_OFFLINE: "1"
+      MEIBOOK_ALLOW_GPU: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "4"
+      FACTORY_MODEL_DIR: /models/qwen/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554
+      FACTORY_ADAPTER_DIR: /models/router-v2
+    volumes:
+      - type: bind
+        source: ${FACTORY_QWEN_CACHE:-${HOME}/.cache/huggingface/hub/models--Qwen--Qwen3-4B-Instruct-2507}
+        target: /models/qwen
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./eval/results/factory-qlora/router-v2/adapter
+        target: /models/router-v2
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./.cache/factory-qlora/lib
+        target: /opt/qlora
+        read_only: true
+        bind: { create_host_path: false }
+      - ./scripts/factory_qlora:/app/scripts/factory_qlora:ro
+      - ./src/integrations/factory_router.py:/app/src/integrations/factory_router.py:ro
+    command: ["python", "-B", "-m", "uvicorn", "scripts.factory_qlora.serve:app",
+              "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 20s
+      timeout: 3s
+      start_period: 90s
+      retries: 3
     restart: unless-stopped
 
   qdrant:
@@ -146,7 +210,10 @@ services:
     ports:
       - "127.0.0.1:6334:6333"
     volumes:
-      - ./qdrant_storage:/qdrant/storage
+      - type: bind
+        source: ./qdrant_storage
+        target: /qdrant/storage
+        bind: { create_host_path: false }
     restart: unless-stopped
 
   litellm:
@@ -190,7 +257,11 @@ services:
     ports:
       - "8443:8443"
     volumes:
-      - ./data/tls/meibook-dev.pem:/certs/meibook-dev.pem:ro
+      - type: bind
+        source: ./data/tls/meibook-dev.pem
+        target: /certs/meibook-dev.pem
+        read_only: true
+        bind: { create_host_path: false }
     command:
       - "OPENSSL-LISTEN:8443,reuseaddr,fork,cert=/certs/meibook-dev.pem,verify=0"
       - "TCP:app:8001"

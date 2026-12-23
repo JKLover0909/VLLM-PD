@@ -2,8 +2,13 @@ import base64
 import zlib
 import urllib.request
 import sys
+from pathlib import Path
+
 from pptx import Presentation
 from pptx.util import Inches
+
+SLIDES_DIR = Path(__file__).resolve().parent
+
 
 def download_mermaid(graph, img_path):
     compressed = zlib.compress(graph.encode('utf-8'), 9)
@@ -57,15 +62,15 @@ agent_graph = """stateDiagram-v2
 """
 
 print("Downloading RAG Diagram...")
-rag_img = "/home/jkl/Code/VLLM-PD/slides/rag_diagram.png"
+rag_img = str(SLIDES_DIR / "rag_diagram.png")
 download_mermaid(rag_graph, rag_img)
 
 print("Downloading Agent Diagram...")
-agent_img = "/home/jkl/Code/VLLM-PD/slides/agent_diagram.png"
+agent_img = str(SLIDES_DIR / "agent_diagram.png")
 download_mermaid(agent_graph, agent_img)
 
 print("Updating PPTX...")
-ppt_path = "/home/jkl/Code/VLLM-PD/slides/Meibook.pptx"
+ppt_path = str(SLIDES_DIR / "Meibook.pptx")
 prs = Presentation(ppt_path)
 
 # Add RAG Slide

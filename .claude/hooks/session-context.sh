@@ -3,17 +3,12 @@
 # Stdout becomes session context. Never fails the session.
 set -uo pipefail
 
-repo_root="${CLAUDE_PROJECT_DIR:-}"
-if [[ -z "$repo_root" ]]; then
-  repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
-fi
-repo_root="$(cd "$repo_root" 2>/dev/null && pwd -P)" || exit 0
+source "$(dirname "${BASH_SOURCE[0]}")/lib-paths.sh"
+repo_root="$(meibook_repo_root)"
+[[ "$repo_root" == "$MEIBOOK_DEV_ROOT" ]] || exit 0
 cd "$repo_root" || exit 0
 
-case "$repo_root" in
-  /home/jkl/Code/VLLM-PD) env_label="Dev checkout (docker-compose.dev.yml; Production runs on another server)" ;;
-  *) exit 0 ;;
-esac
+env_label="Meiwork submodule (Dev, docker-compose.dev.yml)"
 
 branch="$(git branch --show-current 2>/dev/null || echo '?')"
 head="$(git rev-parse --short HEAD 2>/dev/null || echo '?')"

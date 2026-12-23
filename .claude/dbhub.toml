@@ -1,7 +1,7 @@
 [[sources]]
 id = "hr_db"
-dsn = "sqlite:///home/jkl/Code/VLLM-PD/data/employee_directory.sqlite"
+dsn = "sqlite:///home/jkl/Code/meiwork/services/meibook/data/employee_directory.sqlite"
 
 [[sources]]
 id = "mes_db"
-dsn = "sqlite:///home/jkl/Code/VLLM-PD/data/mes.sqlite"
+dsn = "sqlite:///home/jkl/Code/meiwork/services/meibook/data/mes.sqlite"

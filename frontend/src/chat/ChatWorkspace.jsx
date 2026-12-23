@@ -49,7 +49,9 @@ import RoamingRobot from "../components/RoamingRobot.jsx";
 import { AgentStatus } from "../components/AgentPresence.jsx";
 import { deriveLiveHeartbeat } from "../live-telemetry.js";
 import { anchorFollowTop, isNearBottom } from "../scroll-follow.js";
-import { shouldApplyStreamEvent } from "../query-stream.js";
+import { useAttachmentQueue } from "./useAttachmentQueue.js";
+import { useChatStream } from "./useChatStream.js";
+import { useConversationHistory } from "./useConversationHistory.js";
 import { resolveChatPresence } from "./chat-presence.js";
 import AccountMenu from "./AccountMenu.jsx";
 import ChatMenu, { MenuItem } from "./ChatMenu.jsx";
@@ -57,32 +59,23 @@ import ExportMenu from "./ExportMenu.jsx";
 import {
   WORK_MODEL_KEY,
   clearWorkStore,
-  readWorkStore,
-  writeWorkStore,
 } from "./work-helpers.js";
 import {
   appendMessages,
-  clearChatStore,
   createThread,
   deleteThread,
   emptyStore,
   groupThreads,
-  loadChatStore,
   newId,
   renameThread,
-  saveChatStore,
   searchThreads,
   titleFromQuestion,
-  updateMessage,
   upsertThread,
 } from "./chat-store.js";
 import {
   buildChatHistory,
   buildChatPayload,
   buildWorkPayload,
-  formatChatError,
-  streamChat,
-  streamWork,
 } from "./chat-stream.js";
 import {
   acceptAttr,
@@ -90,12 +83,8 @@ import {
   collectAttachmentIds,
   deleteChatAttachment,
   describeMeta,
-  formatFileError,
   humanSize,
-  markAttachmentsExpired,
   sourceHost,
-  uploadChatAttachment,
-  validateFile,
 } from "./chat-files.js";
 import { exportAnswer, formatExportError, hasMarkdownTable, saveBlob } from "./chat-export.js";
 import { IDLE, collectPrompts, step, wantsRecall } from "./prompt-history.js";
@@ -149,6 +138,10 @@ const COPY = {
     uploading: "Đang tải lên…",
     removeFile: "Gỡ tệp",
     expiredFile: "hết hạn",
+    truncated: "Câu trả lời đã đạt giới hạn độ dài.",
+    continueAnswer: "Viết tiếp",
+    continuePrompt: "Viết tiếp câu trả lời trên từ chỗ bị ngắt, tránh lặp lại nội dung đã có.",
+    inferredStock: "WMS · SQL do AI tạo, độ tin cậy thấp",
     webNote: "Tìm web gửi câu hỏi ra ngoài.",
     exportWord: "Tải Word",
     exportExcel: "Tải Excel",
@@ -231,6 +224,10 @@ const COPY = {
     uploading: "アップロード中…",
     removeFile: "ファイルを外す",
     expiredFile: "期限切れ",
+    truncated: "回答が長さの上限に達しました。",
+    continueAnswer: "続きを生成",
+    continuePrompt: "前の回答の中断した箇所から、内容を繰り返さずに続きを書いてください。",
+    inferredStock: "WMS · AI生成SQL、信頼性が低い情報",
     webNote: "ウェブ検索時に質問文を外部サービスへ送信します。",
     exportWord: "Wordで保存",
     exportExcel: "Excelで保存",
@@ -286,19 +283,6 @@ const ChatMarkdown = memo(function ChatMarkdown({ content }) {
 
 function fill(template, values) {
   return String(template).replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "");
-}
-
-function workToolLabel(name, ja) {
-  if (name?.startsWith("mms_")) return "MMS";
-  if (name?.startsWith("abn_")) return "QMS";
-  if (name?.startsWith("f5_")) return "5M1E";
-  if (name?.startsWith("msm_")) return "MSM";
-  return ({ hr_directory: "HR", mes_data: "MES", wms_inventory: "WMS", web_search: "Web",
-    research_docs: "Research", company_docs: ja ? "社内資料" : "Tài liệu công ty",
-    factory_lot_report: ja ? "ロット照合" : "Báo cáo Lot",
-    factory_stock_scenario: ja ? "在庫試算" : "Kịch bản tồn kho",
-    chat_attachments: ja ? "添付資料" : "Tệp đính kèm", lookup_work_links: ja ? "コード照合" : "Đối chiếu mã",
-  })[name] || name;
 }
 
 const RESEARCH_TOPICS = [
@@ -361,15 +345,8 @@ export default function ChatWorkspace({
   const ownerId = employee?.id || "";
   const isGuest = ownerId === "000000";
 
-  const [store, setStore] = useState(() => emptyStore(""));
-  const [workStore, setWorkStore] = useState(() => emptyStore(""));
-  const storeRef = useRef(store);
-  const workRef = useRef(workStore);
-  const [streaming, setStreaming] = useState(false);
-  const [streamStatus, setStreamStatus] = useState("");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
-  const inFlight = useRef(null);
   const currentDraft = useRef("");
   currentDraft.current = draft;
   const [query, setQuery] = useState("");
@@ -379,9 +356,6 @@ export default function ChatWorkspace({
   const [editingTitle, setEditingTitle] = useState("");
   const [copiedId, setCopiedId] = useState("");
   const [showJump, setShowJump] = useState(false);
-  const [pending, setPending] = useState([]);
-  const pendingRef = useRef([]);
-  const uploadsRef = useRef(new Map());
   const fileInputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
   const [exportBusy, setExportBusy] = useState("");
@@ -411,10 +385,6 @@ export default function ChatWorkspace({
     ? (workModels.some((item) => item.id === workModelId) ? workModelId : workModels[0]?.id || "")
     : resolveModelId(models, chatModelId);
 
-  const abortRef = useRef(null);
-  const activeTurnRef = useRef("");
-  const [revealId, setRevealId] = useState("");
-  const saveTimerRef = useRef(0);
   const ownerRef = useRef(ownerId);
   const prevOwnerRef = useRef(ownerId);
   const scrollRef = useRef(null);
@@ -430,68 +400,31 @@ export default function ChatWorkspace({
 
   ownerRef.current = ownerId;
 
-  const persist = useCallback(() => {
-    window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = 0;
-    const owner = ownerRef.current;
-    if (!owner) return;
-    try {
-      saveChatStore(window.sessionStorage, { ...storeRef.current, owner });
-    } catch {
-      // sessionStorage can be blocked; history then lives in memory only.
-    }
-    try { writeWorkStore(window.sessionStorage, owner, workRef.current); } catch { /* blocked storage */ }
-  }, []);
-
-  const schedulePersist = useCallback(() => {
-    if (saveTimerRef.current) return;
-    saveTimerRef.current = window.setTimeout(persist, 800);
-  }, [persist]);
-
-  const update = useCallback((fn) => {
-    const next = fn(storeRef.current);
-    storeRef.current = next;
-    setStore(next);
-    schedulePersist();
-    return next;
-  }, [schedulePersist]);
-
-  const updateWork = useCallback((fn) => {
-    const next = fn(workRef.current);
-    workRef.current = next;
-    setWorkStore(next);
-    schedulePersist();
-    return next;
-  }, [schedulePersist]);
-
-  const updateActive = beta ? updateWork : update;
+  const { currentStore, updateActive, updateWork, storeRef, workRef, persist, restore } =
+    useConversationHistory(ownerRef, beta);
+  const onExpired = () => onSessionCheck?.(rememberInterrupted);
+  const { pending, queue, addFiles, removePending } =
+    useAttachmentQueue({ ownerId, capabilities, language, onExpired });
+  const { streaming, streamStatus, revealId, setRevealId, inFlight, runStreamTurn, resetStream, stopStream } =
+    useChatStream({ beta, language, updateActive, persist, setError, onExpired });
 
   function rememberInterrupted() {
     if (!ownerId || isGuest || ownerRef.current !== ownerId) return;
     const sent = inFlight.current;
     saveDraft(window.sessionStorage, ownerId, beta, currentDraft.current || sent?.question,
-      pendingRef.current.length > 0 || sent?.files);
+      queue.current.length > 0 || sent?.files);
   }
 
   function resetTransient() {
-    setRevealId("");
     followActiveRef.current = false;
     programmaticTopRef.current = null;
-    inFlight.current = null;
-    abortRef.current?.abort();
-    abortRef.current = null;
-    activeTurnRef.current = "";
-    setStreaming(false);
-    setStreamStatus("");
+    resetStream();
     setError("");
     setExportError("");
     setDraft("");
     recallRef.current = IDLE;
     setQuery("");
-    for (const controller of uploadsRef.current.values()) controller.abort();
-    uploadsRef.current.clear();
-    pendingRef.current = [];
-    setPending([]);
+    queue.clear();
   }
 
   // Identity change (login, guest -> employee, logout) always starts from the
@@ -503,7 +436,7 @@ export default function ChatWorkspace({
     if (previousOwner && previousOwner !== ownerId) {
       // The earlier person's files must not outlive their session on the server.
       const threads = [...storeRef.current.threads, ...workRef.current.threads];
-      for (const id of collectAttachmentIds(threads, pendingRef.current)) {
+      for (const id of collectAttachmentIds(threads, [])) {
         deleteChatAttachment(id, previousOwner);
       }
       try {
@@ -518,23 +451,7 @@ export default function ChatWorkspace({
     setDrawerOpen(false);
     setWorkScope("all");
     setWorkTopic("general_affairs");
-    let loaded = emptyStore(ownerId);
-    let loadedWork = emptyStore(ownerId);
-    try {
-      if (ownerId) {
-        loaded = loadChatStore(window.sessionStorage, ownerId);
-        loadedWork = readWorkStore(window.sessionStorage, ownerId);
-      } else {
-        clearChatStore(window.sessionStorage);
-        clearWorkStore(window.sessionStorage, "");
-      }
-    } catch {
-      // Blocked storage: start empty.
-    }
-    storeRef.current = loaded;
-    workRef.current = loadedWork;
-    setStore(loaded);
-    setWorkStore(loadedWork);
+    restore(ownerId);
   }, [ownerId]);
 
   // Switching Chat <-> Work cancels any running answer and drops unsent input.
@@ -542,9 +459,6 @@ export default function ChatWorkspace({
   useEffect(() => {
     if (betaSeenRef.current === beta) return;
     betaSeenRef.current = beta;
-    for (const item of pendingRef.current) {
-      if (item.status === "ready" && item.id) deleteChatAttachment(item.id, ownerRef.current);
-    }
     resetTransient();
     setEditingId("");
     setDrawerOpen(false);
@@ -566,18 +480,6 @@ export default function ChatWorkspace({
     return () => window.removeEventListener("focus", check);
   }, [ownerId, beta, onSessionCheck]);
 
-  useEffect(() => () => {
-    abortRef.current?.abort();
-    window.clearTimeout(saveTimerRef.current);
-  }, []);
-
-  useEffect(() => {
-    const flush = () => persist();
-    window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
-  }, [persist]);
-
-  const currentStore = beta ? workStore : store;
   const activeThread = useMemo(
     () => currentStore.threads.find((thread) => thread.id === currentStore.activeId) || null,
     [currentStore.threads, currentStore.activeId],
@@ -735,19 +637,6 @@ export default function ChatWorkspace({
     });
   }
 
-  function patchMessage(threadId, messageId, patch) {
-    updateActive((s) => ({
-      ...s,
-      threads: s.threads.map((thread) => (thread.id === threadId ? updateMessage(thread, messageId, patch) : thread)),
-    }));
-  }
-
-  function updatePending(fn) {
-    const next = fn(pendingRef.current);
-    pendingRef.current = next;
-    setPending(next);
-  }
-
   function chooseModel(id) {
     if (streaming) return;
     if (beta) {
@@ -757,56 +646,6 @@ export default function ChatWorkspace({
       setChatModelId(id);
       writeModelPreference(window.sessionStorage, id);
     }
-  }
-
-  async function addFiles(list) {
-    if (!canFiles || !ownerId) return;
-    const files = Array.from(list || []);
-    if (!files.length) return;
-    const queued = [];
-    for (const file of files) {
-      // Queued files are already in pendingRef (updatePending appends synchronously).
-      const existing = pendingRef.current.filter((item) => item.status !== "error").length;
-      const verdict = validateFile(file, { vision: canVision, maxMb: capabilities.max_file_mb || 10, existing });
-      const localId = newId("f");
-      if (!verdict.ok) {
-        updatePending((items) => [...items, {
-          localId, name: file.name, size: file.size, kind: "document", status: "error",
-          error: formatFileError({ code: verdict.code }, language, capabilities.max_file_mb || 10),
-        }]);
-        continue;
-      }
-      queued.push({ file, localId, kind: verdict.kind });
-      updatePending((items) => [...items, { localId, name: file.name, size: file.size, kind: verdict.kind, status: "uploading" }]);
-    }
-    for (const { file, localId } of queued) {
-      const controller = new AbortController();
-      uploadsRef.current.set(localId, controller);
-      try {
-        const data = await uploadChatAttachment(file, ownerRef.current, undefined, controller.signal);
-        updatePending((items) => items.map((item) => (
-          item.localId === localId ? { ...item, status: "ready", id: data.id, truncated: data.truncated, ocr: Number(data.ocr_pages) > 0 } : item
-        )));
-      } catch (err) {
-        if (controller.signal.aborted) continue;
-        updatePending((items) => items.map((item) => (
-          item.localId === localId
-            ? { ...item, status: "error", error: formatFileError(err, language, capabilities.max_file_mb || 10) }
-            : item
-        )));
-        if (isSessionExpired(err) || err?.code === "INVALID_EMPLOYEE_ID") await onSessionCheck?.(rememberInterrupted);
-      } finally {
-        uploadsRef.current.delete(localId);
-      }
-    }
-  }
-
-  function removePending(localId) {
-    const item = pendingRef.current.find((entry) => entry.localId === localId);
-    uploadsRef.current.get(localId)?.abort();
-    uploadsRef.current.delete(localId);
-    if (item?.status === "ready" && item.id) deleteChatAttachment(item.id, ownerRef.current);
-    updatePending((items) => items.filter((entry) => entry.localId !== localId));
   }
 
   function hasFiles(event) {
@@ -838,30 +677,7 @@ export default function ChatWorkspace({
     addFiles(files);
   }
 
-  async function run(threadId, aiId, { question, history, attachmentIds = [] }) {
-    const controller = new AbortController();
-    inFlight.current = { question, files: attachmentIds.length > 0 };
-    abortRef.current = controller;
-    activeTurnRef.current = aiId;
-    setRevealId(aiId);
-    setStreaming(true);
-    setStreamStatus("");
-    setError("");
-
-    let buffer = "";
-    let frame = 0;
-    const flush = () => {
-      frame = 0;
-      if (!buffer) return;
-      const chunk = buffer;
-      buffer = "";
-      patchMessage(threadId, aiId, (message) => ({ content: message.content + chunk }));
-    };
-    const flushNow = () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      flush();
-    };
-
+  function run(threadId, aiId, { question, history, attachmentIds, continuing = false }) {
     const payload = beta
       ? buildWorkPayload({
           question,
@@ -885,77 +701,15 @@ export default function ChatWorkspace({
           employeeId: ownerRef.current,
           language,
           attachmentIds,
-          webSearch: canWeb,
+          webSearch: canWeb && !continuing,
           modelId: activeModelId,
         });
-    try {
-      const runStream = beta ? streamWork : streamChat;
-      await runStream(payload, (event) => {
-        if (!shouldApplyStreamEvent({
-          turnId: aiId,
-          activeTurnId: activeTurnRef.current,
-          controller,
-          activeController: abortRef.current,
-        })) return;
-        if (beta && event.type === "tool" && event.status === "running") {
-          const label = workToolLabel(event.name, ja);
-          if (label) setStreamStatus(ja ? `${label} を検索中…` : `Đang tra cứu ${label}…`);
-        }
-        if (event.type === "token" && event.content) {
-          buffer += event.content;
-          if (!frame) frame = window.requestAnimationFrame(flush);
-        } else if (event.type === "status" && typeof event.message === "string") {
-          setStreamStatus(event.message);
-        } else if ((event.type === "meta" || event.type === "model") && typeof event.model === "string" && event.model) {
-          patchMessage(threadId, aiId, { model: event.model });
-          if (event.type === "meta" && (event.attachments || event.web)) {
-            patchMessage(threadId, aiId, { info: { attachments: event.attachments, web: event.web } });
-          }
-        } else if (event.type === "meta" && (event.attachments || event.web)) {
-          patchMessage(threadId, aiId, { info: { attachments: event.attachments, web: event.web } });
-        } else if (event.type === "sources" && Array.isArray(event.sources)) {
-          const sources = event.sources.filter((source, index, items) =>
-            source.type !== "attachment" || items.findIndex(other =>
-              other.type === "attachment" && other.title === source.title) === index);
-          patchMessage(threadId, aiId, { sources });
-        }
-      }, controller.signal);
-      flushNow();
-      patchMessage(threadId, aiId, { status: "done" });
-    } catch (err) {
-      flushNow();
-      if (controller.signal.aborted) {
-        patchMessage(threadId, aiId, { status: "stopped" });
-      } else {
-        const message = formatChatError(err, language);
-        patchMessage(threadId, aiId, { status: "error", error: message });
-        if (err?.code === "CHAT_ATTACHMENT_EXPIRED") {
-          // The server no longer has the files: stop re-sending their ids.
-          updateActive((s) => ({
-            ...s,
-            threads: s.threads.map((thread) => (
-              thread.id === threadId ? { ...thread, messages: markAttachmentsExpired(thread.messages) } : thread
-            )),
-          }));
-        }
-        setError(message);
-        if (isSessionExpired(err) || err?.code === "INVALID_EMPLOYEE_ID") await onSessionCheck?.(rememberInterrupted);
-      }
-    } finally {
-      if (abortRef.current === controller) {
-        inFlight.current = null;
-        abortRef.current = null;
-        activeTurnRef.current = "";
-        setStreaming(false);
-        setStreamStatus("");
-      }
-      persist();
-    }
+    return runStreamTurn(threadId, aiId, payload);
   }
 
-  function send(text) {
-    const ready = pendingRef.current.filter((item) => item.status === "ready");
-    const uploading = pendingRef.current.some((item) => item.status === "uploading");
+  function send(text, continuing = false) {
+    const ready = queue.current.filter((item) => item.status === "ready");
+    const uploading = queue.current.some((item) => item.status === "uploading");
     const question = String(text || "").trim() || (ready.length ? copy.defaultFileQuestion : "");
     if (!question || streaming || uploading || !ownerId) return;
     const now = Date.now();
@@ -973,10 +727,10 @@ export default function ChatWorkspace({
     updateActive((s) => ({ ...upsertThread(s, thread), activeId: thread.id }));
     setDraft("");
     recallRef.current = IDLE;
-    updatePending(() => []);
+    queue.sent();
     persist();
     beginFollow();
-    run(thread.id, aiId, { question, history, attachmentIds });
+    run(thread.id, aiId, { question, history, attachmentIds, continuing });
   }
 
   function regenerate() {
@@ -1002,7 +756,7 @@ export default function ChatWorkspace({
 
   function stop() {
     followActiveRef.current = false;
-    abortRef.current?.abort();
+    stopStream();
   }
 
   async function exportMessage(message, format) {
@@ -1550,7 +1304,11 @@ export default function ChatWorkspace({
                             ))}
                             {message.sources?.length ? (
                               <details className="chat-sources" open={!beta}>
-                                <summary className="chat-sources-title"><ExternalLink size={14} aria-hidden="true" /> {copy.sources} ({message.sources.length})</summary>
+                                <summary className="chat-sources-title"><ExternalLink size={14} aria-hidden="true" /> {copy.sources} ({message.sources.length})
+                                  {message.sources.some((source) => source.sql_unverified) && (
+                                    <span className="chat-sources-warning">{copy.inferredStock}</span>
+                                  )}
+                                </summary>
                                 <ol>{message.sources.map((src, number) => (
                                   <li key={`${src.title}-${number}`}>
                                     {beta && src.file ? (
@@ -1563,6 +1321,7 @@ export default function ChatWorkspace({
                                 ))}</ol>
                               </details>
                             ) : null}
+                            {message.truncated && <p className="chat-flag" role="status">{copy.truncated}</p>}
                             {message.status === "stopped" && <p className="chat-flag">{copy.stopped}</p>}
                             {message.status === "interrupted" && <p className="chat-flag">{copy.interrupted}</p>}
                             {message.status === "error" && <p className="chat-flag is-error" role="alert">{message.error || error}</p>}
@@ -1592,6 +1351,12 @@ export default function ChatWorkspace({
                                     ]}
                                   />
                                 ) : null}
+                                {message.truncated && capabilities.continue_answer && index === lastAssistantIndex && !streaming && (
+                                  <button type="button" className="chat-action-btn" disabled={Boolean(draft || pending.length)}
+                                    onClick={() => send(copy.continuePrompt, true)}>
+                                    {copy.continueAnswer}
+                                  </button>
+                                )}
                                 {index === lastAssistantIndex && !streaming && (
                                   <button type="button" className="chat-action-btn" onClick={regenerate} aria-label={copy.regenerate} title={copy.regenerate}>
                                     <RefreshCw size={15} aria-hidden="true" />

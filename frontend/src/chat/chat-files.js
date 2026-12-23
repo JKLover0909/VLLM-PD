@@ -91,10 +91,15 @@ export function collectAttachmentIds(threads, pendingItems) {
   return [...ids];
 }
 
-export function markAttachmentsExpired(messages) {
+export function markAttachmentsExpired(messages, ids) {
+  const missing = ids ? new Set(ids) : null;
   return (messages || []).map((message) =>
     message?.role === "user" && message.attachments?.length
-      ? { ...message, attachments: message.attachments.map((item) => ({ ...item, expired: true })) }
+      ? {
+          ...message,
+          attachments: message.attachments.map((item) =>
+            !missing || missing.has(item.id) ? { ...item, expired: true } : item),
+        }
       : message,
   );
 }
@@ -168,9 +173,9 @@ export function describeMeta(meta, language = "vi") {
         : "🌐 Đã bỏ qua tìm web vì có tệp đính kèm",
     );
   } else if (meta?.web) {
-    if (meta.web.results > 0) {
+    if (meta.web.results > 0 && meta.web.query) {
       lines.push(ja ? `🌐 検索: ${meta.web.query}` : `🌐 Đã tìm web: ${meta.web.query}`);
-    } else {
+    } else if (!meta.web.results) {
       lines.push(
         ja
           ? "🌐 ウェブ検索の結果を取得できませんでした（回答は未確認の情報です）"

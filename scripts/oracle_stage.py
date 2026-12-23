@@ -303,7 +303,7 @@ def main():
         print('Validated staged pair only.')
         return
     if args.pull_dev is not None or args.pull_latest_dev:
-        if args.target != 'dev' or ROOT != Path('/home/jkl/Code/VLLM-PD'):
+        if args.target != 'dev' or ROOT != Path('/home/jkl/Code/meiwork/services/meibook'):
             parser.error('Dev checkout only')
         branch = subprocess.check_output(['git', 'branch', '--show-current'], cwd=ROOT, text=True).strip()
         if branch != 'dev':

@@ -36,12 +36,16 @@ export async function streamQuery(payload, onEvent, signal, fetchImpl = fetch, e
     let message = `HTTP ${response.status}`;
     let code = "";
     let retryAfter;
+    let missingIds;
     try {
       const body = await response.json();
       const detail = body.detail && typeof body.detail === "object" ? body.detail : body;
       message = detail.message || detail.detail || message;
       code = detail.code || "";
       retryAfter = detail.retry_after;
+      if (Array.isArray(detail.missing_ids)) {
+        missingIds = detail.missing_ids.filter((id) => payload.attachment_ids?.includes(id));
+      }
     } catch {
       // Keep the safe HTTP status message when the error body is not JSON.
     }
@@ -49,6 +53,7 @@ export async function streamQuery(payload, onEvent, signal, fetchImpl = fetch, e
     error.status = response.status;
     error.code = code;
     error.retryAfter = retryAfter;
+    error.missingIds = missingIds;
     throw error;
   }
   if (!response.body?.getReader) {

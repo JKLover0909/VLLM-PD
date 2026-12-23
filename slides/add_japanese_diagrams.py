@@ -1,8 +1,13 @@
 import base64
 import zlib
 import urllib.request
+from pathlib import Path
+
 from pptx import Presentation
 from pptx.util import Inches
+
+SLIDES_DIR = Path(__file__).resolve().parent
+
 
 def download_mermaid(graph, img_path):
     compressed = zlib.compress(graph.encode('utf-8'), 9)
@@ -86,19 +91,19 @@ jp_agent = """stateDiagram-v2
 """
 
 print("Downloading Japanese Architecture Diagram...")
-arch_img = "/home/jkl/Code/VLLM-PD/slides/arch_ja.png"
+arch_img = str(SLIDES_DIR / "arch_ja.png")
 download_mermaid(jp_arch, arch_img)
 
 print("Downloading Japanese RAG Diagram...")
-rag_img = "/home/jkl/Code/VLLM-PD/slides/rag_ja.png"
+rag_img = str(SLIDES_DIR / "rag_ja.png")
 download_mermaid(jp_rag, rag_img)
 
 print("Downloading Japanese Agent Diagram...")
-agent_img = "/home/jkl/Code/VLLM-PD/slides/agent_ja.png"
+agent_img = str(SLIDES_DIR / "agent_ja.png")
 download_mermaid(jp_agent, agent_img)
 
 print("Updating PPTX...")
-ppt_path = "/home/jkl/Code/VLLM-PD/slides/Meibook.pptx"
+ppt_path = str(SLIDES_DIR / "Meibook.pptx")
 prs = Presentation(ppt_path)
 
 # Slide Layout

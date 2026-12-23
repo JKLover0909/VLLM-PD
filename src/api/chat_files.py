@@ -48,7 +48,11 @@ class AttachmentError(Exception):
 
 
 class AttachmentMissing(Exception):
-    """Attachment id unknown, expired or owned by someone else."""
+    """Attachment ids unavailable to the requester, regardless of reason."""
+
+    def __init__(self, ids: list[str]):
+        super().__init__("Attachment unavailable")
+        self.ids = ids
 
 
 @dataclass
@@ -502,13 +506,13 @@ class AttachmentStore:
     def get_many(self, owner: str, ids: List[str]) -> List[Attachment]:
         with self._lock:
             self._purge()
-            found = []
-            for ident in ids:
-                item = self._items.get(ident)
-                if item is None or item.owner != owner:
-                    raise AttachmentMissing(ident)
-                found.append(item)
-            return found
+            missing = [
+                ident for ident in ids
+                if ident not in self._items or self._items[ident].owner != owner
+            ]
+            if missing:
+                raise AttachmentMissing(missing)
+            return [self._items[ident] for ident in ids]
 
     def remove(self, owner: str, ident: str) -> bool:
         with self._lock:

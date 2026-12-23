@@ -1162,6 +1162,13 @@ html[data-theme="dark"] .chat-send.is-stop {
   font-weight: 600;
 }
 
+.chat-sources-warning {
+  color: var(--chat-warning);
+  font-weight: 600;
+  margin-inline-start: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
 .chat-sources ol {
   display: flex;
   flex-wrap: wrap;

@@ -70,9 +70,9 @@ check_pytest() {
 
 # Syntax only; never print the resolved config (it can contain secrets).
 check_dev_compose() {
-  if [[ "$REPO_ROOT" != "/home/jkl/Code/VLLM-PD" ]]; then
-    echo "skip: not the local Dev checkout ($REPO_ROOT)"
-    return 0
+  if [[ "$REPO_ROOT" != "/home/jkl/Code/meiwork/services/meibook" ]]; then
+    echo "Unsupported Dev checkout: $REPO_ROOT" >&2
+    return 1
   fi
   docker compose -f docker-compose.dev.yml config -q
 }

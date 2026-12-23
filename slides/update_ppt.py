@@ -3,6 +3,9 @@ import zlib
 import urllib.request
 import sys
 import subprocess
+from pathlib import Path
+
+SLIDES_DIR = Path(__file__).resolve().parent
 
 # 1. Download image from kroki
 graph = """graph TD
@@ -39,7 +42,7 @@ compressed = zlib.compress(graph.encode('utf-8'), 9)
 b64 = base64.urlsafe_b64encode(compressed).decode('utf-8').rstrip('=')
 url = f"https://kroki.io/mermaid/png/{b64}"
 print("Downloading from:", url)
-img_path = "/home/jkl/Code/VLLM-PD/slides/diagram.png"
+img_path = str(SLIDES_DIR / "diagram.png")
 req = urllib.request.Request(
     url, 
     headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
@@ -57,7 +60,7 @@ except ImportError:
     from pptx import Presentation
     from pptx.util import Inches
 
-ppt_path = "/home/jkl/Code/VLLM-PD/slides/Meibook.pptx"
+ppt_path = str(SLIDES_DIR / "Meibook.pptx")
 
 prs = Presentation(ppt_path)
 # Let's add a new slide at the end

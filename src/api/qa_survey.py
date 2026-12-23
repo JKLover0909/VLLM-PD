@@ -25,8 +25,10 @@ import re
 import secrets
 import sqlite3
 import time
+import threading
 from typing import Any, Callable, Deque, Literal, Mapping, Optional
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -855,7 +857,14 @@ def create_qa_survey_router(
             return {"mode": "db", **db_cfg}
         return None
 
-    def _authorize_admin(
+    auth_lock = threading.Lock()
+
+    def _authorize_admin(request: Request, employee_id: Optional[str], admin_key: Optional[str]):
+        # Keep the rate check and failure accounting atomic across worker threads.
+        with auth_lock:
+            return _check_admin(request, employee_id, admin_key)
+
+    def _check_admin(
         request: Request,
         employee_id: Optional[str],
         admin_key: Optional[str],
@@ -913,7 +922,7 @@ def create_qa_survey_router(
         return employee
 
     @router.get("/meta")
-    async def survey_meta() -> dict[str, Any]:
+    def survey_meta() -> dict[str, Any]:
         return {
             "enabled": True,
             "supported_languages": ["vi", "ja"],
@@ -925,10 +934,10 @@ def create_qa_survey_router(
         ip = _client_ip(request)
         _check_rate(submit_windows, ip, limit=20, window_s=600.0, code="TOO_MANY_SUBMISSIONS")
         submit_windows[ip].append(time.monotonic())
-        return store.insert_submission(payload)
+        return await run_in_threadpool(store.insert_submission, payload)
 
     @router.post("/admin/verify")
-    async def verify_admin(body: QaSurveyAdminVerifyIn, request: Request) -> dict[str, Any]:
+    def verify_admin(body: QaSurveyAdminVerifyIn, request: Request) -> dict[str, Any]:
         employee = _authorize_admin(request, body.employee_id, body.admin_key)
         return {
             "authorized": True,
@@ -938,7 +947,7 @@ def create_qa_survey_router(
         }
 
     @router.get("/results")
-    async def get_results(
+    def get_results(
         request: Request,
         x_survey_employee_id: Optional[str] = Header(default=None),
         x_survey_admin_key: Optional[str] = Header(default=None),
@@ -953,7 +962,7 @@ def create_qa_survey_router(
         return summary
 
     @router.put("/submissions/{submission_id}/notes")
-    async def save_submission_note(
+    def save_submission_note(
         submission_id: str,
         body: QaSurveyAdminNoteIn,
         request: Request,
@@ -967,7 +976,7 @@ def create_qa_survey_router(
         return {"submission_id": submission_id, "admin_note": body.admin_note}
 
     @router.get("/export")
-    async def export_results(
+    def export_results(
         request: Request,
         format: Literal["csv", "json", "markdown"] = Query(default="csv"),
         lang: SurveyLanguage = Query(default="vi"),

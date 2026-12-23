@@ -295,7 +295,7 @@ check_segment() {
     && ! [[ "$base" == git && "$read_only_git" == *" $git_sub "* ]]; then
     local resolved
     for tok in "${words[@]}"; do
-      [[ "$tok" == *VLLM-PD* ]] || continue
+      [[ "$tok" == *"${MEIBOOK_PROD_ROOT##*/}"* ]] || continue
       resolved="$(realpath -m -- "$(scan_token "$tok")" 2>/dev/null || true)"
       if [[ "$resolved" == "$MEIBOOK_PROD_ROOT" || "$resolved" == "$MEIBOOK_PROD_ROOT"/* ]]; then
         ask "Command references the Production checkout ($tok) from the Dev session."

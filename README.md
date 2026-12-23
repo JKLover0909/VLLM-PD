@@ -1,16 +1,16 @@
 # Meibook - Hệ thống hỏi đáp nội bộ MKAC và MES
 
-Meibook là ứng dụng hỏi đáp nội bộ chạy trên repository `VLLM-PD`. Hệ thống phục
+Meibook là ứng dụng hỏi đáp nội bộ trong submodule `services/meibook` của Meiwork. Hệ thống phục
 vụ giao diện React, API FastAPI, Qdrant, LiteLLM, dữ liệu nhân sự MKAC, dữ liệu
 MES/WMS snapshot, Agent QMS 5M1E (QA), Gmail send action và lớp dịch giao diện Việt/Nhật.
 
-Runtime Dev của thay đổi WMS nằm tại `/home/jkl/Code/VLLM-PD-dev`, branch `dev`,
-với `docker-compose.dev.yml` và cổng `8002/4001/6334`. Không dùng hướng dẫn này
+Checkout Dev trên GitLab nằm tại `/home/jkl/Code/meiwork/services/meibook`, branch `dev`,
+với `docker-compose.dev.yml` và cổng `8002/8443/4001/6334`. Không dùng hướng dẫn này
 để thao tác Production nếu chưa preflight checkout và Compose thực tế.
 
 **Không commit/push hoặc chạy import/reindex trong khi chỉ kiểm tra code.**
 
-**Model (2026-11-29):** mọi alias LLM dùng một model duy nhất `nemotron-3.5-super-vl` từ API vLLM trên LAN
+**Model Dev.** Các alias nghiệp vụ mặc định dùng `REMOTE_LLM_MODEL` từ API vLLM trên LAN
 (`reasoning_effort: none`, hai API key cân bằng tải); Azure `gpt-5.4-mini` chỉ là fallback khi lỗi. Chỉ LLM đi
 qua máy khác; backend, RAG, dữ liệu và embedding vẫn chạy trên máy này. Hardware telemetry được tóm tắt tất
 định trong Meibook, không gửi tới model.
@@ -22,7 +22,7 @@ qua máy khác; backend, RAG, dữ liệu và embedding vẫn chạy trên máy 
 - LiteLLM: host Production hiện `4002`, Dev `4001`; cả hai app gọi cổng nội bộ Docker `4000`.
 - Qdrant: host Production `6333`, Dev `6334`; mỗi stack giữ vector data riêng.
 - Routing: `auto-model`, `local-qwen-chat`, `local-qwen-coder` và `coding-model` dùng chung một
-  model vLLM trên LAN `nemotron-3.5-super-vl` (địa chỉ và key đặt trong `.env.docker`). Alias
+  model vLLM trên LAN `REMOTE_LLM_MODEL` (địa chỉ và key đặt trong `.env.docker`). Alias
   nghiệp vụ được giữ để tương thích.
 - Tóm tắt phần cứng CCTVAI được render tất định trên Meibook; telemetry không được
   gửi tới model. Chỉ lượt hardware/answer đã được đánh dấu mới lọc khỏi conversation
@@ -66,7 +66,7 @@ presentation pacing; không chứa câu hỏi, câu trả lời, SQL, session ho
 Kiểm tra phần thay đổi bằng:
 
 ```bash
-cd /home/jkl/Code/VLLM-PD-dev
+cd /home/jkl/Code/meiwork/services/meibook
 scripts/meibook-python -m pytest tests/test_wms_api.py tests/test_mes_integration.py -q
 npm --prefix frontend run build
 ```
@@ -141,14 +141,14 @@ FastAPI Dev :8002 / Production :8001
         v
 LiteLLM Dev :4001 / Production :4002 (host; container nội bộ :4000)
         |
-        |-- auto-model / local-qwen-chat -> LAN vLLM nemotron-3.5-super-vl, Azure fallback
-        |-- local-qwen-coder / coding-model -> LAN vLLM nemotron-3.5-super-vl, Azure coder fallback
+        |-- auto-model / local-qwen-chat -> LAN vLLM REMOTE_LLM_MODEL, Azure fallback
+        |-- local-qwen-coder / coding-model -> LAN vLLM REMOTE_LLM_MODEL, Azure coder fallback
         |-- image requests -> same local model; Azure only on failure
         |-- CCTVAI hardware -> deterministic renderer; no model call
         |-- no selectable/manual cloud route; Azure is failure fallback only
 ```
 
-Tài liệu kiến trúc chi tiết cũ hơn nằm trong [Markdowns/ARCHITECTURE.md](Markdowns/ARCHITECTURE.md).
+Tài liệu kiến trúc chi tiết nằm trong [Markdowns/ARCHITECTURE.md](Markdowns/ARCHITECTURE.md).
 Thiết kế database MES nằm trong [Markdowns/DATABASE.md](Markdowns/DATABASE.md).
 Hướng dẫn deploy cũ nằm trong [Markdowns/DEPLOY.md](Markdowns/DEPLOY.md).
 Hướng dẫn tích hợp và vận hành QA nằm trong [Markdowns/QA_AGENT.md](Markdowns/QA_AGENT.md).
@@ -158,11 +158,11 @@ Hướng dẫn tích hợp và vận hành QA nằm trong [Markdowns/QA_AGENT.md
 | Thành phần | Cổng | Chạy bằng | Vai trò |
 |---|---:|---|---|
 | FastAPI + React | Dev `8002`, Production `8001` | Docker service `app` | API gateway, SSE, SPA |
-| LiteLLM | Dev `4001`, Production `4002` (host) | Docker service `litellm` | Router tới Qwen primary và Azure fallback |
+| LiteLLM | Dev `4001`, Production `4002` (host) | Docker service `litellm` | Định tuyến tới API LAN và dự phòng qua Azure |
 | Qdrant | Dev `6334`, Production `6333` | Docker service `qdrant` | Vector database |
 | BGE-M3 / Docling | GPU host nếu bật cấu hình | App containers | Embedding/OCR cục bộ; không dùng Ollama |
 
-Mọi alias dùng một model vLLM trên LAN `nemotron-3.5-super-vl` (`REMOTE_LLM_API_BASE`, `REMOTE_LLM_MODEL`, hai key `REMOTE_LLM_API_KEY[_2]` trong `.env.docker`); Azure chỉ là fallback khi lỗi.
+Nhóm alias nghiệp vụ dùng model vLLM trên LAN `REMOTE_LLM_MODEL` (`REMOTE_LLM_API_BASE`, `REMOTE_LLM_MODEL`, hai key `REMOTE_LLM_API_KEY[_2]` trong `.env.docker`); Azure chỉ là fallback khi lỗi.
 
 `LOCAL_CHAT_NUM_CTX` and `LOCAL_AUX_NUM_CTX` are unused and should not be set as
 current configuration.
@@ -197,7 +197,8 @@ current configuration.
 |-- documents/Research               # Tài liệu research demo và DocJP
 |-- data/                            # SQLite, Gmail token/credentials, không commit
 |-- mkac_processed/                  # Ảnh trang tài liệu để preview nguồn
-|-- docker-compose.web.yml           # Runtime Docker chính hiện tại
+|-- docker-compose.dev.yml           # Máy Dev
+|-- docker-compose.web.yml           # Server Production
 |-- litellm_config.yaml              # Model aliases và fallback
 |-- .env.example                     # Mẫu cấu hình
 `-- docmind/                         # Demo cũ, không thuộc runtime chính
@@ -272,7 +273,7 @@ Query -> auth employee_id -> cache/prepared answer
       -> employee SQLite nếu là câu hỏi nhân sự có cấu trúc
       -> RAG Qdrant mkac_knowledge
       -> web fallback nếu không có chunk nội bộ phù hợp
-      -> LiteLLM (LAN vLLM nemotron-3.5-super-vl; Azure fallback)
+      -> LiteLLM (LAN vLLM REMOTE_LLM_MODEL; Azure fallback)
       -> dịch JP nếu UI đang ở tiếng Nhật
       -> SSE trả sources/meta/token/done
 ```
@@ -404,7 +405,7 @@ Model mặc định cho lớp dịch:
 TRANSLATION_MODEL=local-qwen-chat
 ```
 
-Chat và dịch dùng alias `local-qwen-chat`, trỏ tới cùng model vLLM `nemotron-3.5-super-vl`; Azure là
+Chat và dịch dùng alias `local-qwen-chat`, trỏ tới cùng model vLLM `REMOTE_LLM_MODEL`; Azure là
 fallback tuần tự khi model chính lỗi.
 
 Một số câu cố định/error phổ biến dùng static translation, không gọi model.
@@ -461,7 +462,7 @@ Preview chỉ trả file nằm trong thư mục cho phép, tránh path traversal
 
 ## Model routing
 
-Các alias nghiệp vụ được giữ ổn định và cùng trỏ tới **một model vLLM trên LAN** `nemotron-3.5-super-vl`
+Các alias nghiệp vụ được giữ ổn định và cùng trỏ tới **một model vLLM trên LAN** `REMOTE_LLM_MODEL`
 (`reasoning_effort: none`, hai key cân bằng tải, tối đa 4 request đồng thời mỗi key):
 
 | Alias | Vai trò |
@@ -514,9 +515,9 @@ tổng hợp qua LiteLLM với `fallbacks: []` để xác nhận không bị Azu
 Request `query/stream` mẫu:
 
 ```bash
-SESSION_ID=$(curl -fsS -X POST http://localhost:8001/sessions | jq -r .session_id)
+SESSION_ID=$(curl -fsS -X POST http://localhost:8002/sessions | jq -r .session_id)
 
-curl -N -fsS http://localhost:8001/query/stream \
+curl -N -fsS http://localhost:8002/query/stream \
   -H 'Content-Type: application/json' \
   -d "{
     \"session_id\":\"$SESSION_ID\",
@@ -556,7 +557,7 @@ Các biến chính nằm trong `.env.example` hoặc `.env.docker`:
 
 ```env
 # Host Production: 4002; host Dev: 4001; trong Docker: http://litellm:4000/v1
-LITELLM_URL=http://localhost:4002/v1
+LITELLM_URL=http://localhost:4001/v1
 LITELLM_MASTER_KEY=sk-local
 
 OLLAMA_API_BASE=http://host.docker.internal:11435
@@ -564,7 +565,7 @@ TRANSLATION_ENABLED=true
 TRANSLATION_MODEL=local-qwen-chat
 TRANSLATION_TEMPERATURE=0.1
 
-# Qwen primary dùng Ollama `think: false` (litellm_config.yaml), context 8192.
+# Các alias mặc định lấy model từ REMOTE_LLM_MODEL trong môi trường Dev.
 
 EMPLOYEE_DIRECTORY_DB_PATH=data/employee_directory.sqlite
 MES_DATABASE_ENABLED=true
@@ -594,25 +595,43 @@ GMAIL_TOKEN_PATH=data/gmail_token.json
 Không commit `.env`, `.env.docker`, Gmail token, SQLite data hoặc SQL raw có dữ
 liệu thật.
 
-## Chạy bằng Docker web
+## Chạy bằng Docker Dev
 
-Từ root repository:
-
-```bash
-cd /home/jkl/Code/VLLM-PD
-docker compose -f docker-compose.web.yml up -d --build
-```
-
-Kiểm tra:
+Tại máy Dev, kiểm tra nhánh của repo con và vị trí repo cha. Mọi đường dẫn tương đối trong Compose bắt đầu từ thư mục chứa file Compose.
 
 ```bash
-docker compose -f docker-compose.web.yml ps
-curl -fsS http://localhost:8001/health | jq .
-curl -fsS http://localhost:4002/health/liveliness
+cd /home/jkl/Code/meiwork/services/meibook
+pwd
+git rev-parse --show-superproject-working-tree
+git branch --show-current
+git status --short
+docker compose -f docker-compose.dev.yml config -q
+docker compose -f docker-compose.dev.yml config --services
+docker compose -f docker-compose.dev.yml ps
 ```
 
-Smoke test: gọi một câu tổng hợp qua LiteLLM Dev (`:4001`) với `fallbacks: []` và kiểm tra
-header `x-litellm-model-api-base` trỏ `host.docker.internal:11435`. Không truyền key trên dòng lệnh.
+Trước lần khởi động đầu, chuẩn bị `.env.docker` với quyền `600`, dữ liệu Dev, chứng chỉ `data/tls/meibook-dev.pem`, các file Gmail và Calendar trong `data/` cùng ba volume cache ngoài. Kiểm tra mount và port theo [AGENTS.md](AGENTS.md#03-guardrail-bắt-buộc-cho-agent). Một bản clone Git chỉ mang theo mã nguồn.
+
+Cài dependency trong checkout mới hoặc khi lockfile thay đổi. Chạy từ thư mục Meibook.
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run build
+npm --prefix src/agent ci --omit=dev
+calendar_dir=src/agent/node_modules/mcp-server-google-calendar
+touch "$calendar_dir/credentials.json" "$calendar_dir/token.json"
+```
+
+Hai file rỗng làm điểm mount bên trong `/app/src` chỉ đọc. Compose lấy nội dung từ `data/gmail_credentials.json` và `data/calendar_token.json`. Xác nhận có `frontend/dist/index.html` và các bind source trước khi khởi động stack đã được phê duyệt.
+
+```bash
+docker compose -f docker-compose.dev.yml up -d
+curl -fsS http://localhost:8002/health | jq -r .status
+curl -fsS http://localhost:4001/health/liveliness
+curl -fsS http://localhost:6334/healthz
+```
+
+Sau khi sửa đường dẫn bind, dùng `up -d --force-recreate` cho các service liên quan. Xác minh nhãn `com.docker.compose.project.working_dir` và nguồn mount trỏ vào submodule. Kiểm tra cổng HTTPS `8443` bằng chứng chỉ Dev. Runbook Production nằm trong [DEPLOY.md](Markdowns/DEPLOY.md).
 
 ## Index dữ liệu
 
@@ -706,9 +725,9 @@ cần xử lý riêng, không phải lỗi deterministic MES.
 Smoke test MES:
 
 ```bash
-SESSION_ID=$(curl -fsS -X POST http://localhost:8001/sessions | jq -r .session_id)
+SESSION_ID=$(curl -fsS -X POST http://localhost:8002/sessions | jq -r .session_id)
 
-curl -N -fsS http://localhost:8001/query/stream \
+curl -N -fsS http://localhost:8002/query/stream \
   -H 'Content-Type: application/json' \
   -d "{
     \"session_id\":\"$SESSION_ID\",
@@ -723,7 +742,7 @@ curl -N -fsS http://localhost:8001/query/stream \
 Smoke test MKAC:
 
 ```bash
-curl -N -fsS http://localhost:8001/query/stream \
+curl -N -fsS http://localhost:8002/query/stream \
   -H 'Content-Type: application/json' \
   -d "{
     \"session_id\":\"$SESSION_ID\",
@@ -738,7 +757,7 @@ curl -N -fsS http://localhost:8001/query/stream \
 Smoke test tiếng Nhật:
 
 ```bash
-curl -N -fsS http://localhost:8001/query/stream \
+curl -N -fsS http://localhost:8002/query/stream \
   -H 'Content-Type: application/json' \
   -d "{
     \"session_id\":\"$SESSION_ID\",
@@ -765,24 +784,23 @@ curl -N -fsS http://localhost:8001/query/stream \
 
 ## Xử lý lỗi thường gặp
 
-### App không lên
+### App Dev không lên
 
 ```bash
-docker compose -f docker-compose.web.yml ps
-docker compose -f docker-compose.web.yml logs --tail=160 app
+docker compose -f docker-compose.dev.yml ps
+docker compose -f docker-compose.dev.yml logs --tail=160 app
 ```
 
 ### LiteLLM không gọi được model local
 
-Kiểm tra `ollama ps`, service `ollama` và bridge `meibook-ollama-proxy` (`:11435`). Khi model
-local lỗi, LiteLLM chỉ fallback tuần tự sang Azure `gpt-5.4-mini` cho chat/coder.
+Kiểm tra LiteLLM Dev trên cổng 4001 và đối chiếu route trong `litellm_config.yaml` với cấu hình LAN. Riêng `chat-old` dùng bridge `meibook-ollama-proxy-dev` trên cổng 11435.
 
 ### Gmail báo token hết hạn
 
 Tạo lại OAuth token Gmail với credentials hiện tại, sau đó kiểm tra:
 
 ```bash
-curl -fsS http://localhost:8001/health | jq .gmail_send
+curl -fsS http://localhost:8002/health | jq .gmail_send
 ```
 
 ### Model local trả lời lỗi hoặc lan man
@@ -806,5 +824,5 @@ Nếu vẫn gặp, ưu tiên:
 ## Ghi chú về `docmind/`
 
 `docmind/` là demo/nhánh thử nghiệm cũ, không thuộc đường chạy chính. Runtime
-hiện tại dùng `src/`, `frontend/`, `docker-compose.web.yml`,
+Dev dùng `src/`, `frontend/`, `docker-compose.dev.yml`,
 `litellm_config.yaml`, `config/`, `documents/`, `data/` và các script ở root.

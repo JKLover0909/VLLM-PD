@@ -1,46 +1,49 @@
 # AGENTS.md
 
-Tài liệu này là hướng dẫn chính thức (Onboarding Guide) dành cho bất kỳ AI Agent nào tiếp nhận, bảo trì hoặc phát triển thêm tính năng cho dự án **Meibook (VLLM-PD)**. Bắt buộc phải đọc kỹ trước khi thực hiện thay đổi codebase.
+Tài liệu này là hướng dẫn chính thức (Onboarding Guide) dành cho bất kỳ AI Agent nào tiếp nhận, bảo trì hoặc phát triển thêm tính năng cho dự án **Meibook**. Bắt buộc phải đọc kỹ trước khi thực hiện thay đổi codebase.
 
 ---
 
 ## 0. Bối cảnh Worktree Dev hiện tại
 
-**Local topology ngày 2026-12-08:** máy này (`jkl0909`) là **máy Dev 100%**. Chỉ còn **một checkout duy nhất** `/home/jkl/Code/VLLM-PD`, chạy `docker-compose.dev.yml`. Không còn checkout hay stack Production nào trên máy này: Production đã chuyển sang server khác (xem `Markdowns/MIGRATION_NEW_SERVER.md`) và được deploy từ nhánh `main` ở đó. Chỉ áp dụng mặc định Dev bên dưới khi `pwd`, branch và Compose config khớp topology này; nếu clone ở đường dẫn khác hoặc thiếu `docker-compose.dev.yml`, phải xác định lại môi trường thay vì áp dụng máy móc.
+**Máy Dev `jkl0909` (22/12/2026)** chạy Meibook từ `/home/jkl/Code/meiwork/services/meibook`, submodule GitLab của Meiwork. Mở `/home/jkl/Code/meiwork` làm workspace và chuyển vào `services/meibook` trước khi chạy lệnh Meibook. Xác nhận đường dẫn, nhánh, Compose và các bind mount thực tế theo mục 0.3. Production chạy trên server riêng.
 
-**Quy ước nhánh (2026-12-19):** `main` là nhánh chính và nhánh phát hành; Production chỉ deploy từ `main`. Phát triển/tích hợp làm trên `dev`, rồi đưa `dev` vào `main` (fast-forward hoặc merge) sau khi review. Local checkout hiện đứng ở `main`; stack Dev vẫn chạy từ checkout đó với `docker-compose.dev.yml`.
+**Nhánh và quyền phát hành.** Làm việc trên `dev` của Meibook. Repo cha và repo con có nhánh, index và lịch sử riêng. Sau khi review và được yêu cầu, phát hành Meibook từ `main` và cập nhật gitlink ở Meiwork bằng commit đã có trên GitLab. Kiểm tra cả hai repo trước khi đổi phiên bản. Một lần `git submodule update` có thể đưa repo con về detached HEAD.
 
 | Môi trường | Đường dẫn / nhánh | Compose | Web | LiteLLM | Qdrant | Container chính |
 | --- | --- | --- | --- | --- | --- | --- |
-| Dev (máy này) | `/home/jkl/Code/VLLM-PD` / `dev` (nhánh phát triển; checkout hiện ở `main`) | `docker-compose.dev.yml` (Git track) | `0.0.0.0:8002` | `127.0.0.1:4001` | `127.0.0.1:6334` | `meibook-web-dev`, `meibook-litellm-dev`, `meibook-qdrant-dev` |
+| Dev (máy này) | `/home/jkl/Code/meiwork/services/meibook` / `dev` | `docker-compose.dev.yml` (Git track) | `0.0.0.0:8002`, TLS `8443` | `127.0.0.1:4001` | `127.0.0.1:6334` | `meibook-web-dev`, `meibook-litellm-dev`, `meibook-qdrant-dev` |
 | Production | Server khác, nhánh `main` | `docker-compose.web.yml` | `8001` trên server đó | — | — | `meibook-web`, `meibook-litellm`, `meibook-qdrant` (không chạy trên máy này) |
 
-Lịch sử: từ 2026-07-14 đến 2026-12-07 máy này có hai checkout (`VLLM-PD` cho Production/`main`, `VLLM-PD-dev` là git worktree cho `dev`). Ngày 2026-12-08 hai thư mục được gộp: checkout Dev được chuyển về `/home/jkl/Code/VLLM-PD`, dữ liệu Production cũ được tách khỏi repo.
+Checkout GitHub cũ `/home/jkl/Code/VLLM-PD` lưu bản dự phòng tại thời điểm chuyển. Lịch sử GitLab đã lọc dữ liệu runtime nên SHA khác GitHub. Chỉ chạy stack `meibook-dev` từ submodule. Khi cần quay lại, đối chiếu dữ liệu mới phát sinh trước khi đổi mount.
 
 ### 0.1 Mục đích
 
+* **Định hướng lâu dài (23/12/2026).** Meibook sẽ cung cấp API cho Meiwork đồng thời duy trì web app độc lập trên cả `dev` (máy phát triển) và `main` (server Meibook). Khi thay đổi API dùng chung, kiểm tra tương thích với cả Meiwork và web Meibook. Web phải chạy được khi người dùng chưa mở Meiwork.
 * Mọi tính năng và sửa lỗi phải được phát triển và kiểm thử trong worktree/stack Dev trước khi review và merge sang `main`; chạy smoke test Dev khi thay đổi có bề mặt runtime cần xác minh end-to-end.
 * Stack Dev có bản sao riêng của SQLite, Qdrant storage, documents, preview images, uploads và logs để thử nghiệm mà không sửa dữ liệu Production. `docker-compose.dev.yml` đã được Git track, nhưng `.env.docker` vẫn là local state ignored, không tự xuất hiện trong clone/worktree mới.
-* Git chỉ merge **source code, schema, config và tài liệu đã được review**. Không bao giờ merge/copy ngược SQLite, Qdrant storage, uploads, logs hoặc dữ liệu thử nghiệm từ Dev sang Production. `docjp_processed/` hiện có preview legacy đang được Git track; không stage output reindex Dev cùng code. Mọi thay đổi preview tracked phải được review riêng và xác nhận là artifact phát hành có chủ đích.
+* Git chỉ merge source, schema, cấu hình và tài liệu đã review. Dữ liệu Dev, preview, credential và kết quả đánh giá nằm ngoài Git. Kiểm tra `git status --short` và `git check-ignore` trước khi stage. Không đưa dữ liệu Dev sang Production.
 * Khi thay đổi schema dữ liệu, phải viết/chạy migration hoặc import có kiểm soát riêng cho từng môi trường; không thay thế dữ liệu production bằng bản Dev.
 
 ### 0.2 Mức cô lập và tài nguyên dùng chung
 
 * Dev là stack duy nhất trên máy này; tên container có hậu tố `-dev`, project Compose `meibook-dev`.
 * Dev dùng các Docker volume cache HuggingFace/Torch/EasyOCR có tên lịch sử `vllm-pd_*` (khai báo `external` trong `docker-compose.dev.yml`); không xóa các volume này.
-* **Routing model (2026-11-29):** mọi alias (`auto-model`, `local-qwen-chat`, `local-qwen-coder`, `coding-model`) dùng **một model duy nhất** `nemotron-3.5-super-vl` từ API vLLM (OpenAI-compatible) trên LAN, cấu hình qua `REMOTE_LLM_API_BASE` / `REMOTE_LLM_MODEL` / `REMOTE_LLM_API_KEY` / `REMOTE_LLM_API_KEY_2` trong `.env.docker` (không commit; địa chỉ và key không nằm trong YAML). Hai key được cân bằng tải (`simple-shuffle`); tắt thinking bằng `reasoning_effort: none`. Azure `gpt-5.4-mini` chỉ là fallback tuần tự khi model từ xa lỗi. Ollama host (`qwen3.5:9b`, bridge `OLLAMA_API_BASE`) không còn là route chính. Chỉ LLM đi qua máy khác; backend, RAG, dữ liệu và embedding vẫn chạy trên máy này.
+* **Routing Dev.** LiteLLM đọc `REMOTE_LLM_MODEL`, endpoint LAN và hai key của nhóm alias mặc định từ `.env.docker` với `simple-shuffle`. Xác minh runtime theo `progress.md` và cấu hình hiện hành. Các route Chat riêng nằm trong `litellm_config.yaml`. BGE-M3 và OCR chạy cục bộ.
 * CCTVAI hardware summary chạy renderer deterministic trong Meibook. Không gọi Qwen/Azure/translation LLM cho telemetry; loại cả câu hỏi và câu trả lời hardware khỏi conversation history trước khi gửi tới model. Model metadata là `hardware-deterministic`.
 * BGE-M3 và OCR/Docling chạy cục bộ trên cùng GPU với Ollama; không tự stop/disable service Ollama hay xóa model trước phê duyệt.
 * Web Dev được chủ đích publish `0.0.0.0:8002` để dùng trên LAN. Employee ID/guest hiện chỉ là access gate, không phải xác thực mạnh; đây là quyết định vận hành cho môi trường demo hiện tại, không tự đổi sang loopback nếu người dùng chưa yêu cầu.
 * `ENABLE_AGENT=false` chỉ tắt endpoint Coding Agent `/agent`; không tắt MES SQL Agent, Report Agent, Gmail hoặc Calendar. Dev chủ đích dùng cùng tài khoản demo Gmail/Calendar đang hoạt động trên Production qua các bản sao credential/token trong `data/`; không gửi email hoặc tạo Calendar event trong smoke test nếu người dùng chưa yêu cầu rõ.
-* Do `./src:/app/src:ro` che dependency trong image, worktree Dev hiện cần bản sao local ignored `src/agent/node_modules` được khởi tạo từ dependency tree Production/lockfile trước khi app chạy Calendar. Compose mount credential/token Dev vào package này; không merge `node_modules` hay OAuth state vào Git.
+* Bind `./src:/app/src:ro` che dependency trong image. Chuẩn bị `src/agent/node_modules` bằng lockfile của repo con và kiểm tra hai file đích Calendar theo [README](README.md#chạy-bằng-docker-dev). Compose mount credential và token từ `data/` ở chế độ chỉ đọc.
 
 ### 0.3 Guardrail bắt buộc cho Agent
 
 Trước mọi lệnh Docker, import/index, migration hoặc thao tác dữ liệu có thay đổi trạng thái, phải kiểm tra `pwd`, branch hiện tại, Compose file, container đích, host port và resolved bind-mount. Mặc định chỉ thao tác Dev:
 
 ```bash
+cd /home/jkl/Code/meiwork/services/meibook
 pwd
+git rev-parse --show-superproject-working-tree
 git branch --show-current
 git status --short
 test -f docker-compose.dev.yml
@@ -63,7 +66,7 @@ Người vận hành đã báo cáo stack Dev được khởi tạo từ snapsho
 
 ## 1. Project Overview
 
-**Meibook (VLLM-PD)** là một hệ thống Chatbot AI nội bộ đa năng được phát triển cho doanh nghiệp (MKAC). Hệ thống hỗ trợ song ngữ (Tiếng Việt và Tiếng Nhật) với 3 luồng nghiệp vụ chính:
+**Meibook** là một hệ thống Chatbot AI nội bộ đa năng được phát triển cho doanh nghiệp (MKAC). Hệ thống hỗ trợ song ngữ (Tiếng Việt và Tiếng Nhật) với 3 luồng nghiệp vụ chính:
 
 1. **Hỏi đáp Hành chính nhân sự (HR/MKAC):** Tra cứu quy định, nội quy, thông tin nhân sự. Kết hợp tìm kiếm cấu trúc qua SQLite và RAG trên Qdrant.
 2. **Quản lý Sản xuất (MES):** Tra cứu thông tin mã Lot, mã hàng, thống kê lỗi từ hệ thống MES.
@@ -76,7 +79,7 @@ Kiến trúc Client-Server, triển khai bằng Docker Compose: `docker-compose.
 * **Frontend:** ReactJS + Vite + CSS thuần. SPA render tin nhắn qua Server-Sent Events (SSE).
 * **Backend:** FastAPI (Python). Xử lý định tuyến, auth, session, rate limit, gọi module RAG/MES.
 * **Vector Database:** Qdrant. Lưu trữ embedding (`mkac_knowledge`, `docjp_knowledge`).
-* **LLM Gateway:** LiteLLM Proxy đưa mọi alias tới một model vLLM trên LAN `nemotron-3.5-super-vl` (`reasoning_effort: none`, hai key cân bằng tải); Azure `gpt-5.4-mini` chỉ fallback tuần tự khi lỗi. Hardware metrics render deterministic, không gọi LLM. BGE-M3/Docling vẫn local.
+* **LLM Gateway.** LiteLLM định tuyến các alias nghiệp vụ tới model LAN cấu hình qua môi trường và dự phòng bằng Azure khi lỗi. Xem sơ đồ trong [kiến trúc Meibook](Markdowns/ARCHITECTURE.md).
 * **Database (Structured):** SQLite. Dùng để lưu trữ dữ liệu nhân sự và snapshot dữ liệu sản xuất.
 * **Ingestion Pipeline:** Sử dụng `Docling` và `PyMuPDF` để OCR/parse, cắt chunk có overlap, sinh ảnh preview, dùng `BAAI/bge-m3` để tạo embedding (1024-dim).
 
@@ -139,12 +142,12 @@ Khi preflight xác nhận đúng worktree Dev local và `docker-compose.dev.yml`
 * **Restart LiteLLM sau khi sửa `litellm_config.yaml`:** `docker compose -f docker-compose.dev.yml restart litellm`.
 * **Recreate sau khi đổi biến môi trường, port, mount hoặc network:** `docker compose -f docker-compose.dev.yml up -d <service-bị-ảnh-hưởng>`. Nếu thay `MEIBOOK_ENV_FILE` hoặc `.env.docker`, phải xác minh lại resolved target mà không in secret.
 * **Build Frontend/source dependency:** chạy `cd frontend && npm ci && npm run build` trong worktree mới (hoặc chỉ `npm run build` khi dependency đúng lockfile đã có). Phải build trước lần `docker compose up` đầu tiên và bảo đảm `frontend/dist` ghi được bởi user hiện tại; nếu Docker đã tạo thư mục rỗng/root-owned, dừng và xử lý ownership có chủ đích. `frontend/dist` được bind-mount read-only nên không cần rebuild app image chỉ vì đổi React/CSS hoặc `frontend/package.json`.
-* **Rebuild image:** cần khi đổi Python/system dependency, `src/agent/package.json` hoặc Dockerfile. Tuy nhiên mount `./src:/app/src:ro` che `src/agent/node_modules` đã cài trong image; topology local hiện dùng bản sao ignored tại `src/agent/node_modules` trong từng checkout. Khi dependency Agent thay đổi, cập nhật bản sao Dev theo `src/agent/package-lock.json` hoặc bản Production đã kiểm chứng trước khi recreate app. Không merge `node_modules`, không tự build tag `latest` dùng chung với Production; thiết kế bền vững hơn là image/tag Dev và volume dependency riêng.
+* **Rebuild image:** cần khi đổi Python/system dependency, `src/agent/package.json` hoặc Dockerfile. Tuy nhiên mount `./src:/app/src:ro` che `src/agent/node_modules` đã cài trong image; topology local hiện dùng bản sao ignored tại `src/agent/node_modules` trong từng checkout. Khi dependency Agent thay đổi, cập nhật bản sao Dev theo `src/agent/package-lock.json` trước khi recreate app. Không merge `node_modules`, không tự build tag `latest` dùng chung với Production; thiết kế bền vững hơn là image/tag Dev và volume dependency riêng.
 * **Index/import dữ liệu:** mọi lệnh `--reindex`, import hoặc prune là thao tác dữ liệu, không phải bước chạy thông thường. Nếu script hỗ trợ `--dry-run`, phải dùng trước; nếu không (ví dụ MES importer), hãy kiểm tra input/schema, backup DB đích và dùng đường dẫn staging trước khi thay thế có chủ đích. Luôn giới hạn phạm vi và chỉ chạy thật khi người dùng yêu cầu rõ. Với tài liệu Research được duyệt dài đến 200 trang, giữ giới hạn tường minh như `MAX_DOCUMENT_PAGES=200`; lưu ý dry-run index hiện không khởi tạo parser nên không phát hiện lỗi giới hạn trang.
 
 Sau khi code Dev được kiểm thử, quy trình chuẩn là review diff → commit/merge code từ `dev` vào `main` khi được yêu cầu → áp dụng đúng bước Production theo loại thay đổi (build frontend trong checkout Production vì `frontend/dist` bị ignore/bind-mount, restart service, recreate hoặc rebuild image). Dữ liệu runtime Dev không tham gia merge.
 
-* **Backup Production:** script chuẩn là `scripts/meibook-backup.sh`; trên server Production (`mkacai-prod`) nó được cài tại `~/Code/meibook-backup.sh` và chạy bằng cron `30 2 * * *`. Chi tiết và trạng thái: `Markdowns/DEPLOY.md` mục 14.
+* **Backup Production:** script chuẩn là `scripts/meibook-backup.sh` trên server Production (`mkacai-prod`) nó được cài tại `~/Code/meibook-backup.sh` và chạy bằng cron `30 2 * * *`. Chi tiết và trạng thái: `Markdowns/DEPLOY.md` mục 14.
 
 ## 6. How to Test, Lint, Build and Verify
 

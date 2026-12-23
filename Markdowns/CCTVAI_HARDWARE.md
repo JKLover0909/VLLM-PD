@@ -256,7 +256,7 @@ cập cổng này — không mở rộng/flush rule chung.
 
 ## 8. Test cục bộ (trước khi triển khai)
 
-Chạy trong checkout `/home/jkl/Code/VLLM-PD-dev` — **không** dùng bare
+Chạy trong checkout `/home/jkl/Code/meiwork/services/meibook` — **không** dùng bare
 `python`/`pytest`, luôn qua wrapper `scripts/meibook-python`:
 
 ```bash

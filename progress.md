@@ -8,6 +8,14 @@
 
 ## Current state
 
+- **Dev ngày 23/12/2026.** Meibook Work trên nhánh `dev` dùng Qwen3-4B-Instruct-2507 NF4 và adapter `router-v2` để gợi ý công cụ cho câu hỏi nhà máy có một mã trong phạm vi công ty. Model trả lời vẫn do Work chọn qua LiteLLM. Cấu hình cục bộ bật profile `factory-router` và `FACTORY_ROUTER_ENABLED=true`. Xem `scripts/factory_qlora/README.md` để chuẩn bị cache và vận hành.
+- **Xác minh.** Bốn câu tổng hợp QA/MES/WMS/MMS qua worker mất 518–665 ms mỗi câu. Work với model thật và backend nghiệp vụ giả lập chọn đúng công cụ đầu và giữ đúng mã 4/4. Cổng Dev 8002 trả SSE có gợi ý, 8443 báo ready. Khi worker chưa chạy, Work vẫn trả lời. Kiểm thử mặc định đạt 1.542 bài backend, 165 bài frontend, build Vite và Pyflakes đạt.
+
+- **Dev ngày 22/12/2026.** Workspace `/home/jkl/Code/meiwork`, nhánh `dev`. Meibook chạy từ submodule GitLab `services/meibook` trên nhánh `dev` theo dõi `origin/dev`. Chạy lệnh Meibook từ thư mục con này. Checkout GitHub cũ là bản dự phòng tại mốc chuyển, có lịch sử Git khác.
+- **Runtime.** Cả năm container `meibook-dev` dùng thư mục mới. Web `8002` và TLS `8443` hoạt động. LiteLLM `4001` gọi được gateway LAN với model mặc định `vtea-1.2`. Qdrant `6334` có ba collection xanh. Probe QA và kết nối CCTVAI bị timeout. Telemetry CCTVAI thiếu cấu hình URL hoặc đường dẫn token.
+
+## Ghi chú trước khi chuyển sang GitLab
+
 - **Hiển thị câu trả lời Dev (18/12, chưa commit):** mỗi prompt mới tự cuộn theo đáy câu trả lời cho đến khi prompt chạm mép trên (~12 px) thì dừng; sau đó khung nhìn đứng yên, câu trả lời mọc xuống dưới; câu trả lời ngắn hơn một màn hình không cuộn; người dùng tự cuộn giữa chừng thì ngừng bám đuôi đến hết lượt. Tốc độ hiện ~5 s câu thường, ≤8 s bảng lớn. Frontend 159 test, build `index-Dbh-wKKA.js`, harness full PASS.
 
 - **UI Chat/Work/Admin Dev (18/12, chưa commit):** rà soát và sửa P1–P3 giao diện (nút hiện toàn bộ neo đúng, effect phím tắt ổn định, `/admin` có cổng đăng nhập riêng, preview nguồn theo `source_scope`, model id lấy từ `/ui/config`, dọn dead code/CSS mồ côi, a11y Admin/Survey). Frontend 157 test, build Dev mới (`index-oQrxo1xY.js`), harness full PASS. Chi tiết ở entry phiên đầu tiên.
@@ -64,6 +72,13 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 - **Kiểm chứng MMS:** guest qua Work gọi tra máy giả thành công hai lần sau một lỗi SSE chưa rõ nguyên nhân. Benchmark chéo mô phỏng chưa ổn định.
 
 ## Session log
+
+### 2026-12-22 — Chuyển Dev sang submodule Meiwork
+
+- Đối chiếu cấu hình Compose, dừng các service Dev, sao chép nguội bảy thư mục runtime và kiểm tra nội dung, quyền, chủ sở hữu. Khởi tạo lại container với các image Dev hiện có và kiểm tra từng bind mount. Xác nhận ba collection giữ nguyên số điểm.
+- Cập nhật đường dẫn Python, các hook, DBHub, script và tài liệu. Build giao diện từ lockfile. Sửa đường dẫn MCP để Calendar có thể khởi động độc lập với Coding Agent.
+- Lần chạy đầu trên checkout trống thiếu SQLite danh bạ. Sau khi chuyển dữ liệu, `scripts/harness-check.sh full` đạt 1.476 test backend và 159 test frontend, Pyflakes và Compose hợp lệ. Dữ liệu tài khoản, xác thực, khảo sát và upload của test dùng thư mục tạm.
+- Kiểm tra HTTP/HTTPS, tài nguyên Vite, MES/WMS, Calendar discovery và một lời gọi LiteLLM tắt fallback cho request thử. Meiwork đạt 5 nhóm `pnpm meiwork:verify`. `pnpm check` còn 7 nhóm lỗi đã thấy trước khi thêm submodule.
 
 ### 2026-12-19 — Hoàn thiện việc nhỏ: script backup vào repo, tài liệu nhánh, dọn nhánh/VS Code
 

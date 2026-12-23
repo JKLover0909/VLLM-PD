@@ -1,8 +1,24 @@
 # Kiến trúc hệ thống Meibook
 
-> Từ 2026-11-17 (Dev) mọi alias LLM dùng chung một model Ollama host `qwen3.5:9b`, Azure chỉ
-> fallback khi lỗi; hardware telemetry deterministic. BGE/OCR vẫn local. Trạng thái runtime phải
-> được xác minh theo checkout, Compose và container.
+## Meibook trong Meiwork
+
+Meiwork ghim một commit của repo GitLab Meibook tại `services/meibook`. Bên trong, gitlink `GmailBot` trỏ tới một repo riêng. Git quản lý phiên bản mã nguồn. Docker Compose khởi động web và API của Meibook độc lập với tiến trình desktop.
+
+```mermaid
+flowchart LR
+    Parent["Meiwork"] -->|gitlink| Sub["services/meibook"]
+    Sub -->|gitlink| Mail["GmailBot"]
+    Sub --> Compose["docker-compose.dev.yml"]
+    Compose --> Web["app · 8002"]
+    Compose --> TLS["tls-proxy · 8443"]
+    TLS --> Web
+    Web --> Model["litellm · 4001"]
+    Web --> Vectors["qdrant · 6334"]
+    Web --> Data["SQLite, tài liệu và preview Dev"]
+    Model --> Bridge["ollama-proxy · 11435"]
+```
+
+Các số cổng trên sơ đồ là cổng host. Trong mạng Compose, app sử dụng `litellm:4000` và `qdrant:6333`. Xem [hướng dẫn chạy Dev](../README.md#chạy-bằng-docker-dev).
 
 ---
 
@@ -29,7 +45,7 @@ graph TB
     SQLite["SQLite\ndata/*.sqlite"]
     PG["PostgreSQL Replica\ncctvai schema · read-only (SQL agent)"]
     HM["CCTVAI host metrics service\nHTTPS + bearer token"]
-    Qwen["Ollama qwen3.5:9b Q4_K_M\nhost :11435 · think=false · 8192"]
+    LAN["API vLLM trên LAN"]
     Cloud["Azure gpt-5.4-mini\nsequential failure fallback"]
     Hardware["Deterministic hardware renderer"]
 
@@ -38,8 +54,8 @@ graph TB
     GW --> Qdrant
     GW --> SQLite
     GW --> PG
-    LLM --> Qwen
-    Qwen -->|failure only| Cloud
+    LLM --> LAN
+    LLM -->|failure only| Cloud
     GW -->|"HTTPS metrics client"| HM
     HM -->|"snapshot JSON"| GW
     GW --> Hardware
@@ -63,7 +79,7 @@ flowchart LR
     DB --> LLM["LiteLLM\nlocal-qwen-chat"]
     QD --> LLM
     LLM --> I18N{"UI = JP?"}
-    I18N -->|Có| TR["Dịch\nlocal-qwen-chat (Qwen3.5 9B)"]
+    I18N -->|Có| TR["Dịch\nlocal-qwen-chat"]
     I18N -->|Không| R
     TR --> R
 ```
@@ -109,7 +125,7 @@ flowchart LR
     DET -->|Có| PSQL["Parameterized SQL\ndel_flag trong ON"]
     DET -->|Không| AGT{"SQL Agent\nbật?"}
     AGT -->|Không| REJ["Từ chối\nnêu phạm vi"]
-    AGT -->|Có| GEN["LLM sinh SQL\nlocal-qwen-coder (Qwen3.5 9B)"]
+    AGT -->|Có| GEN["LLM sinh SQL\nlocal-qwen-coder"]
     GEN --> VAL["sqlglot validate\n+ read-only + timeout"]
     VAL -->|Từ chối| RT["Thử lại\nrồi từ chối"]
     PSQL --> ANS["Trả lời"]
@@ -140,30 +156,17 @@ flowchart LR
 
 ## 4. Model routing
 
-```mermaid
-graph LR
-    APP["App"] -->|"auto-model / local-qwen-chat"| QWEN["Ollama qwen3.5:9b Q4_K_M\nhost :11435 · think=false · 8192"]
-    QWEN -->|"primary failure only"| AZ["azure-chat-fallback\ngpt-5.4-mini"]
+LiteLLM đọc các route từ `litellm_config.yaml`. Nhóm mặc định sử dụng endpoint LAN, model và hai key trong `.env.docker`. Xác minh model tại thời điểm vận hành bằng một truy vấn không chứa dữ liệu nghiệp vụ.
 
-    APP -->|"translation default: local-qwen-chat"| QWEN
-    APP -->|"image request"| QWEN
+| Route | Đích |
+| --- | --- |
+| `auto-model`, `local-qwen-chat` | `REMOTE_LLM_MODEL`, dự phòng `azure-chat-fallback` khi lỗi |
+| `local-qwen-coder`, `coding-model` | `REMOTE_LLM_MODEL`, dự phòng `azure-coder-fallback` khi lỗi |
+| `chat-vtea`, `chat-hingon` | Model chỉ định riêng trên gateway LAN |
+| `chat-old` | Ollama cục bộ qua bridge Dev |
+| CCTVAI hardware | Client HTTPS và renderer xác định trong Meibook |
 
-    APP -->|"local-qwen-coder / coding-model"| QWEN
-    QWEN -->|"primary failure only"| AZC["azure-coder-fallback\ngpt-5.4-mini"]
-
-    APP -->|"CCTVAI hardware"| HW["Deterministic renderer\nno LLM / no export"]
-    LOCAL["BGE-M3 + Docling remain local"] --- APP
-```
-
-> **Dev (2026-11-17):** every LLM alias runs on one host Ollama model, `qwen3.5:9b`
-> Q4_K_M (`think=false`, context 8192, one request at a time) via the Ollama bridge.
-> Azure `gpt-5.4-mini` is only a sequential failure fallback. Production is not changed.
->
-> Hardware metrics use the deterministic Meibook renderer and never enter an LLM
-> request, translation prompt or later conversation history. The Qwen endpoint is not
-> used for this data; it is fetched by the HTTPS metrics client, not PostgreSQL.
-> BGE-M3 and Docling/OCR remain local. Ollama is the current upstream and must not be
-> stopped or removed without a separate explicit approval.
+BGE-M3 và Docling/OCR chạy cục bộ. Dữ liệu telemetry được tách khỏi lịch sử hội thoại gửi cho model.
 
 ---
 
@@ -175,7 +178,7 @@ graph LR
 | LiteLLM Proxy (host) | `4002` (`LITELLM_PROXY_PORT`; container `4000`) | `4001` (container `4000`) |
 | Qdrant | `6333` | `6334` |
 | Compose file | `docker-compose.web.yml` | `docker-compose.dev.yml` |
-| Checkout | `/home/jkl/Code/VLLM-PD` · `main` | `/home/jkl/Code/VLLM-PD-dev` · `dev` |
+| Checkout | `/home/mkacai/Code/VLLM-PD` · `main` | `/home/jkl/Code/meiwork/services/meibook` · `dev` |
 | WMS bật | ❌ | ✅ |
 | CCTVAI bật | main (schema đã merge) | ✅ |
 
@@ -269,17 +272,19 @@ Markdowns/        tài liệu dự án (xem README.md để tra cứu)
 
 ```bash
 # Preflight Dev
-cd /home/jkl/Code/VLLM-PD-dev && git branch --show-current   # dev
+cd /home/jkl/Code/meiwork/services/meibook
+pwd
+git branch --show-current   # dev
+git status --short
+git rev-parse --show-superproject-working-tree
 docker compose -f docker-compose.dev.yml config -q
+docker compose -f docker-compose.dev.yml config --services
 docker compose -f docker-compose.dev.yml ps
 
 # Liveness check Dev
-curl -fsS http://localhost:8002/health | jq .
+curl -fsS http://localhost:8002/health | jq -r .status
 curl -fsS http://localhost:4001/health/liveliness
 curl -fsS http://localhost:6334/healthz
-
-# Liveness check Production
-curl -fsS http://localhost:8001/health | jq .
 ```
 
 > **Test:** `scripts/meibook-python -m pytest tests/ -q`

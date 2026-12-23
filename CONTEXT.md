@@ -17,8 +17,8 @@ WMS and Dev's advanced report interface are in-progress Dev capabilities. Their 
 
 | Property | Development | Production |
 |---|---|---|
-| Checkout | `/home/jkl/Code/VLLM-PD` | `/home/mkacai/Code/VLLM-PD` (server `mkacai-prod`) |
-| Expected branch | integration on `dev`; checkout stands on `main` (2026-12-19: `main` is primary/release branch) | `main` (Production deploys only from `main`) |
+| Checkout | `/home/jkl/Code/meiwork/services/meibook` | `/home/mkacai/Code/VLLM-PD` (server `mkacai-prod`) |
+| Expected branch | `dev` within the GitLab submodule `services/meibook` | `main` |
 | Compose | `docker-compose.dev.yml` | `docker-compose.web.yml` |
 | Default web/LiteLLM/Qdrant ports | `8002 / 4001 / 6334` | `8001 / 4002 / 6333` |
 | Containers | `-dev` suffix | no `-dev` suffix |
@@ -28,7 +28,7 @@ Before any state-changing Docker, import, index, migration, or data command, ver
 
 Only reviewed code, config, schema, and documentation may be promoted. Never merge or copy Dev SQLite databases, Qdrant storage, uploads, documents, previews, logs, credentials, OAuth tokens, or generated artifacts into Production. Data migration is a separate, explicitly authorized lifecycle.
 
-The stacks can still share a Docker daemon, GPU, caches, and upstream model hosts. Separate ports/containers/data do not mean complete physical isolation.
+Meiwork tracks the Meibook commit through a gitlink. The Dev stack has its own Docker daemon and GPU on the development machine. Runtime data and Docker volumes stay outside both Git histories.
 
 ## Domain modes and routing
 
