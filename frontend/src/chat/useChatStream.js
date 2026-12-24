@@ -10,6 +10,7 @@ function workToolLabel(name, ja) {
   if (name?.startsWith("abn_")) return "QMS";
   if (name?.startsWith("f5_")) return "5M1E";
   if (name?.startsWith("msm_")) return "MSM";
+  if (name?.startsWith("spc_")) return "SPC";
   return ({ hr_directory: "HR", mes_data: "MES", wms_inventory: "WMS", web_search: "Web",
     research_docs: "Research", company_docs: ja ? "社内資料" : "Tài liệu công ty",
     factory_lot_report: ja ? "ロット照合" : "Báo cáo Lot",

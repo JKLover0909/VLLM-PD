@@ -169,6 +169,7 @@ test("Work status labels cover QA tools without exposing raw tool names", () => 
   assert.match(source, /startsWith\("abn_"\)\) return "QMS"/);
   assert.match(source, /startsWith\("f5_"\)\) return "5M1E"/);
   assert.match(source, /startsWith\("msm_"\)\) return "MSM"/);
+  assert.match(source, /startsWith\("spc_"\)\) return "SPC"/);
 });
 
 test("Work history is namespaced by employee and cleared on identity change", () => {

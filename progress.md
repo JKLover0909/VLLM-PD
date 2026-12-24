@@ -73,6 +73,13 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-23 — Tool đọc SPC (`spc_*`) cho Meibook Work (nhánh `feature/spc-work-tools`, chưa commit)
+
+- **Đã làm:** client và chốt chỉ GET trong `src/integrations/spc/`, 6 tool đọc, đăng ký `SPC_SPEC` khi có `QA_SPC_API_URL`, quy tắc prompt, nhãn UI "SPC". Tài liệu: `Markdowns/SPC_API.md`, `Markdowns/SPC_CAU_HOI.md`, spec/plan `docs/superpowers/`.
+- **Đã kiểm tra** (venv `~/.venvs/meibook-spc`, Python 3.12, checkout ngoài đường dẫn Dev nên không dùng `scripts/meibook-python`): suite backend 1822 passed, 1 failed (`tests/test_employee_directory.py` alias tên ngắn, cũng fail trên `dev` 52d2467 chưa sửa); frontend 165 passed; `git diff --check` sạch.
+- **Chưa kiểm tra:** model thật + server SPC, đối chiếu với web SPC, `npm run build`, `scripts/harness-check.sh full`.
+- **Cần người quản trị SPC xác nhận:** vị trí `CheckList` ứng với quy tắc 1–8; giá trị khi máy bị khoá; vì sao `SPC_Main` trả chỉ số 0 trong khi file Excel `SPC_DataStatisticsCpk` có giá trị; `SPC_Main` dường như bỏ qua tham số tháng.
+
 ### 2026-12-22 — Chuyển Dev sang submodule Meiwork
 
 - Đối chiếu cấu hình Compose, dừng các service Dev, sao chép nguội bảy thư mục runtime và kiểm tra nội dung, quyền, chủ sở hữu. Khởi tạo lại container với các image Dev hiện có và kiểm tra từng bind mount. Xác nhận ba collection giữ nguyên số điểm.
