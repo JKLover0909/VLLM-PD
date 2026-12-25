@@ -161,3 +161,26 @@ def test_other_domains_keep_the_fixed_not_found_text():
         qa_toolkit.ABNORMAL_SPEC, {"total": 0, "not_found": "SECRET"})
     assert result.status == "NOT_FOUND"
     assert result.text == f"Không tìm thấy dữ liệu trong {qa_toolkit.ABNORMAL_SPEC.title}."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["spc_get_line_summary", "spc_get_measurements", "spc_get_trend"])
+@pytest.mark.parametrize("type_rsmr,expected", [
+    ("", "Không xác định được loại biểu đồ của line: hãy kiểm tra lại mã line, "
+         "hoặc đây có thể là line biểu đồ P (chưa hỗ trợ)."),
+    ("P", "Chưa hỗ trợ loại biểu đồ của line này."),
+])
+async def test_unknown_or_unsupported_line_is_not_verified(
+        monkeypatch, name, type_rsmr, expected):
+    """SPC answers an unknown line with a blank record, so it must not look like data."""
+    result = await _backends(monkeypatch, Fake(type_rsmr=type_rsmr))[name](
+        {"line": "999999"}, _ctx())
+    assert result.status == "NOT_FOUND"
+    assert result.text == f"Line 999999: {expected}"
+    assert result.sources == []
+
+
+def test_other_domains_ignore_the_supported_flag():
+    result = qa_toolkit.map_result(
+        qa_toolkit.ABNORMAL_SPEC, {"supported": False, "line": "SECRET", "message": "x"})
+    assert result.status == "VERIFIED"

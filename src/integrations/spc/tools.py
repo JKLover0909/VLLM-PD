@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import re
+import struct
 import unicodedata
 from datetime import datetime
 from functools import wraps
@@ -138,10 +139,30 @@ def _text(value: Any) -> str | None:
     return value.strip()[:_MAX_TEXT] or None
 
 
+def _single(value: float) -> float:
+    return struct.unpack("f", struct.pack("f", value))[0]
+
+
 def _number(value: Any) -> int | float | None:
+    """A finite number, without single-precision noise.
+
+    Some SPC APIs widen a 32-bit float, so 0.1 arrives as 0.10000000149011612.
+    Such a value gets back its shortest decimal; any other value is untouched.
+    """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    return value if math.isfinite(value) else None
+    if not math.isfinite(value):
+        return None
+    if isinstance(value, int) or value.is_integer():
+        return value
+    try:
+        if _single(value) != value:
+            return value
+    except OverflowError:
+        return value
+    # Nine significant digits always identify a 32-bit float.
+    return next(short for short in (float(f"{value:.{digits}g}") for digits in range(1, 10))
+                if _single(short) == value)
 
 
 def _date(value: Any, source_format: str) -> str | None:
@@ -297,11 +318,17 @@ def get_trend(client: SpcClient, line: str) -> dict:
     points.sort(key=lambda point: (point["date"] or "", point["order"] or 0))
     points = points[-_MAX_POINTS:]
     dates = [point["date"] for point in points if point["date"]]
+    values = [point["value"] for point in points if point["value"] is not None]
     return {
         "line": line,
         "chart": master["TypeRSMR"],
         "limits": _limits(chart),
         **({"from": min(dates), "to": max(dates)} if dates else {}),
+        # Stated here because the model miscounts a list this long.
+        "point_count": len(points),
+        "without_value": len(points) - len(values),
+        "min": min(values, default=None),
+        "max": max(values, default=None),
         "points": points,
     }
 

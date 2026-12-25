@@ -659,6 +659,13 @@ def map_result(spec: DomainToolkitSpec, data: Any) -> ToolResult:
             )
         return ToolResult("Kết quả không hợp lệ.", status="ERROR")
 
+    # SPC answers an unknown line with a blank record, and P charts are not
+    # supported: the tool then returns fixed text and no data, never VERIFIED.
+    if spec.key == "spc" and data.get("supported") is False:
+        return ToolResult(
+            f"Line {data.get('line')}: {data.get('message')}", status="NOT_FOUND"
+        )
+
     total = data.get("total")
     lists = [value for value in data.values() if isinstance(value, list)]
     empty_total = (

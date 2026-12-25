@@ -121,7 +121,9 @@ def test_output_keys():
                                         "note"}
     assert keys["get_measurements"] == {"line", "month", "total", "without_value",
                                         "min", "max", "rows"}
-    assert keys["get_trend"] == {"line", "chart", "limits", "from", "to", "points"}
+    assert keys["get_trend"] == {
+        "line", "chart", "limits", "from", "to", "point_count", "without_value", "min", "max",
+        "points"}
     assert keys["get_line_resources"] == {"line", "machines", "apns", "lots"}
     assert keys["check_lock"] == {"machine_id", "message"}
 
@@ -523,3 +525,38 @@ def test_cut_resources_are_not_claimed_newest():
 
     assert "không nhất thiết là mục mới nhất" in call(
         "get_line_resources", Many(), line="025001")["note"]
+
+
+@pytest.mark.parametrize("raw,shown", [
+    (0.10000000149011612, 0.1), (0.07999999821186066, 0.08), (0.05999999865889549, 0.06),
+    (1.2999999523162842, 1.3), (-0.699999988079071, -0.7), (1234.5677490234375, 1234.5677),
+    # Already exact, or more precise than single precision: never altered.
+    (0.1, 0.1), (1.5, 1.5), (0, 0), (52, 52), (0.123456789012, 0.123456789012),
+    (123456.789012, 123456.789012), (1e300, 1e300),
+])
+def test_single_precision_noise_is_removed(raw, shown):
+    """``SPC_X_Chart`` sends 0.1 as 0.10000000149011612; ``SPC_Main`` sends 0.1."""
+    assert call("get_trend", Fake(usl=raw, cl=5, lsl=1), line="025001")["limits"]["usl"] == shown
+    rows = call("get_measurements", Fake(values=[raw]), line="025001")
+    assert rows["rows"][0]["value"] == rows["min"] == rows["max"] == shown
+
+
+def test_trend_counts_the_points_it_shows():
+    """The model miscounted a 31-point list, so the tool states count, min and max."""
+    class Chart(Fake):
+        def x_chart(self, line):
+            return {"Data": [{"Date": f"2026-12-{day:02d}", "Values": value, "InOrder": 1}
+                             for day, value in ((1, 2.0), (2, None), (3, 3.5))]}
+
+    out = call("get_trend", Chart(), line="025001")
+    assert (out["point_count"], out["without_value"], out["min"], out["max"]) == (3, 1, 2.0, 3.5)
+    assert out["point_count"] == len(out["points"])
+
+
+def test_trend_count_follows_the_cut_list():
+    class Long(Fake):
+        def x_chart(self, line):
+            return {"Data": [{"Date": "2026-12-01", "Values": i, "InOrder": i} for i in range(40)]}
+
+    out = call("get_trend", Long(), line="025001")
+    assert (out["point_count"], out["min"], out["max"]) == (31, 9, 39) and len(out["points"]) == 31

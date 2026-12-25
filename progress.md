@@ -73,6 +73,13 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-25 — Thử SPC với server và model thật, sửa 4 lỗi
+
+- **Đã sửa:** line không tồn tại/chưa hỗ trợ trả `NOT_FOUND` thay vì `VERIFIED`; bỏ sai số float 32-bit của `SPC_X_Chart`; `spc_get_trend` tự trả số điểm, min, max vì model đếm sai; build lại giao diện Dev để có nhãn "SPC".
+- **Đã kiểm tra:** `scripts/harness-check.sh full` đạt (1847 backend, 165 frontend); quét 229 line đã liên kết trên server thật, giới hạn của hai tool khớp nhau ở cả 229 line; hỏi model thật bằng tiếng Việt và tiếng Nhật.
+- **Trạng thái Dev:** stack chạy từ nhánh `feature/spc-work-tools`; `QA_SPC_API_URL` nằm trong override tạm `/tmp/meibook-spc-override.yml`, chưa có trong `.env.docker`. Recreate app mà thiếu file này thì tool SPC không đăng ký.
+- **Chưa làm:** đối chiếu với web SPC; index tài liệu SPC vào Qdrant. Các điểm chờ người quản trị SPC ở entry 23/12 vẫn còn.
+
 ### 2026-12-24 — Đưa tài liệu hướng dẫn SPC vào kho MKAC (chưa commit)
 
 - **Đã làm:** thêm mục 19 vào `config/mkac_manifest.json` (internal); prompt và mô tả `company_docs` hướng câu hỏi cách dùng web SPC vào tài liệu; `tests/test_spc_manual.py`. File nguồn `documents/MKAC/19. ...pdf` và `documents/MKAC-md/19. ...md` nằm ngoài Git, phải chép sang máy chạy trước khi index.
