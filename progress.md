@@ -73,6 +73,12 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-24 — Đưa tài liệu hướng dẫn SPC vào kho MKAC (chưa commit)
+
+- **Đã làm:** thêm mục 19 vào `config/mkac_manifest.json` (internal); prompt và mô tả `company_docs` hướng câu hỏi cách dùng web SPC vào tài liệu; `tests/test_spc_manual.py`. File nguồn `documents/MKAC/19. ...pdf` và `documents/MKAC-md/19. ...md` nằm ngoài Git, phải chép sang máy chạy trước khi index.
+- **Đã kiểm tra:** 101 test liên quan passed; dry-run index; parser ra 98 đoạn/98 trang/98 ảnh.
+- **Chưa kiểm tra:** index vào Qdrant, chất lượng tìm kiếm tiếng Việt/Nhật, câu trả lời với model thật.
+
 ### 2026-12-23 — Tool đọc SPC (`spc_*`) cho Meibook Work (nhánh `feature/spc-work-tools`, chưa commit)
 
 - **Đã làm:** client và chốt chỉ GET trong `src/integrations/spc/`, 6 tool đọc, đăng ký `SPC_SPEC` khi có `QA_SPC_API_URL`, quy tắc prompt, nhãn UI "SPC". Tài liệu: `Markdowns/SPC_API.md`, `Markdowns/SPC_CAU_HOI.md`, spec/plan `docs/superpowers/`.

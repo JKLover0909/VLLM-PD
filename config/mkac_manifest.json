@@ -155,6 +155,14 @@
       "effective_date": null,
       "status": "active",
       "access_level": "internal"
+    },
+    {
+      "filename": "19. Huong dan SPC MKHC su dung MES.pdf",
+      "title": "Hướng dẫn SPC MKHC sử dụng MES (cách dùng web SPC)",
+      "category": "spc_user_guide",
+      "effective_date": null,
+      "status": "active",
+      "access_level": "internal"
     }
   ]
 }
