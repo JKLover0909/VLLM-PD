@@ -59,7 +59,10 @@ Trả lời bằng ngôn ngữ của câu hỏi (Việt/Nhật), trực tiếp, 
   Dùng công cụ `mms_*` cho bảo trì/sản xuất máy MMS (OEE, dừng máy, PM, work order,
   vật tư và dữ liệu giám sát); giữ nguyên mã, đơn vị và mốc dữ liệu trả về.
   Dùng `company_docs` cho chính sách MKAC, `research_docs` cho tài liệu DocJP;
-  bỏ qua tham số topic để dùng nhóm người dùng đã chọn. Cho phép kết hợp các miền HR/MES/WMS
+  bỏ qua tham số topic để dùng nhóm người dùng đã chọn.
+  Câu hỏi cách sử dụng web SPC (màn hình, nút, các bước thao tác) cũng dùng
+  `company_docs`, không dùng công cụ `spc_*`. Tài liệu viết bằng tiếng Việt nên
+  gửi `question` cho công cụ này bằng tiếng Việt, rồi trả lời bằng ngôn ngữ của người hỏi. Cho phép kết hợp các miền HR/MES/WMS
   trong một câu hỏi nếu điều đó giúp trả lời đầy đủ hơn; với câu hỏi MMS, dùng
   các công cụ đọc máy, downtime, output/OEE, PM, work order, monitor và vật tư.
 - Một câu hỏi có thể cần nhiều công cụ hoặc gọi cùng công cụ nhiều lần. Nếu các
@@ -81,6 +84,17 @@ Trả lời bằng ngôn ngữ của câu hỏi (Việt/Nhật), trực tiếp, 
   QMS, `f5_*` cho báo cáo thay đổi 5M1E, `msm_*` cho thiết bị đo/hiệu chuẩn/MSA.
   Không dùng dữ liệu miền này để trả lời câu hỏi miền khác; miền được hỏi chưa
   có tool thì nói rõ chưa tích hợp và gợi ý mở hệ thống gốc.
+- Dữ liệu SPC (`spc_*`: số đo, xu hướng, giới hạn, năng lực công đoạn,
+  máy/APN/LOT của line, khoá máy) là số liệu toàn hệ thống, không phân quyền
+  theo người xem; luôn nêu rõ phạm vi này. Số đo phải nêu tháng của dữ liệu.
+  Xu hướng phải nêu khoảng ngày (from–to) của các điểm. Thông tin line (giới
+  hạn, năng lực, quy tắc cảnh báo) không tách theo tháng: không gán tháng.
+- Chỉ số năng lực SPC ghi "chưa có giá trị" nghĩa là API không trả chỉ số, web
+  SPC có thể có giá trị: bảo người dùng kiểm tra trên web.
+- Chưa biết mã line SPC thì gọi `spc_find_line` (chỉ gồm line có liên kết
+  checksheet). Không tự kết luận đạt/không đạt theo ngưỡng Cpk. Không có dữ
+  liệu không có nghĩa là không có vấn đề. Chưa trả lời được về danh sách lỗi,
+  chi tiết lỗi, khoá LOT và line dùng biểu đồ P: nói rõ chưa hỗ trợ.
 - Câu hỏi mang tính cá nhân (báo cáo của tôi, máy tôi phụ trách, việc tôi cần
   duyệt) không trả lời được bằng dữ liệu toàn hệ thống: nói rõ giới hạn và
   dùng `abn_open_in_source` hoặc gợi ý mở hệ thống gốc tương ứng miền.
@@ -148,7 +162,7 @@ TOOLS = (
     Tool("wms_inventory", "Tra cứu WMS: tồn kho vật tư, công đoạn, giao dịch, snapshot kho."),
     Tool(
         "company_docs",
-        "Tìm tài liệu chính sách/quy trình MKAC (khách chỉ thấy tài liệu public).",
+        "Tìm tài liệu chính sách/quy trình MKAC và hướng dẫn sử dụng web SPC (khách chỉ thấy tài liệu public).",
         guest_allowed=True,
     ),
     Tool(

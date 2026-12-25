@@ -1,6 +1,7 @@
 """Shared adapter layer: vendored QA tool implementations -> Work ToolResult.
 
-One ``DomainToolkitSpec`` per QA domain (Abnormal, 5M1E, MSM).
+One ``DomainToolkitSpec`` per QA domain (Abnormal, 5M1E, MSM, SPC). SPC is
+Meibook's own code (``src/integrations/spc``), not part of the vendored snapshot.
 The vendored snapshot under ``agents/agent-platform/agent`` stays read-only
 and is only imported from (same mechanism as ``src/api/work_mms.py``): its
 tool registry supplies schemas and implementations, the upstream read-only
@@ -31,6 +32,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from src.api.work_agent import Backend, Context, Tool, ToolResult
+from src.integrations.spc.tools import TOOLS as _SPC_REGISTRY
 
 _AGENT_ROOT = (
     Path(__file__).resolve().parents[2]
@@ -523,6 +525,36 @@ MSM_SPEC = DomainToolkitSpec(
 )
 
 
+def _spc_client_factory(env: Mapping[str, str], tool_name: str) -> Any:
+    """Build the read-only SPC client; ``tool_name`` is unused (one client).
+
+    Same fail-closed rule as Abnormal. The SPC APIs need no sign-in, so the
+    URL is the only setting and it has no default.
+    """
+    url = (env.get("QA_SPC_API_URL") or "").strip()
+    if not url:
+        raise ValueError("QA_SPC_API_URL must be set and non-blank")
+
+    def build() -> Any:
+        from src.integrations.spc.readonly import readonly_spc_client
+
+        return readonly_spc_client(url)
+
+    return _get_cached_client(("spc", "spc"), (url,), build)
+
+
+SPC_SPEC = DomainToolkitSpec(
+    key="spc",
+    prefix="spc_",
+    title="SPC · MKHC",
+    scope_note="Dữ liệu toàn hệ thống từ SPC; không phân quyền theo người dùng Meibook.",
+    tools_module="src.integrations.spc.tools",
+    allow=tuple(_SPC_REGISTRY),
+    env_required=("QA_SPC_API_URL",),
+    client_factory=_spc_client_factory,
+)
+
+
 def configured(spec: DomainToolkitSpec, env: Mapping[str, str] | None = None) -> bool:
     """True when every required env var is present and non-blank."""
     source = os.environ if env is None else env
@@ -627,6 +659,13 @@ def map_result(spec: DomainToolkitSpec, data: Any) -> ToolResult:
             )
         return ToolResult("Kết quả không hợp lệ.", status="ERROR")
 
+    # SPC answers an unknown line with a blank record, and P charts are not
+    # supported: the tool then returns fixed text and no data, never VERIFIED.
+    if spec.key == "spc" and data.get("supported") is False:
+        return ToolResult(
+            f"Line {data.get('line')}: {data.get('message')}", status="NOT_FOUND"
+        )
+
     total = data.get("total")
     lists = [value for value in data.values() if isinstance(value, list)]
     empty_total = (
@@ -635,9 +674,13 @@ def map_result(spec: DomainToolkitSpec, data: Any) -> ToolResult:
     if (
         empty_total or (lists and all(not value for value in lists))
     ) and not _has_insight_payload(data):
-        return ToolResult(
-            f"Không tìm thấy dữ liệu trong {spec.title}.", status="NOT_FOUND"
-        )
+        message = f"Không tìm thấy dữ liệu trong {spec.title}."
+        # Meibook's own SPC tools say what was searched, in fixed text; upstream
+        # payloads of the other domains are never echoed.
+        context = data.get("not_found") if spec.key == "spc" else None
+        if context:
+            message = f"{message} {context}"
+        return ToolResult(message, status="NOT_FOUND")
 
     try:
         text = json.dumps(data, ensure_ascii=False, default=str)
@@ -810,8 +853,9 @@ ABNORMAL_TOOLS: tuple[Tool, ...] = (
 
 FIVEM1E_TOOLS: tuple[Tool, ...] = tool_catalog(FIVEM1E_SPEC)
 MSM_TOOLS: tuple[Tool, ...] = tool_catalog(MSM_SPEC)
+SPC_TOOLS: tuple[Tool, ...] = tool_catalog(SPC_SPEC)
 
-QA_SPECS = (ABNORMAL_SPEC, FIVEM1E_SPEC, MSM_SPEC)
+QA_SPECS = (ABNORMAL_SPEC, FIVEM1E_SPEC, MSM_SPEC, SPC_SPEC)
 
 
 # --- Work wiring ------------------------------------------------------------------

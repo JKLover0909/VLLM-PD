@@ -61,7 +61,14 @@ database/raw/
 database/raw_mkac/
 *.pid
 *.log
-documents/
+/documents/*
+# Exception: the SPC web user manual is tracked so every environment can index it
+!/documents/MKAC/
+/documents/MKAC/*
+!/documents/MKAC/19. Huong dan SPC MKHC su dung MES.pdf
+!/documents/MKAC-md/
+/documents/MKAC-md/*
+!/documents/MKAC-md/19. Huong dan SPC MKHC su dung MES.md
 mkac_processed/
 /docjp_processed/
 

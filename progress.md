@@ -73,6 +73,26 @@ _Cập nhật: 2026-12-10 (đã commit/push QA Survey + MMS preview lên `dev`/`
 
 ## Session log
 
+### 2026-12-25 — Thử SPC với server và model thật, sửa 4 lỗi
+
+- **Đã sửa:** line không tồn tại/chưa hỗ trợ trả `NOT_FOUND` thay vì `VERIFIED`; bỏ sai số float 32-bit của `SPC_X_Chart`; `spc_get_trend` tự trả số điểm, min, max vì model đếm sai; build lại giao diện Dev để có nhãn "SPC".
+- **Đã kiểm tra:** `scripts/harness-check.sh full` đạt (1847 backend, 165 frontend); quét 229 line đã liên kết trên server thật, giới hạn của hai tool khớp nhau ở cả 229 line; hỏi model thật bằng tiếng Việt và tiếng Nhật.
+- **Trạng thái Dev:** nhánh `feature/spc-work-tools` đã merge vào `dev`; `QA_SPC_API_URL` đã có trong `.env.docker` của Dev. Production chưa có biến này nên chưa đăng ký tool SPC.
+- **Chưa làm:** đối chiếu với web SPC; index tài liệu SPC vào Qdrant. Các điểm chờ người quản trị SPC ở entry 23/12 vẫn còn.
+
+### 2026-12-24 — Đưa tài liệu hướng dẫn SPC vào kho MKAC (chưa commit)
+
+- **Đã làm:** thêm mục 19 vào `config/mkac_manifest.json` (internal); prompt và mô tả `company_docs` hướng câu hỏi cách dùng web SPC vào tài liệu; `tests/test_spc_manual.py`. File nguồn `documents/MKAC/19. ...pdf` và `documents/MKAC-md/19. ...md` nằm ngoài Git, phải chép sang máy chạy trước khi index.
+- **Đã kiểm tra:** 101 test liên quan passed; dry-run index; parser ra 98 đoạn/98 trang/98 ảnh.
+- **Chưa kiểm tra:** index vào Qdrant, chất lượng tìm kiếm tiếng Việt/Nhật, câu trả lời với model thật.
+
+### 2026-12-23 — Tool đọc SPC (`spc_*`) cho Meibook Work (nhánh `feature/spc-work-tools`, chưa commit)
+
+- **Đã làm:** client và chốt chỉ GET trong `src/integrations/spc/`, 6 tool đọc, đăng ký `SPC_SPEC` khi có `QA_SPC_API_URL`, quy tắc prompt, nhãn UI "SPC". Tài liệu: `Markdowns/SPC_API.md`, `Markdowns/SPC_CAU_HOI.md`, spec/plan `docs/superpowers/`.
+- **Đã kiểm tra** (venv `~/.venvs/meibook-spc`, Python 3.12, checkout ngoài đường dẫn Dev nên không dùng `scripts/meibook-python`): suite backend 1822 passed, 1 failed (`tests/test_employee_directory.py` alias tên ngắn, cũng fail trên `dev` 52d2467 chưa sửa); frontend 165 passed; `git diff --check` sạch.
+- **Chưa kiểm tra:** model thật + server SPC, đối chiếu với web SPC, `npm run build`, `scripts/harness-check.sh full`.
+- **Cần người quản trị SPC xác nhận:** vị trí `CheckList` ứng với quy tắc 1–8; giá trị khi máy bị khoá; vì sao `SPC_Main` trả chỉ số 0 trong khi file Excel `SPC_DataStatisticsCpk` có giá trị; `SPC_Main` dường như bỏ qua tham số tháng.
+
 ### 2026-12-22 — Chuyển Dev sang submodule Meiwork
 
 - Đối chiếu cấu hình Compose, dừng các service Dev, sao chép nguội bảy thư mục runtime và kiểm tra nội dung, quyền, chủ sở hữu. Khởi tạo lại container với các image Dev hiện có và kiểm tra từng bind mount. Xác nhận ba collection giữ nguyên số điểm.
